@@ -273,6 +273,11 @@
         it.onclick = function (e) { e.stopPropagation(); dr.classList.add('hidden'); w.Screens.goTab(t.dataset.tab); };
         panel.appendChild(it);
       });
+      if (w.Screens.diary) {   // 2.51.11: Nhật ký xem phim
+        var dy = d.createElement('div'); dy.className = 'mditem'; dy.textContent = '📔 Nhật ký xem phim';
+        dy.onclick = function (e) { e.stopPropagation(); dr.classList.add('hidden'); w.Screens.goTab('history'); setTimeout(function () { w.Screens.diary(); }, 50); };
+        panel.appendChild(dy);
+      }
       if (w.RemoteTV && w.UI.isMobile()) {   // 2.37.1: Remote TV (chỉ điện thoại)
         panel.appendChild(Object.assign(d.createElement('div'), { className: 'mdsep' }));
         panel.appendChild(w.RemoteTV.menuItem(function () { dr.classList.add('hidden'); }));

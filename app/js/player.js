@@ -647,6 +647,11 @@
       try { pos = yt && yt.getCurrentTime ? yt.getCurrentTime() || 0 : 0; du = yt && yt.getDuration ? yt.getDuration() || 0 : 0; } catch (x) { /* bỏ qua */ }
       w.Tele.watch(watchAcc, { id: e.id || s.id, title: s.title || e.title, ch: s.ch || e.ch }, pos, du);
     }
+    try {   // 2.51.11: Nhật ký xem phim
+      var e2 = cur() || {}, p2 = 0, d2 = 0;
+      try { p2 = yt && yt.getCurrentTime ? yt.getCurrentTime() || 0 : 0; d2 = yt && yt.getDuration ? yt.getDuration() || 0 : 0; } catch (x) { /* bỏ qua */ }
+      w.Store.diaryAdd({ id: e2.id || s.id, title: (q.series ? s.title : '') || e2.title || s.title, ch: s.ch || e2.ch, thumb: e2.thumb || s.thumb }, watchAcc, p2, d2);
+    } catch (x) { /* bỏ qua */ }
     watchAcc = 0;
   }
 

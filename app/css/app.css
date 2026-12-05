@@ -2379,7 +2379,7 @@ html.elder.mobile #pl-btns .plb.big.wide { min-width: 72px; padding: 0 12px; }
 html.elder #pl-ui .pl-track { margin: 0 26px; }
 html.elder.mobile #pl-ui .pl-track { margin: 0 18px; }
 /* 2.47.6: số BUILD của file giao diện (app so với config.js; khác thì tự tải lại) — đổi mỗi bản */
-:root { --tt-build: 216; }
+:root { --tt-build: 217; }
 /* 2.47.9: nút xe 🚗 kế bên Sáng/Tối */
 .mobile .mcarbtn { right: 48px !important; }
 .carbtn svg { width: 60%; height: 60%; }
@@ -2709,3 +2709,56 @@ html.light .mlive { background: #e3f6ea; color: #1b7a43; border-color: #3aa866; 
 .lvrec b { display: block; font-size: 17px; color: #FFD38A; margin-bottom: 2px; }
 .lvms { margin-top: 14px; display: flex; align-items: center; gap: 10px; background: #1d212b; border-radius: 14px; padding: 11px 12px; font-size: 13.5px; cursor: pointer; } .lvms b { color: #8ff0b4; } .lvms span { margin-left: auto; color: #E8B04B; font-size: 12.5px; }
 .lvpriv { font-size: 11.5px; color: #7a7f8b; margin-top: 14px; line-height: 1.5; text-align: center; }
+
+/* 2.51.11: Nhật ký xem phim — kích thước theo em: TV/máy tính lớn, điện thoại nhỏ */
+.diary { font-size: 24px; padding: 30px 60px 80px; color: var(--fg, #F4F1EC); }
+.mobile .diary { font-size: 14px; padding: 12px 14px 40px; }
+.dyhd { display: flex; align-items: center; gap: .6em; } .dyhd h1 { margin: 0; font-size: 1.45em; } .dywho { margin-left: auto; color: #E8B04B; font-size: .95em; }
+.dywrap { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 1.6em; align-items: start; margin-top: .8em; }
+.mobile .dywrap { display: block; margin-top: .4em; }
+.dymem { position: relative; height: 8.4em; border-radius: 1.2em; overflow: hidden; background: linear-gradient(135deg,#6a3a5a,#2a1a30) center/cover; display: flex; align-items: flex-end; padding: .8em 1em; margin-bottom: .8em; animation: dyrise .6s both; cursor: pointer; }
+.dymem .k { position: absolute; top: .7em; left: 1em; font-size: .75em; font-weight: 800; letter-spacing: .1em; color: #FFD38A; background: rgba(0,0,0,.45); padding: .2em .6em; border-radius: .6em; }
+.dymem .mt { max-width: 80%; } .dymem b { display: block; font-size: 1.1em; color: #fff; } .dymem small { font-size: .85em; color: #ddd; }
+.dymem .pl { position: absolute; right: 1em; bottom: 1em; width: 2.8em; height: 2.8em; border-radius: 50%; background: #FFB547; color: #1a1206; display: flex; align-items: center; justify-content: center; }
+.dymem.focus { outline: 4px solid var(--ring, #FFB547); }
+@keyframes dyrise { from { opacity: 0; transform: translateY(12px); } }
+.dysum { display: grid; grid-template-columns: repeat(3,1fr); gap: .55em; }
+.dysum div { background: rgba(255,255,255,.06); border-radius: 1em; padding: .7em .4em; text-align: center; }
+.dysum b { display: block; font-size: 1.35em; color: #FFD38A; } .dysum small { font-size: .78em; color: #9aa0ad; }
+.dymh { display: flex; align-items: center; justify-content: space-between; margin-top: 1.1em; } .dymh b { font-size: 1.12em; }
+.dynav { width: 2.1em; height: 2.1em; border-radius: 50%; background: rgba(255,255,255,.08); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1.1em; }
+.dynav.focus { outline: 3px solid var(--ring, #FFB547); }
+.dywd { display: grid; grid-template-columns: repeat(7,1fr); gap: .35em; margin-top: .7em; font-size: .78em; color: #7a7f8b; text-align: center; }
+.dycal { display: grid; grid-template-columns: repeat(7,1fr); gap: .35em; margin-top: .4em; }
+.dyd { position: relative; aspect-ratio: 3/4; border-radius: .65em; background: rgba(255,255,255,.05); overflow: hidden; animation: dypop .4s both; }
+.dyd.f { cursor: pointer; }
+@keyframes dypop { from { opacity: 0; transform: scale(.7); } }
+.dyd .n { position: absolute; left: .35em; top: .25em; font-size: .78em; font-weight: 700; color: rgba(255,255,255,.6); z-index: 2; text-shadow: 0 1px 3px #000; }
+.dyd.has .n { color: #fff; }
+.dyd i { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-size: cover; background-position: center; }
+.dyd i.noim { background: linear-gradient(135deg,#7a4a3a,#2a1a14); }
+.dyd i:after { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: linear-gradient(transparent 40%, rgba(0,0,0,.6)); }
+.dyd .c { position: absolute; right: .3em; bottom: .2em; font-size: .72em; font-weight: 800; color: #FFD38A; z-index: 2; }
+.dyd.td { box-shadow: 0 0 0 2px #3ddc84; }
+.dyd.sel, .dyd.focus { box-shadow: 0 0 0 3px #FFB547; transform: scale(1.06); z-index: 3; }
+.dyd.emp { background: transparent; animation: none; }
+.dyd.fire:before { content: "🔥"; position: absolute; right: .2em; top: .1em; font-size: .7em; z-index: 2; }
+.dystreak { margin-top: .8em; font-size: .9em; color: #cfd3db; display: flex; align-items: center; gap: .5em; background: rgba(232,176,75,.1); border: 1px solid rgba(232,176,75,.27); border-radius: .8em; padding: .6em .8em; }
+.dystreak b { color: #FFB547; }
+.dyempty { margin-top: .8em; font-size: .9em; color: #9aa0ad; text-align: center; line-height: 1.5; }
+.dyday { background: rgba(255,255,255,.04); border-radius: 1.2em; padding: 1em; animation: dyrise .4s both; }
+.mobile .dyday { margin-top: 1em; }
+.dyday h3 { margin: 0 0 .3em; font-size: 1.12em; display: flex; align-items: center; gap: .5em; } .dyday h3 small { margin-left: auto; font-size: .78em; color: #9aa0ad; font-weight: 500; }
+.dyfl { display: flex; gap: .85em; align-items: center; padding: .65em .3em; border-bottom: 1px solid rgba(255,255,255,.05); border-radius: .6em; cursor: pointer; }
+.dyfl.focus { background: rgba(232,176,75,.12); outline: 3px solid var(--ring, #FFB547); }
+.dyfl .th { width: 6.5em; height: 3.7em; border-radius: .6em; flex: none; position: relative; overflow: hidden; background: #2a2d36 center/cover; }
+.dyfl .pb { position: absolute; left: 0; bottom: 0; height: 3px; background: #E8B04B; }
+.dyfl .ft { flex: 1; min-width: 0; } .dyfl .ft b { display: block; font-size: .95em; line-height: 1.3; max-height: 2.6em; overflow: hidden; }
+.dyfl .ft small { display: block; font-size: .8em; color: #9aa0ad; margin-top: .2em; }
+.dyfl .tag { display: inline-block; font-size: .75em; margin-top: .3em; padding: .15em .55em; border-radius: .6em; background: rgba(61,220,132,.13); color: #8ff0b4; }
+.dyfl .tag.half { background: rgba(232,176,75,.13); color: #FFD38A; }
+.dyhint { font-size: .8em; color: #7a7f8b; margin-top: .6em; }
+.dynote { margin-top: .7em; } .dynote input { width: 100%; box-sizing: border-box; font: inherit; font-size: .92em; color: #FFD38A; background: rgba(232,176,75,.08); border: 1px solid rgba(232,176,75,.2); border-radius: .7em; padding: .6em .8em; outline: none; }
+.dynote.ro { font-size: .92em; color: #FFD38A; background: rgba(232,176,75,.08); border-radius: .7em; padding: .6em .8em; }
+html.light .diary { color: #222; } html.light .dyd { background: rgba(0,0,0,.05); } html.light .dyday, html.light .dysum div { background: rgba(0,0,0,.04); }
+html:not(.mobile) .dyd { aspect-ratio: 1.25; } .mobile .dymem.focus, .mobile .dyfl.focus { outline: none; } .mobile .dyd.focus:not(.sel) { box-shadow: none; transform: none; }

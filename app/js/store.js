@@ -12,7 +12,7 @@
   // Dữ liệu được đồng bộ qua tài khoản Google (nếu đăng nhập)
   var SYNC_KEYS = { prog: 1, recent: 1, favs: 1, blocked: 1, prefs: 1 };
   // Dữ liệu RIÊNG của từng hồ sơ người xem. Hồ sơ "guest" dùng khóa gốc (dữ liệu cũ thuộc về Guest).
-  var PER_PROFILE = { prog: 1, recent: 1, favs: 1, sq: 1, stats: 1 };
+  var PER_PROFILE = { prog: 1, recent: 1, favs: 1, sq: 1, stats: 1, diary: 1 };
   var prof = 'guest';
   try { prof = w.localStorage.getItem(P + 'profile') || 'guest'; } catch (e) { /* bỏ qua */ }
   // Chế độ khách (2.36): hồ sơ Guest dùng ngăn tạm '@khach', không đồng bộ, tự xóa khi tắt app / đổi hồ sơ.
@@ -75,6 +75,37 @@
       pset('prog', m);
     },
 
+    /* 2.51.11: Nhật ký xem phim — theo ngày, mỗi hồ sơ riêng, chỉ lưu trên máy.
+       diary = { 'YYYY-MM-DD': { f: { id: { t, c, i (ảnh), s (giây xem), p, d, a (lúc bắt đầu) } }, n: ghi chú } } */
+    diary: function () {
+      var m = pget('diary', null);
+      if (m) return m;
+      m = {};   // lần đầu: lấy từ "Đã xem gần đây" để lịch không trống
+      pget('recent', []).forEach(function (r) {
+        var it = r.item || {}, id = r.vid || it.id; if (!id || !r.t) return;
+        var k = Store.dayKey(r.t), d = m[k] || (m[k] = { f: {} }), pr = pget('prog', {})[id] || {};
+        if (!d.f[id]) d.f[id] = { t: String(it.title || '').slice(0, 140), c: String(it.ch || '').slice(0, 60), i: it.thumb || '', s: Math.round(pr.p || 0), p: Math.round(pr.p || 0), d: Math.round(pr.d || it.dur || 0), a: r.t };
+      });
+      pset('diary', m);
+      return m;
+    },
+    diaryAdd: function (it, secs, pos, dur) {
+      if (!(secs > 0) || !it || !it.id) return;
+      var m = Store.diary(), k = Store.dayKey(), fresh = !m[k], d = m[k] || (m[k] = { f: {} }), now = Date.now();
+      var f = d.f[it.id] || (d.f[it.id] = { t: String(it.title || '').slice(0, 140), c: String(it.ch || '').slice(0, 60), i: it.thumb || '', s: 0, a: now });
+      f.s = Math.round(f.s + secs); if (pos > 0) f.p = Math.round(pos); if (dur > 0) f.d = Math.round(dur);
+      if (!f.i && it.thumb) f.i = it.thumb;
+      if (fresh) {   // ngày mới: dọn bớt (giữ 400 ngày; quá 60 ngày chỉ giữ phim xem lâu nhất của ngày)
+        var ks = Object.keys(m).sort(), old = Store.dayKey(now - 60 * 864e5);
+        if (ks.length > 400) ks.slice(0, ks.length - 400).forEach(function (x) { delete m[x]; });
+        ks.forEach(function (x) {
+          if (x >= old || !m[x] || !m[x].f) return; var ids = Object.keys(m[x].f); if (ids.length <= 1) return;
+          ids.sort(function (a, b) { return m[x].f[b].s - m[x].f[a].s; }); ids.slice(1).forEach(function (y) { delete m[x].f[y]; }); m[x].cut = 1;
+        });
+      }
+      pset('diary', m);
+    },
+    diaryNote: function (k, txt) { var m = Store.diary(), d = m[k] || (m[k] = { f: {} }); d.n = String(txt || '').slice(0, 200); if (!d.n) delete d.n; pset('diary', m); },
     recent: function () { return pget('recent', []); },
     touchRecent: function (rec) {
       var a = pget('recent', []).filter(function (r) { return r.key !== rec.key; });

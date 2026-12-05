@@ -2260,6 +2260,91 @@
 
   /* ---------- Lịch sử ---------- */
 
+
+  /* ---------- 2.51.11: Nhật ký xem phim (lịch theo ngày, mỗi hồ sơ riêng) ---------- */
+  function Diary() {
+    var v = UI.view(); v.classList.add('diaryv');
+    var box = el('div', 'diary'); v.appendChild(box);
+    var TV = !!(w.tizen || w.AndroidApp), now = new Date(), ym = { y: now.getFullYear(), m: now.getMonth() }, sel = Store.dayKey();
+    var WD = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+    function dk(y, m, d) { return y + '-' + (m < 9 ? '0' : '') + (m + 1) + '-' + (d < 10 ? '0' : '') + d; }
+    function films(day) { if (!day || !day.f) return []; return Object.keys(day.f).map(function (id) { var f = day.f[id]; return { id: id, t: f.t, c: f.c, i: f.i, s: f.s || 0, p: f.p || 0, d: f.d || 0, a: f.a || 0 }; }).sort(function (a, b) { return a.a - b.a; }); }
+    function fmtM(sec) { var m = Math.round(sec / 60); return m >= 60 ? Math.floor(m / 60) + ' giờ' + (m % 60 ? ' ' + (m % 60) + ' phút' : '') : Math.max(1, m) + ' phút'; }
+    function streaks(M) {
+      var t = new Date(), cur = 0, k = Store.dayKey(t);
+      if (!(M[k] && films(M[k]).length)) t = new Date(t.getTime() - 864e5);
+      while (M[Store.dayKey(t)] && films(M[Store.dayKey(t)]).length) { cur++; t = new Date(t.getTime() - 864e5); }
+      var ks = Object.keys(M).filter(function (x) { return films(M[x]).length; }).sort(), best = 0, run = 0, prev = null;
+      ks.forEach(function (x) { var dt = new Date(x + 'T12:00:00'); run = prev && Math.round((dt - prev) / 864e5) === 1 ? run + 1 : 1; prev = dt; if (run > best) best = run; });
+      return { cur: cur, best: Math.max(best, cur), days: ks };
+    }
+    function thumbBg(f) { return f && f.i ? 'url("' + String(f.i).replace(/"/g, '') + '")' : ''; }
+    function playIt(f) { playFilm({ id: f.id, title: f.t, ch: f.c, thumb: f.i, dur: f.d }); }
+    function render() {
+      var M = Store.diary(), st = streaks(M); box.innerHTML = '';
+      var hd = el('div', 'dyhd'); hd.appendChild(el('h1', '', '📔 Nhật ký xem phim')); hd.appendChild(el('span', 'dywho', Store.profileName())); box.appendChild(hd);
+      var wrap = el('div', 'dywrap'), L = el('div', 'dyl'), R = el('div', 'dyr'); wrap.appendChild(L); wrap.appendChild(R); box.appendChild(wrap);
+      // Ngày này năm trước
+      var ly = new Date(now); ly.setFullYear(now.getFullYear() - 1); var lk = Store.dayKey(ly), lf = films(M[lk]).sort(function (a, b) { return b.s - a.s; })[0];
+      if (lf) {
+        var mem = el('div', 'dymem f'); if (lf.i) mem.style.backgroundImage = 'linear-gradient(90deg,rgba(0,0,0,.75),rgba(0,0,0,.15)),' + thumbBg(lf);
+        mem.innerHTML = '<span class="k">📅 NGÀY NÀY NĂM TRƯỚC · ' + ly.getDate() + '/' + (ly.getMonth() + 1) + '/' + ly.getFullYear() + '</span><div class="mt"><b></b><small></small></div><span class="pl">▶</span>';
+        mem.querySelector('b').textContent = lf.t; mem.querySelector('small').textContent = (lf.d && lf.p >= lf.d * 0.92 ? 'Bạn đã xem hết' : 'Bạn đã xem') + ' · ' + fmtM(lf.s);
+        mem._ok = function () { playIt(lf); }; L.appendChild(mem);
+      }
+      // tổng tháng đang xem
+      var nf = 0, ns = 0, dim = new Date(ym.y, ym.m + 1, 0).getDate();
+      for (var i = 1; i <= dim; i++) { var fl = films(M[dk(ym.y, ym.m, i)]); nf += fl.length; fl.forEach(function (f) { ns += f.s; }); }
+      var sm = el('div', 'dysum'); sm.innerHTML = '<div><b>' + nf + '</b><small>phim tháng này</small></div><div><b>' + (ns >= 3600 ? Math.round(ns / 3600) + ' giờ' : Math.round(ns / 60) + ' phút') + '</b><small>đã xem</small></div><div><b>🔥 ' + st.cur + '</b><small>ngày liên tiếp</small></div>'; L.appendChild(sm);
+      // tháng
+      var mh = el('div', 'dymh'), pv = el('div', 'dynav f', '‹'), nx = el('div', 'dynav f', '›');
+      pv._ok = function () { ym.m--; if (ym.m < 0) { ym.m = 11; ym.y--; } render(); };
+      nx._ok = function () { if (ym.y > now.getFullYear() || (ym.y === now.getFullYear() && ym.m >= now.getMonth())) return; ym.m++; if (ym.m > 11) { ym.m = 0; ym.y++; } render(); };
+      mh.appendChild(pv); mh.appendChild(el('b', '', 'Tháng ' + (ym.m + 1) + ', ' + ym.y)); mh.appendChild(nx); L.appendChild(mh);
+      var wd = el('div', 'dywd'); ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].forEach(function (x) { wd.appendChild(el('div', '', x)); }); L.appendChild(wd);
+      var cal = el('div', 'dycal'), first = (new Date(ym.y, ym.m, 1).getDay() + 6) % 7, today = Store.dayKey(), inStreak = {};
+      (function () { var t = new Date(); if (!(M[today] && films(M[today]).length)) t = new Date(t.getTime() - 864e5); for (var j = 0; j < st.cur; j++) { inStreak[Store.dayKey(t)] = 1; t = new Date(t.getTime() - 864e5); } })();
+      for (i = 0; i < first; i++) cal.appendChild(el('div', 'dyd emp'));
+      for (i = 1; i <= dim; i++) (function (k, n) {
+        var fl = films(M[k]), c = el('div', 'dyd' + (fl.length ? ' has f' : (k <= today ? ' f' : '')) + (k === today ? ' td' : '') + (k === sel ? ' sel' : '') + (inStreak[k] ? ' fire' : ''));
+        c.style.animationDelay = (n * 15) + 'ms';
+        if (fl.length) { var big = fl.slice().sort(function (a, b) { return b.s - a.s; })[0], im = el('i'); if (big.i) im.style.backgroundImage = thumbBg(big); else im.className = 'noim'; c.appendChild(im); c.appendChild(el('span', 'c', String(fl.length))); }
+        c.appendChild(el('span', 'n', String(n)));
+        if (k <= today) c._ok = function () { sel = k; [].forEach.call(cal.children, function (x) { x.classList.remove('sel'); }); c.classList.add('sel'); day(R, M, k); };
+        cal.appendChild(c);
+      })(dk(ym.y, ym.m, i), i);
+      L.appendChild(cal);
+      if (st.cur || st.best) { var sk = el('div', 'dystreak'); sk.innerHTML = '🔥 <span>Chuỗi <b>' + st.cur + ' ngày</b> liên tiếp có xem phim · kỷ lục của bạn <b>' + st.best + ' ngày</b></span>'; L.appendChild(sk); }
+      if (!st.days.length) L.appendChild(el('div', 'dyempty', 'Nhật ký bắt đầu ghi từ hôm nay. Xem phim xong, phim sẽ hiện trên lịch.'));
+      day(R, M, sel);
+    }
+    function day(R, M, k) {
+      R.innerHTML = ''; var box2 = el('div', 'dyday'), fl = films(M[k]), dt = new Date(k + 'T12:00:00'), tot = 0;
+      fl.forEach(function (f) { tot += f.s; });
+      var h3 = el('h3', '', WD[dt.getDay()] + ', ' + dt.getDate() + '/' + (dt.getMonth() + 1)); h3.appendChild(el('small', '', fl.length ? fl.length + ' phim · ' + fmtM(tot) : 'không xem phim')); box2.appendChild(h3);
+      fl.forEach(function (f) {
+        var r = el('div', 'dyfl f'), th = el('div', 'th'); if (f.i) th.style.backgroundImage = thumbBg(f);
+        var pct = f.d ? Math.min(100, Math.round(f.p / f.d * 100)) : 0, full = f.d && (f.p >= f.d - 90 || pct >= 92) || Store.isWatched(f.id);
+        var pb = el('div', 'pb'); pb.style.width = (full ? 100 : pct) + '%'; th.appendChild(pb); r.appendChild(th);
+        var ft = el('div', 'ft'); ft.appendChild(el('b', '', f.t)); var at = new Date(f.a);
+        ft.appendChild(el('small', '', (f.a ? at.getHours() + ':' + (at.getMinutes() < 10 ? '0' : '') + at.getMinutes() + ' · ' : '') + (f.c ? f.c + ' · ' : '') + fmtM(f.s)));
+        ft.appendChild(el('span', 'tag' + (full ? '' : ' half'), full ? '✓ Đã xem hết' : '▶ Xem tiếp' + (pct ? ' ' + pct + '%' : '')));
+        r.appendChild(ft); r._ok = function () { playIt(f); }; box2.appendChild(r);
+      });
+      if (M[k] && M[k].cut) box2.appendChild(el('div', 'dyhint', 'Ngày đã lâu: nhật ký chỉ giữ phim xem lâu nhất.'));
+      var note = (M[k] && M[k].n) || '';
+      if (!TV && (fl.length || note)) {
+        var nb = el('div', 'dynote'), inp = d.createElement('input'); inp.type = 'text'; inp.maxLength = 200; inp.placeholder = '✏️ Ghi chú cho ngày này…'; inp.value = note;
+        inp.onchange = inp.onblur = function () { if (inp.value !== ((Store.diary()[k] || {}).n || '')) { Store.diaryNote(k, inp.value.trim()); UI.toast('Đã lưu ghi chú'); } };
+        inp.onkeydown = function (e) { e.stopPropagation(); if (e.key === 'Enter') inp.blur(); };
+        nb.appendChild(inp); box2.appendChild(nb);
+      } else if (note) box2.appendChild(el('div', 'dynote ro', '✏️ ' + note));
+      R.appendChild(box2);
+    }
+    render();
+    v._refresh = render;
+    return { el: v, name: 'diary' };
+  }
   function History() {
     var v = UI.view();
     var h = el('div', 'pagehead hashbtns'); h.appendChild(el('span', 'pht', 'Lịch sử xem · ' + Store.profileName()));
@@ -2281,6 +2366,7 @@
       UI.toast(n ? 'Đã hiện lại ' + n + ' phim' : 'Chưa bỏ phim nào');
     });
     var delMode = false, delBtn = clr;
+    h.appendChild(UI.button('📔 Nhật ký', 'small', function () { push(Diary()); }));   // 2.51.11
     h.appendChild(UI.button('Thống kê xem', 'small', function () { push(Stats()); }));
     h.appendChild(unb);
     h.appendChild(clr);
@@ -6969,6 +7055,7 @@
   w.Screens = {
     dice: Dice,
     liveInit: liveInit,
+    diary: function () { push(Diary()); },
     addLater: addLater, laterList: laterList, share: shareFilm, fileBkNag: fileBkNag, carMaybe: carMaybe, carOn: carOn,
     folNew: folNew, isFol: isFol,
     sheet: SummarySheet,
