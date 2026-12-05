@@ -992,10 +992,11 @@ body.rdopen .wrap,body.rdopen .rx,body.rdopen .flyl{visibility:hidden}
   };
   function openRadio() {
     if (!songs.length) return;
-    if (!rdF) { rdF = document.createElement('iframe'); rdF.title = 'Radio Tổng Tài'; rdF.src = 'radio.html?v=2518'; rdF.onload = function () { if (rdOn && rdWin().radioOpen) rdWin().radioOpen(); }; $('rdw').appendChild(rdF); }
+    if (!rdF) { rdF = document.createElement('iframe'); rdF.title = 'Radio Tổng Tài'; rdF.src = 'radio.html?v=25110'; rdF.onload = function () { if (rdOn && rdWin().radioOpen) rdWin().radioOpen(); }; $('rdw').appendChild(rdF); }
     else if (rdWin() && rdWin().radioOpen) setTimeout(function () { rdWin().radioOpen(); }, 30);
     rdOn = true; close(); $('rdw').classList.add('open'); document.body.classList.add('rdopen');
     if (au.paused) au.play().catch(function () { rdTap(); });   // phát ngay trong lúc chạm (iPhone cần); mở bằng link thì chờ chạm
+    setTimeout(function () { if (rdOn && au.paused) rdTap(); }, 1500);   // vẫn chưa phát (máy chặn, hoặc chờ mãi): hiện nút Chạm để nghe
   }
   // iPhone không cho tự phát nhạc khi mở thẳng link Radio: hiện nút lớn "Chạm để nghe"
   function rdTap() { if (rdOn && au.paused) $('rdtap').classList.add('on'); }
