@@ -290,6 +290,7 @@
     bar.querySelector('.msearch').onclick = function (e) { e.stopPropagation(); w.Screens.goTab('search'); };
     bar.querySelector('.mrc').onclick = function (e) { e.stopPropagation(); if (w.RemoteTV) w.RemoteTV.open(); };   // 2.41.1: nút Remote TV cạnh xí ngầu
     if (w.Screens.liveInit) w.Screens.liveInit(bar.querySelector('.mlive'));   // 2.51.9: số người đang xem
+    bar.querySelector('.mtitle').onclick = function (e) { e.stopPropagation(); if (w.Screens.home) w.Screens.home(); else w.Screens.goTab('home'); };   // 2.52.1: bấm tên trang: về Trang chủ
     bar.querySelector('.mdice').onclick = function (e) { e.stopPropagation(); if (w.Screens.dice) w.Screens.dice(); };
     // cuộn xuống: thu gọn đầu trang
     d.addEventListener('scroll', function (e) {

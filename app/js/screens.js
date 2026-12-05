@@ -1850,6 +1850,7 @@
     list.forEach(function (b) {
       if (b === bPlay || b === bSum) return;
       var lb = b.querySelector('.blabel'), t = lb ? lb.textContent : '', k = tileKind(b, t);
+      if (k === 'star') { b.parentNode.removeChild(b); return; }   // 2.52.1: bỏ ô Thích kênh
       b.classList.add('tile');
       var ic = b.querySelector('.bico');
       if (!ic) { ic = el('span', 'bico'); b.insertBefore(ic, b.firstChild); }
