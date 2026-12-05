@@ -559,7 +559,7 @@
         rows.movie.msg(mm.length && mm[0].why === 'quota' ? 'Chưa tìm được kênh phim lẻ vì đã hết hạn mức YouTube hôm nay.' : 'Chưa có phim lẻ. Kiểm tra kênh trong Cài đặt → Kênh theo dõi.');
         return;
       }
-      rows.movie.cards(unseen(list).slice(0, 16), function (it) { return UI.card(it, cardOpts({})); });
+      rows.movie.cards(unseen(list).slice(0, UI.isMobile() ? 40 : 16), function (it) { return UI.card(it, cardOpts({})); });
     }).catch(function (e) { fail(rows.movie, e); });
 
     // 2.51.10: điện thoại, nút "Phim lẻ": Đề xuất + Top 10 chỉ có phim lẻ
@@ -604,7 +604,7 @@
           : 'Chưa có phim hoạt hình. Kiểm tra kênh trong Cài đặt → Kênh theo dõi.');
         return;
       }
-      rows.anime.cards(list.slice(0, 14), function (it) { return UI.card(it, cardOpts({})); });
+      rows.anime.cards(list.slice(0, UI.isMobile() ? 40 : 14), function (it) { return UI.card(it, cardOpts({})); });
     }).catch(function (e) { fail(rows.anime, e); });
 
     var homeScr = { name: 'home', el: v, refresh: renderCont };
