@@ -539,6 +539,7 @@
   function onState(e) {
     if (!isOpen || !q) return;   // sự kiện đến sau khi đã đóng trình phát
     var S = w.YT.PlayerState;
+    if (w.Together) { try { w.Together.pstate(e.data); } catch (x) { /* bỏ qua */ } }   // 2.52.0: Xem chung từ xa
     if (e.data === S.PLAYING) {
       playing = true; msg('');
       var vid = cur().id;
@@ -1162,6 +1163,7 @@
     sleepHold = false; clearTimeout(sleepCloseT); volBack(); var sbg = $('pl-sleepbadge'); if (sbg) sbg.className = 'hidden';
     saveNow();
     isOpen = false;
+    if (w.Together) { try { w.Together.closed(); } catch (x) { /* bỏ qua */ } }
     fitBox();
     demoHint = false;
     playing = false;
@@ -1577,6 +1579,14 @@
   })();
 
   w.Player = {
+    // 2.52.0: Xem chung từ xa
+    tg: {
+      info: function () { var o = { open: isOpen && !!q, id: '', t: 0, p: false, du: 0, item: null }; if (!o.open) return o; var c = cur() || {}; o.id = c.id; o.item = c; o.p = playing; try { o.t = yt && yt.getCurrentTime ? yt.getCurrentTime() || 0 : 0; o.du = yt && yt.getDuration ? yt.getDuration() || 0 : 0; o.st = yt && yt.getPlayerState ? yt.getPlayerState() : -1; } catch (x) { /* bỏ qua */ } return o; },
+      play: function () { try { if (yt && yt.playVideo) yt.playVideo(); } catch (x) { /* bỏ qua */ } },
+      pause: function () { try { if (yt && yt.pauseVideo) yt.pauseVideo(); } catch (x) { /* bỏ qua */ } },
+      seek: function (t) { try { if (yt && yt.seekTo) yt.seekTo(Math.max(0, t), true); } catch (x) { /* bỏ qua */ } },
+      ui: function () { showUi(); }
+    },
     audioOnly: audioOnly, openYouTube: openYouTube,
     isMini: function () { return mini; }, swipedAt: function () { return swipeAt; }, setMini: setMini, miniClick: miniClick,
     inMenu: function () { return mode === 'menu' || !!up || sleepHold; },

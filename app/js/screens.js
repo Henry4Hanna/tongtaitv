@@ -1677,6 +1677,7 @@
     function run() {
       var text = q.trim();
       if (!text) { UI.toast('Hãy nhập từ khóa trước'); return; }
+      if (/^\d{4}$/.test(text) && w.Together && w.Together.on()) { w.Together.join(text); return; }   // 2.52.0: mã phòng Xem chung từ xa
       Store.addSearch(text);
       var my = ++token;
       pane.innerHTML = '';
@@ -1818,12 +1819,13 @@
     star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
     bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
     re: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>',
+    tg: '<path d="M5 12.5a7 7 0 0 1 14 0"/><path d="M8.5 13a3.5 3.5 0 0 1 7 0"/><circle cx="12" cy="13.5" r="1.3" fill="currentColor"/><path d="M12 15v5M9 20h6"/>',
     qr: '<rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 18h2v2h-2z"/>'
   };
   function tileSvg(k) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' + (TILE_IC[k] || '') + '</svg>'; }
   function tileShort(t) {
     t = String(t || '').replace(/^[^A-Za-zÀ-ỹĐđ]+/, '').replace(/\s*✓$/, '');
-    var map = { 'Thích kênh này': 'Thích kênh', 'Kênh yêu thích': 'Kênh đã thích', 'Đánh dấu đã xem': 'Đã xem', 'Theo dõi tập mới': 'Theo dõi' };
+    var map = { 'Xem chung từ xa': 'Xem chung', 'Thích kênh này': 'Thích kênh', 'Kênh yêu thích': 'Kênh đã thích', 'Đánh dấu đã xem': 'Đã xem', 'Theo dõi tập mới': 'Theo dõi' };
     return map[t] || t;
   }
   function tileKind(b, t) {
@@ -1838,6 +1840,7 @@
     if (/Thẻ/.test(t)) return 'card';
     if (/Gửi/.test(t)) return 'mail';
     if (/Mã QR/.test(t)) return 'qr';
+    if (/Xem chung/.test(t)) return 'tg';
     if (/từ đầu|tập 1/.test(t)) return 're';
     return '';
   }
@@ -1856,7 +1859,7 @@
       b.setLabel = function (x) { orig(tileShort(x)); var k2 = tileKind(b, x); if (k2) { b.querySelector('.bico').innerHTML = tileSvg(k2); b.setAttribute('data-k', k2); } };
       grid.appendChild(b);
     });
-    var ORD = ['re', 'plus', 'heart', 'down', 'check', 'cmt', 'bell', 'card', 'mail', 'star', 'qr'];
+    var ORD = ['re', 'tg', 'plus', 'heart', 'down', 'check', 'cmt', 'bell', 'card', 'mail', 'star', 'qr'];
     [].slice.call(grid.children).sort(function (a, c) { var x = function (e) { var k = e.getAttribute('data-k'); if (k === 'saved') k = 'plus'; var i = ORD.indexOf(k); return i < 0 ? 99 : i; }; return x(a) - x(c); }).forEach(function (e) { grid.appendChild(e); });
     btns.appendChild(grid);
   }
@@ -2072,6 +2075,9 @@
     if (!isAnime) {   // danh sách phát hoạt hình (nhiều tập) không có một video để xem bình luận
       btns.appendChild(UI.button('Bình luận', '', function () { push(Comments(item)); },
         '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>'));
+    }
+    if (w.Together && w.Together.on() && /^[\w-]{11}$/.test(String(item.id || '')) && item.kind !== 'anime') {   // 2.52.0: 📡 Xem chung từ xa
+      btns.appendChild(UI.button('📡 Xem chung từ xa', '', function () { w.Together.create(item); }));
     }
     if (!w.tizen && !w.AndroidApp) tileBtns(btns, bPlay, bSum);   // 2.51.6: trang chi tiết dạng lưới ô gọn
     info.appendChild(btns);
@@ -3090,7 +3096,7 @@
     if (w.tizen || w.AndroidApp || !w.Quotes || !w.Quotes.get || elderOn()) return;
     // 2.50.8: chỉ hiện ở Trang chủ, sau khi đã chọn hồ sơ (không hiện ở trang chọn hồ sơ)
     var cv = current();
-    if (!cv || cv.name !== 'home' || whoLocked()) { if ((dailyQuote.n = (dailyQuote.n || 0) + 1) < 400) setTimeout(dailyQuote, 3000); return; }
+    if (!cv || cv.name !== 'home' || whoLocked() || d.querySelector('.tginv')) { if ((dailyQuote.n = (dailyQuote.n || 0) + 1) < 400) setTimeout(dailyQuote, 3000); return; }
     var n = new Date(), day = Math.floor((n.getTime() - n.getTimezoneOffset() * 60000) / 864e5), key = 'dq.' + (Store.profile() || 'g');
     if (Store.keep(key) === day) return;
     var q = w.Quotes.get(((day % w.Quotes.count) + w.Quotes.count) % w.Quotes.count);
@@ -6689,8 +6695,12 @@
       { img: 'g_elder2', t: 'Ông bà thích và Nghe nhạc', l: ['Mục lục bên trái (TV: ▲ ▼ chọn mục, ▶ vào trong, ◀ về mục lục). “Ông bà thích” gom sẵn phim Sinh đôi, Trẻ em, Hài, Ông bà, Làng quê, Gia đình; chọn ô ở trên để lọc.', 'Nghe nhạc: bài kế tiếp ở trên, bài đang phát và lời hát chữ to ở dưới, nút Dừng · Hẹn tắt · Bài sau. Rời mục Nhạc là nhạc tự tắt.', 'Cài đặt của ông bà (⚙ trên thanh trên): Màn hình, Cỡ chữ, Phụ đề, Tự phát phim tiếp, Âm lượng nhạc, Giờ đi ngủ, loại phim ông bà thích, thống kê xem và nghe nhạc. Về giao diện thường cần mã PIN người lớn.'] },
       { img: 'g_car', t: 'Chế độ xe Tesla', l: ['Bản web: bấm nút hình xe hơi cạnh nút Sáng/Tối. Trên trình duyệt xe Tesla app tự bật (Cài đặt → Xe Tesla: Tự động · Bật · Tắt).', 'Ô lớn: Xem tiếp, Chỉ nghe tiếng, Phim mới, Top 10, Nhạc, Bốc thăm, Lịch sử.', 'Chỉ nghe tiếng: tắt hình khi đang lái, ghi đã nghe bao lâu và còn bao nhiêu phút. Đang xem: nút vàng “✕ Về trang xe” ở góc trên.'] },
       { img: 'g_mini', t: 'Khung phim nhỏ (điện thoại)', l: ['Đang xem phim: vuốt xuống hoặc bấm nút thu nhỏ. Phim chạy trong khung nhỏ ở góc, vẫn lướt app bình thường.', 'Khung theo chiều của phim: phim quay dọc thì khung dọc, phim ngang thì khung ngang (cầm điện thoại dọc hay ngang đều vậy). Bấm vào khung để phóng to lại, ✕ để đóng.', 'Xem dở trên iPhone, mở TV hoặc máy tính thấy ô “Xem dở trên iPhone” để xem tiếp.'] },
-      { img: 'g_cats', t: 'Phim lẻ, Hành động, Hoạt hình', l: ['Trang chủ có hàng Phim lẻ hay và Hoạt hình; điện thoại có nút Mới · Phim lẻ · Hoạt hình cuối trang.', 'Danh mục → Hành động: phim lẻ võ thuật, xã hội đen, báo thù (không phải phim tổng tài).', 'Phim lẻ có nhãn thể loại trên ảnh: Hành động, Kinh dị, Hài, Tình cảm…'] },
+      { img: 'g_cats', t: 'Phim lẻ, Hành động, Hoạt hình', l: ['Trang chủ có hàng Phim lẻ hay và Hoạt hình. Điện thoại có nút 🔥 Mới · 🎬 Phim lẻ · ✨ Hoạt hình: chọn Phim lẻ hay Hoạt hình thì chỉ còn Top 10, Đề xuất và tới 40 phim của loại đó.', 'Danh mục → Hành động: phim lẻ võ thuật, xã hội đen, báo thù (không phải phim tổng tài).', 'Phim lẻ có nhãn thể loại trên ảnh: Hành động, Kinh dị, Hài, Tình cảm…'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><circle cx="82" cy="54" r="22" fill="#DDEBFF"/><circle cx="118" cy="54" r="22" fill="#FFE4EE" stroke="#1D2230" stroke-width="4"/><circle cx="134" cy="36" r="9" fill="#E8B04B"/><path d="M130 36l3 3 6-6" stroke="#1a1206" stroke-width="2.5" fill="none"/><rect x="50" y="88" width="100" height="18" rx="9" fill="#E8B04B"/></svg>', t: 'Xem chung', l: ['Ai đang xem? → chọn “Xem chung” → chọn 2 đến 4 người → “Xem chung: …”.', 'Phim, phim xem dở và thời gian xem được ghi cho tất cả. Hàng Đề xuất gợi ý theo sở thích chung.', 'Có giới hạn giờ xem thì người có giới hạn chặt nhất quyết định.', 'Thôi xem chung: chọn lại một hồ sơ trong Ai đang xem?.'] },
+      { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><circle cx="62" cy="58" r="22" fill="#DDEBFF"/><circle cx="138" cy="58" r="22" fill="#FFE4EE"/><path d="M88 58h24" stroke="#3ddc84" stroke-width="4" stroke-dasharray="4 4"/><path d="M86 40a20 20 0 0 1 28 0M80 32a30 30 0 0 1 40 0" stroke="#E8B04B" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="58" y="90" width="84" height="18" rx="9" fill="#E8B04B"/><text x="100" y="103" text-anchor="middle" font-size="11" font-weight="800" fill="#1a1206" font-family="sans-serif">4 8 2 7</text></svg>', t: 'Xem chung từ xa', l: ['Hai nhà ở hai nơi cùng xem một phim, chạy cùng lúc từng giây. Cần máy chủ thống kê (STATS_URL), giống trang quản trị.', 'Tạo phòng: mở trang phim → 📡 Xem chung từ xa (điện thoại là ô “Xem chung”). App hiện mã phòng 4 số và mã QR, dùng được 6 tiếng.', 'Mời: bấm 💬 Gửi link để gửi qua tin nhắn, Zalo, Messenger. Người nhận bấm link → “📡 Vào xem chung”. Trên TV: vào Tìm kiếm, gõ 4 số mã phòng.', 'Đang xem: ai bấm chạy, dừng hay tua thì máy kia làm theo, có thông báo nhỏ (“Mẹ đã tạm dừng · 42:15”). Thanh trên cùng có hình những người trong phòng, nút ➕ Mời và Rời.', 'Thả emoji ❤️😂😭😡🔥 hoặc câu nhanh (Hay quá!, Chờ chút, Tua lại đi…) thì hiện trên màn hình mọi người. Tối đa 6 người một phòng.', 'Lỡ đóng phim: nút xanh “📡 Phòng … · Xem tiếp” ở dưới để quay lại. Mở lại app trong 6 tiếng thì tự vào lại phòng cũ.'] },
+      { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><circle cx="70" cy="62" r="38" fill="#111"/><circle cx="70" cy="62" r="13" fill="#E8B04B"/><rect x="120" y="24" width="60" height="18" rx="5" fill="none" stroke="#ff3b3b" stroke-width="2"/><text x="150" y="37" text-anchor="middle" font-size="10" font-weight="900" fill="#ff5a5a" font-family="sans-serif">ON AIR</text><g fill="#FFB547"><rect x="122" y="62" width="5" height="20" rx="2"/><rect x="131" y="54" width="5" height="36" rx="2"/><rect x="140" y="58" width="5" height="28" rx="2"/><rect x="149" y="50" width="5" height="44" rx="2"/><rect x="158" y="60" width="5" height="24" rx="2"/><rect x="167" y="66" width="5" height="12" rx="2"/></g></svg>', t: 'Radio Tổng Tài và trang Nhạc Tổng Tài', l: ['Trang Nhạc Tổng Tài: nhac.tongtaitv.com. Điện thoại: nút 🎵 bên trái logo Tổng Tài TV mở trang này, nút 📻 mở thẳng Radio.', 'Radio phát nhạc liên tục. Vuốt thanh tần số để dò đài theo tâm trạng: 💕 Ngọt ngào · 😤 Hả giận · 👑 Tổng Tài FM (tất cả) · 😭 Muốn khóc · 🌙 Đêm khuya.', 'Đĩa than hoặc cassette quay theo nhạc, câu nói tổng tài cho mỗi bài. Cứ 2 bài có một chuyện vui tổng tài dạng tin nhắn, xen với thẻ thời tiết tổng tài.', 'Khóa máy vẫn nghe được; màn hình khóa ghi tên đài. Nút ⏭ trên tai nghe, màn hình khóa hay trên xe qua bài trong cùng đài.', 'iPhone không cho trang web tự phát nhạc lúc mới mở: thấy nút ▶ cam “Chạm để nghe Radio” thì chạm một lần.', 'Nút 📺 cạnh nút bài sau: quay về Tổng Tài TV. Trang Nhạc và Radio hiện số người đang nghe; bấm nhãn xanh để xem bài nào đang được nghe nhiều.'] },
+      { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><circle cx="60" cy="60" r="26" fill="#0f2a1a" stroke="#2f8f55" stroke-width="3"/><text x="60" y="69" text-anchor="middle" font-size="24" font-weight="900" fill="#8ff0b4" font-family="sans-serif">8</text><g fill="#E8B04B"><rect x="104" y="74" width="10" height="20" rx="2"/><rect x="118" y="62" width="10" height="32" rx="2"/><rect x="132" y="52" width="10" height="42" rx="2"/><rect x="146" y="66" width="10" height="28" rx="2"/></g><rect x="160" y="40" width="10" height="54" rx="2" fill="#3ddc84"/></svg>', t: 'Người đang xem và thống kê cả nhà', l: ['Điện thoại: nhãn xanh 👁 cạnh nút 🎲 là số người đang mở Tổng Tài TV (cần máy chủ thống kê).', 'Bấm nhãn: người đang xem phim và nghe nhạc, xem bằng TV, điện thoại, Tesla hay máy tính; số người hôm nay, hôm qua, 7 ngày, 30 ngày; biểu đồ 14 ngày; giờ đông người xem; phim đang được xem; kỷ lục.', 'Chỉ đếm số, không hiện tên hay vị trí. Mỗi hồ sơ trên mỗi máy tính là 1 người.'] },
+      { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><g fill="#262a35"><rect x="30" y="30" width="20" height="24" rx="4"/><rect x="54" y="30" width="20" height="24" rx="4"/><rect x="126" y="30" width="20" height="24" rx="4"/><rect x="150" y="30" width="20" height="24" rx="4"/><rect x="30" y="60" width="20" height="24" rx="4"/><rect x="54" y="60" width="20" height="24" rx="4"/><rect x="78" y="60" width="20" height="24" rx="4"/><rect x="102" y="60" width="20" height="24" rx="4"/></g><rect x="78" y="30" width="20" height="24" rx="4" fill="#7a4a6a"/><rect x="102" y="30" width="20" height="24" rx="4" fill="#3a5a7a" stroke="#FFB547" stroke-width="2"/><text x="100" y="104" text-anchor="middle" font-size="12" fill="#FFD38A" font-family="sans-serif">🔥 5 ngày liên tiếp</text></svg>', t: 'Nhật ký xem phim', l: ['Lịch sử → 📔 Nhật ký (điện thoại: menu ☰ → 📔 Nhật ký xem phim).', 'Lịch tháng: mỗi ngày là ảnh phim xem lâu nhất hôm đó, có số phim. Bấm một ngày để xem danh sách phim, giờ xem, đã xem hết hay đang dở; bấm phim để xem tiếp.', 'Ghi chú một dòng cho mỗi ngày (điện thoại, máy tính). Có chuỗi ngày liên tiếp, kỷ lục, và “Ngày này năm trước”.', 'Mỗi hồ sơ có nhật ký riêng, chỉ lưu trên máy đó. Quá 60 ngày thì mỗi ngày chỉ giữ phim xem lâu nhất.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><circle cx="100" cy="56" r="26" fill="#E0314B"/><rect x="93" y="40" width="14" height="24" rx="7" fill="#fff"/><path d="M86 58a14 14 0 0 0 28 0M100 72v8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><text x="100" y="106" text-anchor="middle" font-size="13" fill="#F4F1EC" font-family="sans-serif">“tổng tài giả nghèo”</text></svg>', t: 'Tìm bằng giọng nói', l: ['Trang Tìm kiếm có nút micro đỏ (điện thoại, máy tính, Android TV). Bấm rồi nói tên phim, app tự tìm.', 'Android TV: hộp giọng nói của Google hiện ra. Remote có nút Tìm kiếm thì bấm nút đó cũng được.', 'Lần đầu trình duyệt hỏi quyền dùng micro: chọn Cho phép.', 'TV Samsung không cho app dùng micro nên không có nút này.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><rect x="18" y="20" width="80" height="12" rx="6" fill="#E8B04B"/><rect x="18" y="42" width="120" height="14" rx="4" fill="#F4F1EC"/><rect x="18" y="66" width="140" height="8" rx="4" fill="#2A3042"/><rect x="18" y="66" width="100" height="8" rx="4" fill="#E8B04B"/><rect x="18" y="86" width="60" height="20" rx="10" fill="#E8B04B"/><circle cx="170" cy="30" r="12" fill="#E0314B"/><text x="170" y="35" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" font-family="sans-serif">3</text></svg>', t: 'Xem tiếp và phim mới của kênh yêu thích', l: ['Phim xem dở gần nhất (trong 4 ngày) lên banner Trang chủ: “còn 12 phút”, nút Xem tiếp hoặc Xem từ đầu.', 'Tab Kênh có chấm đỏ: tổng số phim mới của các kênh yêu thích từ lần bạn mở kênh đó gần nhất.', 'Trong trang Kênh, kênh yêu thích có số đỏ và dòng “3 phim mới”. Mở kênh là số được đặt lại.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#2a1f3a"/><text x="20" y="50" font-size="15" font-style="italic" fill="#FBF6EC" font-family="Georgia,serif">“…giữ luôn cả</text><rect x="122" y="56" width="50" height="4" rx="2" fill="#E8B04B"/><rect x="18" y="74" width="40" height="30" rx="7" fill="#151922"/><rect x="62" y="74" width="40" height="30" rx="7" fill="#2B8A3E"/><rect x="106" y="74" width="40" height="30" rx="7" fill="#151922"/><rect x="150" y="74" width="40" height="30" rx="7" fill="#151922"/><text x="82" y="94" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" font-family="sans-serif">đời</text></svg>', t: 'Câu đố tổng tài', l: ['Trang chủ có dải “Câu đố tổng tài” (đổi chỗ hoặc tắt trong Cài đặt → Các hàng Trang chủ). Bấm “Chơi ngay”.', 'Mỗi câu che một chữ trong câu thoại; chọn 1 trong 4 chữ bằng mũi tên rồi OK. 15 giây mỗi câu, 10 câu mỗi lượt.', 'Đúng +10 điểm. Điểm cộng vào bảng điểm hôm nay theo hồ sơ; người dẫn đầu hiện ngay trên Trang chủ.'] },
@@ -6719,7 +6729,8 @@
       'Xem chung': 'g_together', 'Tìm bằng giọng nói': 'g_voice', 'Xem tiếp và phim mới của kênh yêu thích': 'g_chans', 'Câu đố tổng tài': 'g_quiz',
       'Đánh giá phim': 'g_detail', 'Gửi phim sang điện thoại': 'g_send', 'Chế độ ngủ, sinh nhật, báo cáo tuần': 'g_ui', 'Giữ hồ sơ khi cập nhật hay cài lại': 'g_keep',
       'Chủ đề theo mùa và ngày lễ': 'g_season', 'Lọc phim theo lứa tuổi và mã PIN': 'g_age', 'Sao lưu tự động hằng tuần': 'g_github',
-      'Huy hiệu thành tích': 'g_badges', 'Đoán tên bài hát': 'g_songquiz', 'Lời nhắn gia đình': 'g_msg'
+      'Huy hiệu thành tích': 'g_badges', 'Đoán tên bài hát': 'g_songquiz', 'Lời nhắn gia đình': 'g_msg',
+      'Xem chung từ xa': 'g_remote', 'Radio Tổng Tài và trang Nhạc Tổng Tài': 'g_radio', 'Nhật ký xem phim': 'g_diary'
     };
     SECTIONS.forEach(function (s) {
       var c = el('div', 'gcard f rowwrap');

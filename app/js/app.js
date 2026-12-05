@@ -395,6 +395,10 @@
     setTimeout(colorHint, 2500);
     setTimeout(function () { if (w.Screens.carMaybe) w.Screens.carMaybe(); }, 300);   // 2.40: màn hình xe Tesla
     setTimeout(function () { if (w.Screens.fileBkNag) w.Screens.fileBkNag(); }, 20000);   // 2.40
+    if (w.Together) {   // 2.52.0: lời mời xem chung, hoặc vào lại phòng đang dở
+      if (w.__roomCode) { var rc = w.__roomCode; w.__roomCode = null; setTimeout(function () { w.Together.invite(rc); }, 900); }
+      else setTimeout(function () { w.Together.resume(); }, 1500);
+    }
     if (w.__sendItem) {   // vừa quét mã "Gửi sang điện thoại"
       var it = w.__sendItem; w.__sendItem = null;
       if (w.Screens.paintWho) w.Screens.paintWho();
@@ -501,6 +505,11 @@
         });
       }
     } catch (e1) { /* bỏ qua */ }
+    // 2.52.0: link mời Xem chung từ xa: .../#room=1234
+    try {
+      var rm = /^#room=(\d{4})/.exec(w.location.hash || '');
+      if (rm) { w.__roomCode = rm[1]; try { w.history.replaceState(null, '', w.location.pathname + w.location.search); } catch (e6) { /* bỏ qua */ } }
+    } catch (e7) { /* bỏ qua */ }
     // Mở từ mã QR "Gửi sang điện thoại": .../#send=... -> đúng hồ sơ, đúng phim, đúng chỗ
     try {
       var sm = /^#send=([^&]+)/.exec(w.location.hash || '');

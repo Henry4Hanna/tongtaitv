@@ -1,4 +1,4 @@
-# Tổng Tài TV – bản xem trên trình duyệt (2.26.2, miễn phí, GitHub Pages)
+# Tổng Tài TV – bản xem trên trình duyệt (2.52.0, miễn phí, GitHub Pages)
 
 ## CÀI ĐẶT LÊN GITHUB PAGES
 
@@ -32,7 +32,7 @@ Phụ đề: khi đang xem phim, bấm ▲ 2 lần nhanh để bật/tắt phụ
 
 Cập nhật bản mới: tải đè thư mục app lên GitHub như bước 2 (gồm cả version.json), chờ 1–2 phút rồi tải lại trang (kéo xuống hoặc F5).
 
-## HƯỚNG DẪN SỬ DỤNG (bản 2.26.2)
+## HƯỚNG DẪN SỬ DỤNG (bản 2.52.0)
 
 Phần này dùng chung cho TV (Samsung, Hisense/Android TV) và bản web (máy tính, điện thoại). Trên TV dùng remote; trên máy tính bấm chuột hoặc dùng bàn phím (mũi tên, Enter, Esc); trên điện thoại chạm và vuốt.
 
@@ -108,6 +108,13 @@ Phần này dùng chung cho TV (Samsung, Hisense/Android TV) và bản web (máy
 - "Tiếp tục xem" / "Xem từ đầu", "+ Danh sách", **"Đánh dấu đã xem" / "Đã xem ✓"**, "Bình luận".
 - Hoạt hình nhiều tập: chọn tập trong "Danh sách tập", hết tập tự sang tập sau.
 
+### 6a. Xem chung từ xa (bản 2.52.0)
+- Hai nhà ở hai nơi cùng xem một phim, chạy cùng lúc. Cần máy chủ thống kê (STATS_URL) và worker bản 2.52.0 trở lên.
+- Tạo phòng: trang phim → **📡 Xem chung từ xa**. App hiện **mã phòng 4 số** và mã QR (dùng được 6 tiếng).
+- Mời: **💬 Gửi link** (tin nhắn, Zalo, Messenger). Người nhận bấm link → **📡 Vào xem chung**. Trên TV: vào **Tìm kiếm**, gõ 4 số mã phòng.
+- Ai bấm chạy, dừng, tua thì máy kia làm theo, có thông báo nhỏ. Thả emoji ❤️😂😭😡🔥 hoặc câu nhanh (Hay quá!, Chờ chút, Tua lại đi…). Tối đa 6 người.
+- Lỡ đóng phim: nút xanh **📡 Phòng … · Xem tiếp** để quay lại. Rời phòng: nút **Rời** trên thanh xem chung.
+
 ### 7. Tìm kiếm
 
 - Chọn chữ trên bàn phím màn hình, không cần gõ dấu, rồi "Tìm kiếm".
@@ -118,6 +125,14 @@ Phần này dùng chung cho TV (Samsung, Hisense/Android TV) và bản web (máy
 
 - Lịch sử: "Đã xem gần đây" và "Danh sách của tôi". Xóa một phim: TV giữ lâu OK; điện thoại, máy tính **giữ lâu** trên ảnh phim để hiện dấu ✕ rồi bấm ✕.
 - **Thống kê xem** (nút ở đầu trang Lịch sử, hoặc Cài đặt → Hồ sơ người xem): chọn **7 ngày** hoặc **30 ngày**. Có 4 ô số liệu (tổng, trung bình mỗi ngày, hôm nay, phim xem hết; bản 7 ngày so với 7 ngày trước), biểu đồ cột theo ngày có đường trung bình (chọn từng cột để xem chi tiết ngày đó), **Nhận xét** tự động (ngày xem nhiều nhất, khung giờ cao điểm, chuỗi ngày liên tiếp), **Khung giờ hay xem** trong ngày, 5 kênh xem nhiều nhất và **so sánh các hồ sơ**. Chỉ tính lúc phim đang chạy; mỗi thiết bị tính riêng, giữ 35 ngày. Xóa thống kê cần mã PIN.
+
+### 8a. Nhật ký xem phim (bản 2.51.11)
+- Lịch sử → **📔 Nhật ký** (điện thoại: menu ☰ → 📔 Nhật ký xem phim).
+- Lịch tháng, mỗi ngày là ảnh phim đã xem. Bấm ngày: danh sách phim, giờ xem, đã xem hết hay đang dở; bấm phim để xem tiếp. Ghi chú cho từng ngày, chuỗi ngày liên tiếp, “Ngày này năm trước”.
+- Mỗi hồ sơ riêng, chỉ lưu trên máy.
+
+### 8b. Người đang xem (bản 2.51.9)
+- Điện thoại: nhãn xanh 👁 cạnh nút 🎲 là số người đang mở app. Bấm vào: thống kê cả nhà (hôm nay, hôm qua, 7 ngày, 30 ngày, biểu đồ 14 ngày, giờ đông người xem, phim đang được xem, xem bằng thiết bị gì, kỷ lục). Chỉ đếm số, không hiện tên hay vị trí.
 
 ### 9. Lọc theo lứa tuổi và mã PIN
 
@@ -150,6 +165,12 @@ Phần này dùng chung cho TV (Samsung, Hisense/Android TV) và bản web (máy
 - Nút: Trộn bài · Bài trước · Phát/Dừng · Bài kế · Đổi kiểu · ⏱ Chỉnh lời · Tất cả bài. Remote có nút ⏯ ⏮ ⏭ thì dùng được luôn.
 - Dừng trên trang Nhạc rồi sang trang khác thì Trang chủ phát nhạc lại như thường. Ở trang Nhạc không hiện màn hình chờ.
 - **Chỉnh lời theo nhạc** (⏱): giờ của từng câu lúc đầu do app tự ước lượng nên có thể lệch vài giây. Bấm ⏱, bài hát phát lại từ đầu; mỗi khi câu tô vàng **bắt đầu** được hát thì bấm OK (hoặc chạm nút lớn). Nhầm thì **Lùi 1 câu**. Xong câu cuối app tự lưu, và đồng bộ sang các máy khác qua tài khoản. **Dùng giờ tự động** để bỏ phần đã chỉnh.
+
+### 9d. Nhạc Tổng Tài và Radio Tổng Tài (bản 2.51.8)
+- Trang nhạc riêng: **nhac.tongtaitv.com**. Điện thoại: nút 🎵 bên trái logo mở trang Nhạc, nút 📻 mở thẳng Radio.
+- Radio phát liên tục; vuốt thanh tần số để đổi đài theo tâm trạng (Ngọt ngào, Hả giận, Tổng Tài FM, Muốn khóc, Đêm khuya). Cứ 2 bài có chuyện vui tổng tài hoặc thời tiết tổng tài.
+- Màn hình khóa ghi tên đài; nút ⏭ trên tai nghe, xe qua bài trong cùng đài. iPhone cần chạm một lần vào nút ▶ “Chạm để nghe Radio”.
+- Trang Nhạc và Radio hiện số người đang nghe. Nút 📺 cạnh nút bài sau: về Tổng Tài TV.
 
 ### 10. Chủ đề theo mùa và ngày lễ
 
@@ -324,6 +345,7 @@ Lỗi Google “Access blocked … has not completed the Google verification pro
 - **Bản 2.38.1:** điện thoại có **phim thu nhỏ**: đang xem bấm nút **⌄** (cạnh ✕ Đóng) hoặc vuốt xuống. Phim thu vào góc, vẫn chạy khi lướt app. Chạm để phóng to, kéo để dời góc, ✕ để tắt.
 - **Bản 2.38.3:** trang Nhạc kiểu karaoke: câu đang hát ở giữa màn hình giờ **màu vàng** như logo (trước là chữ trắng).
 - **Bản 2.38.4:** màn hình chờ nét hơn (ảnh bìa lớn nhất), sửa chiếc lá trên logo có lúc hiện to, bỏ báo lỗi webapis.js. Bản Samsung đổi mã gói thành **TongTaiTV2** (`config.xml`).
+- **Bản 2.52.0:** 📡 Xem chung từ xa: tạo phòng mã 4 số ở trang phim, gửi link mời (TV: gõ mã trong Tìm kiếm); chạy, dừng, tua đồng bộ; emoji và câu nhanh trên màn hình mọi người (cần worker mới). Hướng dẫn trong app có thêm Xem chung từ xa, Radio, Người đang xem, Nhật ký xem phim; trang giới thiệu tongtaitv.com cập nhật.
 - **Bản 2.51.12:** Điện thoại, Trang chủ → 🎬 Phim lẻ và ✨ Hoạt hình: hiện tới 40 phim.
 - **Bản 2.51.11:** 📔 Nhật ký xem phim (Lịch sử → Nhật ký, hoặc menu ☰): lịch tháng, mỗi ngày là ảnh phim đã xem, bấm ngày xem danh sách phim, đã xem hết hay đang dở, ghi chú cho ngày; chuỗi ngày liên tiếp; Ngày này năm trước. Mỗi hồ sơ riêng, lưu trên máy.
 - **Bản 2.51.10:** Điện thoại, Trang chủ → nút 🎬 Phim lẻ: Top 10 và Đề xuất chỉ có phim lẻ (không lẫn phim tổng tài).

@@ -2379,7 +2379,7 @@ html.elder.mobile #pl-btns .plb.big.wide { min-width: 72px; padding: 0 12px; }
 html.elder #pl-ui .pl-track { margin: 0 26px; }
 html.elder.mobile #pl-ui .pl-track { margin: 0 18px; }
 /* 2.47.6: số BUILD của file giao diện (app so với config.js; khác thì tự tải lại) — đổi mỗi bản */
-:root { --tt-build: 218; }
+:root { --tt-build: 219; }
 /* 2.47.9: nút xe 🚗 kế bên Sáng/Tối */
 .mobile .mcarbtn { right: 48px !important; }
 .carbtn svg { width: 60%; height: 60%; }
@@ -2762,3 +2762,75 @@ html.light .mlive { background: #e3f6ea; color: #1b7a43; border-color: #3aa866; 
 .dynote.ro { font-size: .92em; color: #FFD38A; background: rgba(232,176,75,.08); border-radius: .7em; padding: .6em .8em; }
 html.light .diary { color: #222; } html.light .dyd { background: rgba(0,0,0,.05); } html.light .dyday, html.light .dysum div { background: rgba(0,0,0,.04); }
 html:not(.mobile) .dyd { aspect-ratio: 1.25; } .mobile .dymem.focus, .mobile .dyfl.focus { outline: none; } .mobile .dyd.focus:not(.sel) { box-shadow: none; transform: none; }
+
+/* 2.52.0: 📡 Xem chung từ xa */
+.tgbar, .tgtray, .tgtoast, .tgbub, .tgfly, .tgsh, .tginv, .tgpill { font-size: 22px; }
+.mobile .tgbar, .mobile .tgtray, .mobile .tgtoast, .mobile .tgbub, .mobile .tgfly, .mobile .tgsh, .mobile .tginv, .mobile .tgpill { font-size: 13px; }
+.tgbar { position: absolute; top: 1.2em; left: 50%; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: .6em; max-width: 94%; background: rgba(0,0,0,.6); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,.14); border-radius: 1.4em; padding: .45em .6em .45em .5em; color: #fff; transition: opacity .3s; }
+.mobile .tgbar { top: calc(env(safe-area-inset-top) + 3.6em); }
+#player:not(:hover) .tgbar { opacity: .85; }
+.tgavs { display: flex; } .tgavs .tga { width: 2em !important; height: 2em !important; margin-left: -.55em; border: 2px solid #111; border-radius: 50%; flex: none; } .tgavs .tga:first-child { margin-left: 0; }
+.tgt { min-width: 0; line-height: 1.25; } .tgt b { display: block; font-size: .95em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .tgt span { font-size: .85em; color: #8ff0b4; }
+.tgbtn { flex: none; font-size: .85em; background: rgba(255,255,255,.14); padding: .35em .7em; border-radius: .8em; cursor: pointer; white-space: nowrap; }
+.tgtray { position: absolute; left: 0; right: 0; bottom: 5.4em; z-index: 55; display: flex; gap: .4em; overflow-x: auto; padding: 0 .8em; scrollbar-width: none; opacity: 0; pointer-events: none; transition: opacity .3s; }
+.tgtray::-webkit-scrollbar { display: none; }
+#pl-ui.show ~ .tgtray, #player .tgtray:hover, .mobile #player .tgtray { opacity: 1; pointer-events: auto; }
+.tgr { flex: none; height: 2.3em; padding: 0 .85em; border-radius: 1.15em; background: rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.18); color: #fff; display: flex; align-items: center; font-size: .9em; cursor: pointer; white-space: nowrap; }
+.tgr.e { font-size: 1.15em; padding: 0 .55em; }
+.tgr.focus, .tgbtn:hover { background: rgba(232,176,75,.35); border-color: #E8B04B; }
+.tgtoast { position: absolute; top: 4.6em; left: 50%; transform: translateX(-50%); z-index: 61; background: rgba(29,33,43,.92); border: 1px solid rgba(255,255,255,.15); padding: .45em 1em; border-radius: 1em; white-space: nowrap; color: #fff; animation: tgtin 3.2s both; }
+.mobile .tgtoast { top: calc(env(safe-area-inset-top) + 7.4em); }
+@keyframes tgtin { 0% { opacity: 0; transform: translate(-50%,-8px); } 10%, 80% { opacity: 1; transform: translate(-50%,0); } 100% { opacity: 0; } }
+.tgfly { position: absolute; bottom: 7em; z-index: 58; font-size: 2.2em; pointer-events: none; animation: tgfl 2.8s ease-out forwards; }
+.mobile .tgfly { font-size: 28px; }
+@keyframes tgfl { 0% { transform: translate(0,0) scale(.6); opacity: 0; } 12% { opacity: 1; transform: translate(calc(var(--dx) / 3),-30px) scale(1.15); } 100% { transform: translate(var(--dx),-260px); opacity: 0; } }
+.tgbub { position: absolute; right: 1em; bottom: 9em; z-index: 58; max-width: 60%; background: rgba(38,42,53,.94); border-radius: 1.1em 1.1em .3em 1.1em; padding: .5em .8em; color: #fff; animation: tgpop 4.2s both; }
+.tgbub small { display: flex; align-items: center; gap: .3em; font-size: .78em; color: #FFD38A; margin-bottom: .15em; } .tgbub small .avatar, .tgbub small > * { width: 1.4em; height: 1.4em; }
+@keyframes tgpop { 0% { opacity: 0; transform: scale(.7); } 8%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.tgpill { position: fixed; left: 50%; bottom: calc(1em + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 900; display: flex; align-items: center; gap: .6em; background: #0f2a1a; border: 1.5px solid #2f8f55; color: #b9ffd4; font-weight: 700; padding: .55em .7em .55em 1em; border-radius: 1.5em; box-shadow: 0 8px 24px rgba(0,0,0,.5); cursor: pointer; white-space: nowrap; }
+.mobile .tgpill { bottom: calc(5.5em + env(safe-area-inset-bottom)); }
+.tgpill .dot { width: .6em; height: .6em; border-radius: 50%; background: #3ddc84; animation: lvping2 1.4s infinite; } @keyframes lvping2 { 50% { opacity: .3; } }
+.tgpill b { margin-left: .3em; width: 1.6em; height: 1.6em; border-radius: 50%; background: rgba(255,255,255,.12); display: flex; align-items: center; justify-content: center; font-size: .85em; }
+.tgpill.focus { outline: 3px solid var(--ring, #FFB547); }
+.tgsh, .tginv { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 9500; background: rgba(0,0,0,.6); opacity: 0; transition: opacity .3s; display: flex; align-items: flex-end; justify-content: center; }
+#player .tgsh { position: absolute; }
+.tgsh.on, .tginv.on { opacity: 1; }
+.tgshb { width: 100%; max-width: 30em; background: #181b23; color: #F4F1EC; border-radius: 1.6em 1.6em 0 0; padding: .8em 1.3em calc(1.6em + env(safe-area-inset-bottom)); transform: translateY(100%); transition: transform .45s cubic-bezier(.2,.9,.3,1.1); text-align: center; box-sizing: border-box; }
+html:not(.mobile) .tgsh { align-items: center; } html:not(.mobile) .tgshb { border-radius: 1.6em; }
+.tgsh.on .tgshb { transform: none; }
+.tgshb .grab { width: 2.6em; height: .35em; border-radius: .2em; background: #3a3f4c; margin: 0 auto .8em; }
+.tgshb h3 { margin: 0; font-size: 1.3em; } .tgshb p { margin: .3em 0 0; font-size: .92em; color: #9aa0ad; }
+.tgcode { display: flex; justify-content: center; gap: .5em; margin: 1em 0 .4em; }
+.tgcode span { width: 2.6em; height: 3.3em; border-radius: .7em; background: #0f1117; border: 1.5px solid rgba(232,176,75,.45); display: flex; align-items: center; justify-content: center; font-size: 1.9em; font-weight: 900; color: #FFD38A; animation: tgflip .5s both; }
+@keyframes tgflip { from { transform: rotateX(90deg); opacity: 0; } }
+.tghint { font-size: .85em; color: #8a8f9b; }
+.tgqr { width: 8em; height: 8em; margin: .8em auto 0; background: #fff; border-radius: .6em; padding: .4em; box-sizing: border-box; } .tgqr svg { width: 100%; height: 100%; display: block; }
+.tgfilm { margin-top: .8em; } .tgfilm b { display: block; font-size: .95em; } .tgfilm small { font-size: .8em; color: #9aa0ad; }
+.tgmem { margin-top: .8em; min-height: 1.6em; display: flex; flex-direction: column; align-items: center; gap: .3em; }
+.tgm { display: flex; align-items: center; gap: .5em; font-size: .92em; color: #8ff0b4; } .tgm > :first-child { width: 1.8em; height: 1.8em; }
+.tgwait { display: flex; align-items: center; gap: .5em; font-size: .9em; color: #8ff0b4; } .tgwait i { width: .55em; height: .55em; border-radius: 50%; background: #3ddc84; animation: lvping2 1.2s infinite; }
+.tgbtns { display: flex; gap: .6em; margin-top: 1em; }
+.tgb { flex: 1; justify-content: center; margin: 0 !important; }
+.tgb.y { background: linear-gradient(135deg,#FFB547,#FF7A1C) !important; color: #1a1206 !important; font-weight: 800; }
+.tginvb { width: 100%; max-width: 26em; margin: auto; padding: 2em 1.4em; text-align: center; color: #F4F1EC; background: radial-gradient(120% 70% at 50% 0,#3a2a14,#0d0f15 70%); border-radius: 1.6em; box-sizing: border-box; transform: scale(.92); transition: transform .35s; }
+.tginv { align-items: center; } .tginv.on .tginvb { transform: none; }
+.tgring { position: relative; width: 6.5em; height: 6.5em; margin: 0 auto; display: flex; align-items: center; justify-content: center; }
+.tgring > * { font-size: inherit !important; width: 5em !important; height: 5em !important; }
+.tgring:before, .tgring:after { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 50%; border: 2px solid #E8B04B; animation: tgrg 2s infinite; } .tgring:after { animation-delay: 1s; }
+@keyframes tgrg { from { transform: scale(.8); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+.tginvb h3 { margin: 1em 0 .2em; font-size: 1.35em; } .tginvb p { margin: 0; color: #cfd3db; font-size: .95em; }
+.tgcard { margin: 1em 0 .4em; border-radius: 1em; overflow: hidden; background: #1d212b; text-align: left; }
+.tgcard .im { height: 8em; background: #2a2d36 center/cover; } .tgcard > div:last-child { padding: .6em .8em; } .tgcard b { display: block; font-size: .95em; } .tgcard small { color: #9aa0ad; font-size: .8em; }
+.tginvb .tgb { display: flex; width: 100%; margin-top: .6em !important; }
+/* 2.52.0 sửa: hình thú nhỏ gọn, khay emoji dưới thanh trên cùng */
+.tgavs > *, .tgbub small > *, .tgm > :first-child { font-size: inherit !important; width: 2em !important; height: 2em !important; min-width: 0 !important; flex: none; overflow: hidden; border-radius: 50%; }
+.tgbub small > * { width: 1.5em !important; height: 1.5em !important; }
+.tgavs > * svg, .tgavs > * img, .tgbub small > * svg, .tgbub small > * img, .tgm > :first-child svg, .tgm > :first-child img, .tgring > * svg, .tgring > * img { width: 100% !important; height: 100% !important; }
+.tgring > * { overflow: hidden; border-radius: 50%; }
+.tgtray { top: 4.6em; bottom: auto; justify-content: center; }
+.mobile .tgbar { top: calc(env(safe-area-inset-top) + 4.6em); }
+.mobile .tgtray { top: calc(env(safe-area-inset-top) + 8.4em); justify-content: flex-start; }
+.tgtoast { top: 8em; } .mobile .tgtoast { top: calc(env(safe-area-inset-top) + 12em); }
+.tginv { z-index: 100000; }
+.mobile .tgbub { bottom: 22em; } .tgbub { bottom: 12em; }
+html:not(.mobile) .tgbar { top: 6em; left: 2.4em; transform: none; } html:not(.mobile) .tgtray { top: auto; bottom: 11em; } html:not(.mobile) .tgtoast { top: 9em; }
