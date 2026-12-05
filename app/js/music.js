@@ -208,7 +208,7 @@
       if (d.getElementById('boot') || (w.Player && w.Player.isOpen()) || d.hidden || (w.Saver && w.Saver.isOn())) return false;
       var c = w.Screens && w.Screens.current && w.Screens.current();
       if (c && c.name === 'home' && c.elderMusic) return true;   // 2.44: mục Nghe nhạc trong trang chính ông bà
-      return !!c && (c.name === 'music' || c.name === 'lrcsync' || c.name === 'songquiz' || c.name === 'sleep' || c.name === 'askfilm');
+      return !!c && (c.name === 'music' || c.name === 'radio' || c.name === 'lrcsync' || c.name === 'songquiz' || c.name === 'sleep' || c.name === 'askfilm');
     } catch (e) { return false; }
   }
   function onHome() {
@@ -393,6 +393,7 @@
       if (kind === 'p') auP = au; else auG = au;
       au.addEventListener('ended', function () {
         if (sleepEnd) { sleepEnd = false; userPaused = true; want = false; paintPill(); if (w.UI && w.UI.toast) w.UI.toast('🌙 Hết bài, đã tắt nhạc'); return; }
+        if (w.RadioTV && w.RadioTV.ended && w.RadioTV.ended()) return;   // 2.52.3: Radio trên TV tự chọn bài theo đài
         next();
       });
       au.addEventListener('error', function () { if (w.Log) w.Log.warn('Không phát được bài nhạc: ' + lastUrl); setTimeout(next, 1500); });

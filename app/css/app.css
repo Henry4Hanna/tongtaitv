@@ -2379,7 +2379,7 @@ html.elder.mobile #pl-btns .plb.big.wide { min-width: 72px; padding: 0 12px; }
 html.elder #pl-ui .pl-track { margin: 0 26px; }
 html.elder.mobile #pl-ui .pl-track { margin: 0 18px; }
 /* 2.47.6: số BUILD của file giao diện (app so với config.js; khác thì tự tải lại) — đổi mỗi bản */
-:root { --tt-build: 221; }
+:root { --tt-build: 222; }
 /* 2.47.9: nút xe 🚗 kế bên Sáng/Tối */
 .mobile .mcarbtn { right: 48px !important; }
 .carbtn svg { width: 60%; height: 60%; }
@@ -2834,3 +2834,83 @@ html:not(.mobile) .tgsh { align-items: center; } html:not(.mobile) .tgshb { bord
 .tginv { z-index: 100000; }
 .mobile .tgbub { bottom: 22em; } .tgbub { bottom: 12em; }
 html:not(.mobile) .tgbar { top: 6em; left: 2.4em; transform: none; } html:not(.mobile) .tgtray { top: auto; bottom: 11em; } html:not(.mobile) .tgtoast { top: 9em; }
+
+/* 2.52.3: 📡 thanh trên (máy tính, Tesla, TV): nhãn 👁 người đang xem + nút 📻 Radio */
+#tabs { gap: 6px; margin-left: 16px; } .tab { padding: 11px 11px; font-size: 22px; }
+.tblive { display: flex; align-items: center; gap: 7px; height: 52px; padding: 0 16px 0 14px; margin: 0 12px 0 10px; border-radius: 26px; background: #0f2a1a; border: 2px solid #2f8f55; color: #8ff0b4; font-weight: 800; font-size: 24px; cursor: pointer; flex: none; box-sizing: border-box; }
+.tblive svg { width: 26px; height: 26px; } .tblive b.bump { animation: lvbump .5s; display: inline-block; }
+.tblive .ldot { position: relative; width: 10px; height: 10px; border-radius: 50%; background: #3ddc84; flex: none; }
+.tblive .ldot:after { content: ""; position: absolute; left: -6px; top: -6px; right: -6px; bottom: -6px; border-radius: 50%; border: 2px solid #3ddc84; animation: lvping 1.6s ease-out infinite; }
+.tblive.focus { outline: 4px solid var(--ring, #fff); outline-offset: 2px; transform: scale(1.06); }
+html.light .tblive { background: #e3f6ea; color: #1b7a43; border-color: #3aa866; }
+.thbtn.tbradio { position: relative; background: linear-gradient(135deg,#3a2460,#1a1030); border: 2px solid rgba(155,107,255,.55); margin-right: 14px; }
+.thbtn.tbradio i { font-style: normal; font-size: 26px; line-height: 1; }
+.thbtn.tbradio .oa { position: absolute; right: 0; top: 0; width: 12px; height: 12px; border-radius: 50%; background: #ff3b3b; border: 2px solid #111; box-shadow: 0 0 8px #ff3b3b; animation: lvping2 1.4s infinite; }
+.mobile .tblive, .mobile .tbradio { display: none !important; }
+html.elder .tblive, html.elder .tbradio { display: none !important; }
+/* bảng thống kê trên máy tính, TV: rộng, 2 cột */
+html:not(.mobile) .lvsh { left: 50%; right: auto; bottom: 50%; width: 1560px; margin-left: -780px; transform: translate(0, 50%) scale(.96); opacity: 0; transition: transform .35s, opacity .35s; border-radius: 28px; padding: 26px 36px 30px; max-height: 94vh; font-size: 22px; }
+html:not(.mobile) .lvov.on .lvsh { transform: translate(0, 50%); opacity: 1; }
+html:not(.mobile) .lvgrab { display: none; }
+.lvcols { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; }
+html:not(.mobile) .lvhd h3 { font-size: 30px; } html:not(.mobile) .lvhd small { font-size: 16px; }
+html:not(.mobile) .lvbig { font-size: 64px; } html:not(.mobile) .lvt b { font-size: 23px; } html:not(.mobile) .lvt > span, html:not(.mobile) .lvsplit span { font-size: 17px; }
+html:not(.mobile) .lvtiles b { font-size: 30px; } html:not(.mobile) .lvtiles small, html:not(.mobile) .lvtiles em { font-size: 15px; }
+html:not(.mobile) .lvsec { font-size: 19px; } html:not(.mobile) .lvchart { height: 150px; } html:not(.mobile) .lvchart .c b, html:not(.mobile) .lvchart .c small { font-size: 13px; }
+html:not(.mobile) .lvhrs i { height: 34px; } html:not(.mobile) .lvhrl { font-size: 13px; }
+html:not(.mobile) .lvpeak, html:not(.mobile) .lvlst .tx, html:not(.mobile) .lvlst b, html:not(.mobile) .lvlg, html:not(.mobile) .lvrec div, html:not(.mobile) .lvms, html:not(.mobile) .lvpriv { font-size: 17px; }
+html:not(.mobile) .lvrec b { font-size: 24px; }
+.lvms.focus { outline: 4px solid var(--ring, #fff); }
+
+/* 2.52.3: 📻 Radio trên TV */
+.rtv { position: relative; min-height: 100%; overflow: hidden; color: #F4F1EC; --a: #FFB547; --a2: #FF7A1C; background: radial-gradient(120% 80% at 30% 0, #3a2410, #0b0c12 65%); padding: 40px 80px 120px; box-sizing: border-box; }
+.rtv.night { --a: #C9A7FF; --a2: #FF7AB6; background: radial-gradient(120% 80% at 30% 0, #241448, #07060f 65%); }
+.rtvbg { position: absolute; left: -10%; top: -10%; width: 70%; height: 70%; border-radius: 50%; background: var(--a); filter: blur(120px); opacity: .18; pointer-events: none; animation: rtvdr 18s ease-in-out infinite alternate; }
+@keyframes rtvdr { to { transform: translate(200px, 120px) scale(1.2); } }
+.rtvtop { position: relative; display: flex; align-items: center; gap: 18px; font-size: 24px; font-weight: 800; }
+.rtvair { display: flex; align-items: center; gap: 9px; padding: 6px 14px; border: 2px solid #ff3b3b; border-radius: 10px; color: #ff5a5a; font-size: 18px; letter-spacing: .14em; }
+.rtvair i { width: 11px; height: 11px; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 10px #ff3b3b; animation: lvping2 1.4s infinite; }
+.rtvfm b { color: var(--a); }
+.rtvlis { margin-left: auto; font-size: 20px; color: #8ff0b4; font-weight: 700; }
+.rtvprog { position: relative; margin-top: 14px; } .rtvprog small { display: block; font-size: 18px; color: #a7acb8; } .rtvprog b { font-size: 28px; color: var(--a); }
+.rtvmain { position: relative; display: grid; grid-template-columns: 520px 1fr; gap: 70px; margin-top: 20px; align-items: start; }
+.rtvstage { position: relative; width: 460px; height: 460px; margin: 10px auto 0; }
+.rtvdsw { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.rtvdsw.rin { animation: rtvin .7s cubic-bezier(.2,.9,.3,1.15) both; }
+@keyframes rtvin { from { transform: translateX(-60%) rotate(-140deg); opacity: 0; } }
+.rtvdisc { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 50%; background: repeating-radial-gradient(circle, #111 0 2px, #1b1b1f 2px 4px); box-shadow: 0 20px 60px rgba(0,0,0,.7), 0 0 0 3px #2a2a30; }
+.spin .rtvdisc { animation: rtvspin 3.4s linear infinite; }
+@keyframes rtvspin { to { transform: rotate(360deg); } }
+.rtvlbl { position: absolute; left: 125px; top: 125px; right: 125px; bottom: 125px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--a), var(--a2)) center/cover; box-shadow: inset 0 0 0 4px rgba(0,0,0,.3); }
+.rtvlbl:after { content: ""; position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #111; }
+.rtvshine { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 50%; background: conic-gradient(from 30deg, transparent 0 40deg, rgba(255,255,255,.09) 60deg, transparent 80deg 220deg, rgba(255,255,255,.07) 240deg, transparent 260deg); }
+.rtvarm { position: absolute; right: -40px; top: -14px; width: 30px; height: 300px; transform-origin: 15px 15px; transform: rotate(-26deg); transition: transform .9s cubic-bezier(.5,0,.3,1.4); }
+.rtvarm:before { content: ""; position: absolute; left: 4px; top: 0; width: 22px; height: 22px; border-radius: 50%; background: #cfcfd6; box-shadow: 0 0 0 6px #55555e; }
+.rtvarm:after { content: ""; position: absolute; left: 12px; top: 16px; width: 6px; height: 260px; background: linear-gradient(#ddd, #999); border-radius: 3px; }
+.rtvarm i { position: absolute; left: 3px; bottom: -18px; width: 24px; height: 36px; background: #3a3a42; border-radius: 4px; transform: rotate(18deg); }
+.spin .rtvarm { transform: rotate(14deg); }
+.rtvtitle { font-size: 56px; font-weight: 800; margin-top: 30px; line-height: 1.15; }
+.rtvquote { font-size: 30px; font-style: italic; color: var(--a); margin-top: 14px; min-height: 84px; line-height: 1.4; }
+.rtvquote .c { opacity: 0; animation: rtvch .35s forwards; } @keyframes rtvch { to { opacity: 1; } }
+.rtvwave { display: block; width: 100%; height: 110px; margin-top: 10px; }
+.rtvtuner { position: relative; height: 140px; margin-top: 24px; border-radius: 22px; background: linear-gradient(#1a1712, #0e0d0b); box-shadow: inset 0 0 0 2px rgba(255,255,255,.1); overflow: hidden; outline: 5px solid rgba(255,255,255,.85); outline-offset: 5px; }
+.rtv.night .rtvtuner { background: linear-gradient(#15122a, #0a0918); }
+.rtvscale { position: absolute; left: 0; top: 0; height: 100%; }
+.rtvscale i { position: absolute; bottom: 40px; width: 2px; height: 12px; background: rgba(255,255,255,.35); } .rtvscale i.l { height: 26px; background: rgba(255,255,255,.75); } .rtvscale i.s { height: 10px; }
+.rtvscale em { position: absolute; bottom: 10px; font-style: normal; font-size: 15px; color: rgba(255,255,255,.55); transform: translateX(-50%); }
+.rtvstn { position: absolute; top: 14px; transform: translateX(-50%); font-size: 24px; font-weight: 800; white-space: nowrap; color: rgba(255,255,255,.6); transition: color .3s, transform .3s; }
+.rtvstn.on { color: var(--a); transform: translateX(-50%) scale(1.12); text-shadow: 0 0 14px var(--a); }
+.rtvneedle { position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: #ff3b3b; box-shadow: 0 0 12px #ff3b3b; }
+.rtvtuner.noise:after { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: repeating-linear-gradient(0deg, rgba(255,255,255,.08) 0 1px, transparent 1px 3px); animation: rtvnz .12s steps(2) infinite; }
+@keyframes rtvnz { 50% { transform: translateY(2px); } }
+.rtvctl { display: flex; align-items: center; gap: 26px; margin-top: 30px; }
+.rtvb { width: 86px; height: 86px; border-radius: 50%; background: rgba(255,255,255,.1); display: flex; align-items: center; justify-content: center; font-size: 30px; cursor: pointer; }
+.rtvb.big { width: 110px; height: 110px; font-size: 40px; color: #1a1206; background: linear-gradient(135deg, var(--a), var(--a2)); }
+.rtvb.focus { outline: 4px solid #fff; transform: scale(1.06); }
+.rtvhint { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; justify-content: center; gap: 50px; padding: 20px; background: rgba(0,0,0,.8); font-size: 26px; color: #ddd; }
+.rtvhint b { display: inline-block; padding: 2px 12px; margin-right: 10px; border-radius: 8px; background: rgba(255,255,255,.14); color: #FFD38A; }
+.rtvjoke { position: fixed; right: 60px; top: 150px; z-index: 6; width: 620px; padding: 20px 22px; border-radius: 26px; background: rgba(22,24,31,.96); box-shadow: 0 20px 60px rgba(0,0,0,.6), inset 0 0 0 2px rgba(255,255,255,.08); transform: translateY(40px); opacity: 0; transition: transform .45s cubic-bezier(.2,.9,.3,1.1), opacity .4s; }
+.rtvjoke.on { transform: none; opacity: 1; }
+.rtvjh { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; font-size: 24px; } .rtvjh .av { width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, var(--a), var(--a2)); display: flex; align-items: center; justify-content: center; font-size: 26px; }
+.rtvbub { max-width: 92%; background: #262a35; padding: 12px 18px; border-radius: 22px 22px 22px 6px; font-size: 24px; line-height: 1.4; margin: 8px 0; animation: rtvpop .35s cubic-bezier(.3,1.5,.5,1) both; transform-origin: left bottom; }
+@keyframes rtvpop { from { transform: scale(.6); opacity: 0; } }
