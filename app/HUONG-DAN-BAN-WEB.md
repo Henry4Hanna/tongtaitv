@@ -171,7 +171,7 @@ Phần này dùng chung cho TV (Samsung, Hisense/Android TV) và bản web (máy
 - Radio phát liên tục; vuốt thanh tần số để đổi đài theo tâm trạng (Ngọt ngào, Hả giận, Tổng Tài FM, Muốn khóc, Đêm khuya). Cứ 2 bài có chuyện vui tổng tài hoặc thời tiết tổng tài.
 - Màn hình khóa ghi tên đài; nút ⏭ trên tai nghe, xe qua bài trong cùng đài. iPhone cần chạm một lần vào nút ▶ “Chạm để nghe Radio”.
 - Trang Nhạc và Radio hiện số người đang nghe. Nút 📺 cạnh nút bài sau: về Tổng Tài TV.
-- Máy tính, Tesla, TV: nút 📻 tròn trên thanh trên cùng. TV: Radio chạy ngay trong app; remote ◀ ▶ đổi đài, OK dừng / phát, ▲ ▼ bài trước / sau, Back thoát.
+- Máy tính, Tesla, TV: nút 📻 tròn trên thanh trên cùng. Chế độ xe Tesla: nút 📻 và nhãn 👁 trên đầu trang, ô 📻 Radio ở hàng nút to. TV: Radio chạy ngay trong app; remote ◀ ▶ đổi đài, OK dừng / phát, ▲ ▼ bài trước / sau, Back thoát.
 
 ### 10. Chủ đề theo mùa và ngày lễ
 
@@ -346,6 +346,7 @@ Lỗi Google “Access blocked … has not completed the Google verification pro
 - **Bản 2.38.1:** điện thoại có **phim thu nhỏ**: đang xem bấm nút **⌄** (cạnh ✕ Đóng) hoặc vuốt xuống. Phim thu vào góc, vẫn chạy khi lướt app. Chạm để phóng to, kéo để dời góc, ✕ để tắt.
 - **Bản 2.38.3:** trang Nhạc kiểu karaoke: câu đang hát ở giữa màn hình giờ **màu vàng** như logo (trước là chữ trắng).
 - **Bản 2.38.4:** màn hình chờ nét hơn (ảnh bìa lớn nhất), sửa chiếc lá trên logo có lúc hiện to, bỏ báo lỗi webapis.js. Bản Samsung đổi mã gói thành **TongTaiTV2** (`config.xml`).
+- **Bản 2.52.4:** Chế độ xe Tesla: đầu trang có nhãn 👁 số người đang xem và nút 📻 Radio; hàng nút to có thêm ô 📻 Radio.
 - **Bản 2.52.3:** Máy tính, Tesla, TV: thanh trên cùng có nhãn 👁 số người đang xem (bấm xem thống kê cả nhà, bảng 2 cột) và nút 📻 Radio (TV: Radio ngay trong app, dùng remote; máy tính: mở Radio Tổng Tài). Trang chủ máy tính và TV có Top 10, Đề xuất và tới 40 phim riêng cho Phim lẻ và Hoạt hình.
 - **Bản 2.52.2:** Trang phim (điện thoại, máy tính): bỏ ô Không thích.
 - **Bản 2.52.1:** Điện thoại: bấm tên trang ở giữa thanh trên (như “Lịch sử”) là về Trang chủ. Trang phim bỏ ô Thích kênh.
