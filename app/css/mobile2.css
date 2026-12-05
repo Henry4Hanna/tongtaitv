@@ -271,3 +271,8 @@ html.mobile[style*="--acc"] .mtitle { color: var(--acc); }
 .homev .row-arec, .homev .row-atop { display: none; }
 .mobile .homev.showanime .row-arec, .mobile .homev.showanime .row-atop { display: block; order: 4; }
 .mobile .homev.showanime .rowwrap:not(.row-arec):not(.row-atop):not(.row-anime):not(.hero) { display: none !important; }
+/* 2.51.10: nút Phim lẻ: chỉ hiện Top 10 + Đề xuất + Phim lẻ hay (ẩn hàng phim tổng tài) */
+.homev .row-mrec, .homev .row-mtop { display: none; }
+.mobile .homev.showmovie .row-mtop, .mobile .homev.showmovie .row-mrec { display: block; }
+.mobile .homev.showmovie .rowwrap:not(.row-mrec):not(.row-mtop):not(.row-movie):not(.hero) { display: none !important; }
+.mobile .homev.showmovie .row-mtop { order: 5; } .mobile .homev.showmovie .row-mrec { order: 6; } .mobile .homev.showmovie .row-movie { order: 7; }

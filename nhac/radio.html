@@ -160,6 +160,12 @@ body.car .wx{left:auto;right:30px;width:440px}
 .stn small{font-size:.8em;color:#8ff0b4;font-weight:700}
 .fm{min-width:0;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:430px){.lis[style=""] ~ .fmn,.top:has(.lis:not([style*="none"])) .fmn{display:none}}
+.dsw{position:absolute;inset:0}
+.dsw.rout{animation:dout .55s cubic-bezier(.6,-0.2,.4,1) forwards}
+.dsw.rin{animation:din .6s cubic-bezier(.2,.9,.3,1.15) both}
+@keyframes dout{to{transform:translateX(150%) rotate(140deg);opacity:0}}
+@keyframes din{from{transform:translateX(-150%) rotate(-140deg);opacity:0}}
+.disc.out,.disc.in{opacity:1!important;transform:none!important}
 </style></head><body>
 <div id="app">
  <div class="blob b1"></div><div class="blob b2"></div><div id="stars"></div>
@@ -167,7 +173,7 @@ body.car .wx{left:auto;right:30px;width:440px}
  <div class="z prog"><div><div class="pt" id="pt">Chương trình sáng · 6–11 giờ</div><div class="pn" id="pn">☕ Cà phê với tổng tài</div></div>
   <div class="seg hidecar" id="tod"><span data-v="d" class="on">Sáng</span><span data-v="n">Tối</span></div></div>
  <div class="z stage" id="stage">
-  <div class="vinyl"><div class="disc" id="disc"><div class="lbl" id="lbl">👑</div><div class="shine"></div></div><div class="arm"><i></i></div></div>
+  <div class="vinyl"><div class="dsw" id="dsw"><div class="disc" id="disc"><div class="lbl" id="lbl">👑</div><div class="shine"></div></div></div><div class="arm"><i></i></div></div>
   <div class="cass" id="cass"><div class="tag" id="ctag">TỔNG TÀI MIXTAPE</div><div class="win"><div class="reel" id="r1"></div><div class="reel" id="r2"></div></div><div class="foot"></div></div>
  </div>
  <div class="z"><div class="title" id="title"></div><div class="quote" id="quote"></div></div>
@@ -237,7 +243,7 @@ function onSong(){var i=P.idx();if(i===lastIdx)return;var first=lastIdx<0;lastId
  if(first){showSong();return;}
  var d=$('disc'),c=$('cass');
  if(document.body.classList.contains('mc')){c.classList.add('flip');setTimeout(function(){showSong();c.classList.remove('flip');},500);return;}
- d.classList.add('out');setTimeout(function(){d.classList.remove('out');d.classList.add('in');showSong();void d.offsetWidth;d.classList.remove('in');},650);}
+ var sw=$('dsw');sw.classList.remove('rin');sw.classList.add('rout');clearTimeout(window.__swT);clearTimeout(window.__swT2);window.__swT=setTimeout(function(){showSong();sw.classList.remove('rout');void sw.offsetWidth;sw.classList.add('rin');window.__swT2=setTimeout(function(){sw.classList.remove('rin')},700);},560);}
 function onPlay(){var p=!P.au.paused;$('stage').classList.toggle('spin',p);$('play').textContent=p?'❚❚':'▶';}
 $('next').onclick=function(){goNext(true)};$('prev').onclick=goPrev;
 $('play').onclick=function(){if(P.au.paused){P.au.play().catch(function(){try{P.tap()}catch(e){}});setTimeout(function(){if(P.au.paused)try{P.tap()}catch(e){}},900);}else P.au.pause();};
