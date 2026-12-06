@@ -32,6 +32,14 @@
     var text = (sn.title || '') + ' ' + (sn.description || '').slice(0, 500) + ' ' + tags.join(' ');
     return AI_RE.test(text);
   }
+  // 2.52.8: áp nhãn AI người dùng gắn bằng tay (đè lên nhãn tự đoán)
+  function fixAi(it) {
+    if (!it || !Store || !Store.aiOf) return it;
+    var m = Store.aiOf(it);
+    if (m === true && !it.tag) it.tag = 'AI';
+    else if (m === false && it.tag === 'AI') it.tag = '';
+    return it;
+  }
   var D3_RE = /\b3D\b/i;
   var D2_RE = /\b2D\b/i;
   // Nhãn hoạt hình: 3D / 2D / AI theo tiêu đề, mô tả, thẻ; không rõ thì dùng nhãn mặc định của kênh
@@ -1096,7 +1104,7 @@
   }
   function fP(fn) { return function () { return fn.apply(null, arguments).then(fl); }; }
 
-  w.Api = { similar: similar, dice: dice, parseYt: parseYt, fromLink: fromLink, sceneSearch: sceneSearch, nameSearchOn: nameSearchOn, ytSearchOk: ytSearchOk, searchLocked: searchLocked, refreshShared: function () { sharedP = null; return sharedChannels(); },
+  w.Api = { fixAi: fixAi, similar: similar, dice: dice, parseYt: parseYt, fromLink: fromLink, sceneSearch: sceneSearch, nameSearchOn: nameSearchOn, ytSearchOk: ytSearchOk, searchLocked: searchLocked, refreshShared: function () { sharedP = null; return sharedChannels(); },
     updateUrls: updateUrls,
     details: function (ids) { return videoDetails(ids); },
     comments: comments, hasKey: hasKey, films: fP(films), anime: fP(anime), animeAll: fP(animeAll), episodes: fP(episodes),

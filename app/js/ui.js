@@ -90,6 +90,7 @@
   function card(item, o) {
     o = o || {};
     var c = el('div', 'card f' + (o.grid ? ' grid' : ''));
+    if (w.Api && w.Api.fixAi) w.Api.fixAi(item);   // 2.52.8: nhãn AI gắn bằng tay
     var t = thumb(item);
     if (item.tag) t.appendChild(el('div', 'badge tag', item.tag));
     if (o.isNew) t.appendChild(el('div', 'badge new', 'MỚI'));

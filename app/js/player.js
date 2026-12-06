@@ -454,6 +454,7 @@
 
   function setTitles() {
     var it = cur(), s = q.series || it;
+    if (w.Api && w.Api.fixAi) w.Api.fixAi(s);
     $('pl-title').textContent = q.heading || it.title;
     var sub = '';
     if (q.items.length > 1) sub = 'Tập ' + (it.ep || (q.index + 1)) + ' / ' + q.items.length + (it.title && it.title !== q.heading ? ' · ' + it.title : '');

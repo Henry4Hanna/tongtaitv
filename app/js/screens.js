@@ -1820,6 +1820,7 @@
     bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
     re: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>',
     tg: '<path d="M5 12.5a7 7 0 0 1 14 0"/><path d="M8.5 13a3.5 3.5 0 0 1 7 0"/><circle cx="12" cy="13.5" r="1.3" fill="currentColor"/><path d="M12 15v5M9 20h6"/>',
+    ai: '<rect x="5" y="7" width="14" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9.5 16h5"/>',
     qr: '<rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 18h2v2h-2z"/>'
   };
   function tileSvg(k) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' + (TILE_IC[k] || '') + '</svg>'; }
@@ -1839,6 +1840,7 @@
     if (/Bình luận/.test(t)) return 'cmt';
     if (/Thẻ/.test(t)) return 'card';
     if (/Gửi/.test(t)) return 'mail';
+    if (/aimk/.test(b.className)) return 'ai';
     if (/Mã QR/.test(t)) return 'qr';
     if (/Xem chung/.test(t)) return 'tg';
     if (/từ đầu|tập 1/.test(t)) return 're';
@@ -1860,7 +1862,7 @@
       b.setLabel = function (x) { orig(tileShort(x)); var k2 = tileKind(b, x); if (k2) { b.querySelector('.bico').innerHTML = tileSvg(k2); b.setAttribute('data-k', k2); } };
       grid.appendChild(b);
     });
-    var ORD = ['re', 'tg', 'plus', 'heart', 'down', 'check', 'cmt', 'bell', 'card', 'mail', 'star', 'qr'];
+    var ORD = ['re', 'tg', 'plus', 'heart', 'down', 'check', 'cmt', 'bell', 'card', 'mail', 'star', 'ai', 'qr'];
     [].slice.call(grid.children).sort(function (a, c) { var x = function (e) { var k = e.getAttribute('data-k'); if (k === 'saved') k = 'plus'; var i = ORD.indexOf(k); return i < 0 ? 99 : i; }; return x(a) - x(c); }).forEach(function (e) { grid.appendChild(e); });
     btns.appendChild(grid);
   }
@@ -1976,6 +1978,7 @@
   /* ---------- Chi tiết ---------- */
 
   function Detail(item) {
+    if (w.Api && w.Api.fixAi) w.Api.fixAi(item);   // 2.52.8
     var v = UI.view();
     var isAnime = item.kind === 'anime';
     var top = el('div', 'dtop');
@@ -2079,6 +2082,17 @@
     }
     if (w.Together && w.Together.on() && /^[\w-]{11}$/.test(String(item.id || '')) && item.kind !== 'anime') {   // 2.52.0: 📡 Xem chung từ xa
       btns.appendChild(UI.button('📡 Xem chung từ xa', '', function () { w.Together.create(item); }));
+    }
+    if (/^[\w-]{11}$/.test(String(item.id || '')) && item.kind !== 'anime') {   // 2.52.8: tự gắn / bỏ nhãn AI (YouTube có chữ AI mà app chưa nhận ra)
+      var bAi = UI.button('', 'aimk', function () {
+        var on = item.tag !== 'AI', all = Store.aiMark(item, on);
+        item.tag = on ? 'AI' : '';
+        aiLabel();
+        UI.toast(on ? (all ? 'Đã gắn AI. Kênh “' + item.ch + '” có 2 phim AI nên mọi phim của kênh này sẽ gắn AI' : 'Đã gắn nhãn AI cho phim này. Gắn thêm 1 phim cùng kênh thì cả kênh tự gắn AI') : 'Đã bỏ nhãn AI cho phim này');
+      });
+      var aiLabel = function () { var on = item.tag === 'AI'; bAi.setLabel(on ? '🤖 Phim AI ✓' : '🤖 Gắn AI'); bAi.classList.toggle('on', on); };
+      aiLabel();
+      btns.appendChild(bAi);
     }
     if (!w.tizen && !w.AndroidApp) tileBtns(btns, bPlay, bSum);   // 2.51.6: trang chi tiết dạng lưới ô gọn
     info.appendChild(btns);
@@ -6726,7 +6740,7 @@
       { img: 'g_elder2', t: 'Ông bà thích và Nghe nhạc', l: ['Mục lục bên trái (TV: ▲ ▼ chọn mục, ▶ vào trong, ◀ về mục lục). “Ông bà thích” gom sẵn phim Sinh đôi, Trẻ em, Hài, Ông bà, Làng quê, Gia đình; chọn ô ở trên để lọc.', 'Nghe nhạc: bài kế tiếp ở trên, bài đang phát và lời hát chữ to ở dưới, nút Dừng · Hẹn tắt · Bài sau. Rời mục Nhạc là nhạc tự tắt.', 'Cài đặt của ông bà (⚙ trên thanh trên): Màn hình, Cỡ chữ, Phụ đề, Tự phát phim tiếp, Âm lượng nhạc, Giờ đi ngủ, loại phim ông bà thích, thống kê xem và nghe nhạc. Về giao diện thường cần mã PIN người lớn.'] },
       { img: 'g_car', t: 'Chế độ xe Tesla', l: ['Bản web: bấm nút hình xe hơi cạnh nút Sáng/Tối. Trên trình duyệt xe Tesla app tự bật (Cài đặt → Xe Tesla: Tự động · Bật · Tắt).', 'Ô lớn: Xem tiếp, Chỉ nghe tiếng, Phim mới, Top 10, Nhạc, Bốc thăm, Lịch sử.', 'Chỉ nghe tiếng: tắt hình khi đang lái, ghi đã nghe bao lâu và còn bao nhiêu phút. Đang xem: nút vàng “✕ Về trang xe” ở góc trên.'] },
       { img: 'g_mini', t: 'Khung phim nhỏ (điện thoại)', l: ['Đang xem phim: vuốt xuống hoặc bấm nút thu nhỏ. Phim chạy trong khung nhỏ ở góc, vẫn lướt app bình thường.', 'Khung theo chiều của phim: phim quay dọc thì khung dọc, phim ngang thì khung ngang (cầm điện thoại dọc hay ngang đều vậy). Bấm vào khung để phóng to lại, ✕ để đóng.', 'Xem dở trên iPhone, mở TV hoặc máy tính thấy ô “Xem dở trên iPhone” để xem tiếp.'] },
-      { img: 'g_cats', t: 'Phim lẻ, Hành động, Hoạt hình', l: ['Trang chủ có hàng Phim lẻ hay và Hoạt hình. Điện thoại có nút 🔥 Mới · 🎬 Phim lẻ · ✨ Hoạt hình: chọn Phim lẻ hay Hoạt hình thì chỉ còn Top 10, Đề xuất và tới 40 phim của loại đó. Máy tính, TV: Trang chủ có sẵn Top 10, Đề xuất và tới 40 phim riêng cho Phim lẻ và cho Hoạt hình.', 'Danh mục → Hành động: phim lẻ võ thuật, xã hội đen, báo thù (không phải phim tổng tài).', 'Phim lẻ có nhãn thể loại trên ảnh: Hành động, Kinh dị, Hài, Tình cảm…'] },
+      { img: 'g_cats', t: 'Phim lẻ, Hành động, Hoạt hình', l: ['Trang chủ có hàng Phim lẻ hay và Hoạt hình. Điện thoại có nút 🔥 Mới · 🎬 Phim lẻ · ✨ Hoạt hình: chọn Phim lẻ hay Hoạt hình thì chỉ còn Top 10, Đề xuất và tới 40 phim của loại đó. Máy tính, TV: Trang chủ có sẵn Top 10, Đề xuất và tới 40 phim riêng cho Phim lẻ và cho Hoạt hình.', 'Danh mục → Hành động: phim lẻ võ thuật, xã hội đen, báo thù (không phải phim tổng tài).', 'Phim lẻ có nhãn thể loại trên ảnh: Hành động, Kinh dị, Hài, Tình cảm…', 'Nhãn AI: app tự gắn khi người đăng khai báo phim do AI tạo. YouTube có chữ AI mà app chưa gắn thì vào trang phim, bấm 🤖 Gắn AI. Gắn 2 phim cùng kênh thì cả kênh tự gắn AI. Bấm lại để bỏ.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><circle cx="82" cy="54" r="22" fill="#DDEBFF"/><circle cx="118" cy="54" r="22" fill="#FFE4EE" stroke="#1D2230" stroke-width="4"/><circle cx="134" cy="36" r="9" fill="#E8B04B"/><path d="M130 36l3 3 6-6" stroke="#1a1206" stroke-width="2.5" fill="none"/><rect x="50" y="88" width="100" height="18" rx="9" fill="#E8B04B"/></svg>', t: 'Xem chung', l: ['Ai đang xem? → chọn “Xem chung” → chọn 2 đến 4 người → “Xem chung: …”.', 'Phim, phim xem dở và thời gian xem được ghi cho tất cả. Hàng Đề xuất gợi ý theo sở thích chung.', 'Có giới hạn giờ xem thì người có giới hạn chặt nhất quyết định.', 'Thôi xem chung: chọn lại một hồ sơ trong Ai đang xem?.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><circle cx="62" cy="58" r="22" fill="#DDEBFF"/><circle cx="138" cy="58" r="22" fill="#FFE4EE"/><path d="M88 58h24" stroke="#3ddc84" stroke-width="4" stroke-dasharray="4 4"/><path d="M86 40a20 20 0 0 1 28 0M80 32a30 30 0 0 1 40 0" stroke="#E8B04B" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="58" y="90" width="84" height="18" rx="9" fill="#E8B04B"/><text x="100" y="103" text-anchor="middle" font-size="11" font-weight="800" fill="#1a1206" font-family="sans-serif">4 8 2 7</text></svg>', t: 'Xem chung từ xa', l: ['Hai nhà ở hai nơi cùng xem một phim, chạy cùng lúc từng giây. Cần máy chủ thống kê (STATS_URL), giống trang quản trị.', 'Tạo phòng: mở trang phim → 📡 Xem chung từ xa (điện thoại là ô “Xem chung”). App hiện mã phòng 4 số và mã QR, dùng được 6 tiếng.', 'Mời: bấm 💬 Gửi link để gửi qua tin nhắn, Zalo, Messenger. Người nhận bấm link → “📡 Vào xem chung”. Trên TV: vào Tìm kiếm, gõ 4 số mã phòng.', 'Đang xem: ai bấm chạy, dừng hay tua thì máy kia làm theo, có thông báo nhỏ (“Mẹ đã tạm dừng · 42:15”). Thanh trên cùng có hình những người trong phòng, nút ➕ Mời và Rời.', 'Thả emoji ❤️😂😭😡🔥 hoặc câu nhanh (Hay quá!, Chờ chút, Tua lại đi…) thì hiện trên màn hình mọi người. Tối đa 6 người một phòng.', 'Lỡ đóng phim: nút xanh “📡 Phòng … · Xem tiếp” ở dưới để quay lại (bấm ✕ trên nút để rời phòng). Mở lại app trong 6 tiếng thì tự vào lại phòng cũ.', 'Trên TV (remote): bấm ▲ lên thanh trên cùng, có nút 📡 mã phòng (bấm OK để xem tiếp) và nút ✕ kế bên: chọn ✕ rồi bấm OK để rời phòng xem chung.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><circle cx="70" cy="62" r="38" fill="#111"/><circle cx="70" cy="62" r="13" fill="#E8B04B"/><rect x="120" y="24" width="60" height="18" rx="5" fill="none" stroke="#ff3b3b" stroke-width="2"/><text x="150" y="37" text-anchor="middle" font-size="10" font-weight="900" fill="#ff5a5a" font-family="sans-serif">ON AIR</text><g fill="#FFB547"><rect x="122" y="62" width="5" height="20" rx="2"/><rect x="131" y="54" width="5" height="36" rx="2"/><rect x="140" y="58" width="5" height="28" rx="2"/><rect x="149" y="50" width="5" height="44" rx="2"/><rect x="158" y="60" width="5" height="24" rx="2"/><rect x="167" y="66" width="5" height="12" rx="2"/></g></svg>', t: 'Radio Tổng Tài và trang Nhạc Tổng Tài', l: ['Trang Nhạc Tổng Tài: nhac.tongtaitv.com (góc trên có nút “Tổng Tài TV · Về trang chính”). Điện thoại: nút 🎵 bên trái logo mở trang này, nút 📻 mở thẳng Radio. Máy tính, Tesla, TV: nút 📻 tròn trên thanh trên cùng.', 'Xe Tesla (chế độ xe): nút 📻 trên đầu trang và ô 📻 Radio ở hàng nút to; nhãn 👁 số người đang xem cạnh đồng hồ.', 'TV: Radio chạy ngay trong app. Remote: ◀ ▶ đổi đài, OK dừng / phát, ▲ ▼ bài trước / sau, Back thoát. Cứ 2 bài có một chuyện vui tổng tài.', 'Radio phát nhạc liên tục. Vuốt thanh tần số để dò đài theo tâm trạng: 💕 Ngọt ngào · 😤 Hả giận · 👑 Tổng Tài FM (tất cả) · 😭 Muốn khóc · 🌙 Đêm khuya.', 'Đĩa than hoặc cassette quay theo nhạc, câu nói tổng tài cho mỗi bài. Cứ 2 bài có một chuyện vui tổng tài dạng tin nhắn, xen với thẻ thời tiết tổng tài.', 'Khóa máy vẫn nghe được; màn hình khóa ghi tên đài. Nút ⏭ trên tai nghe, màn hình khóa hay trên xe qua bài trong cùng đài.', 'iPhone không cho trang web tự phát nhạc lúc mới mở: thấy nút ▶ cam “Chạm để nghe Radio” thì chạm một lần.', 'Nút 📺 cạnh nút bài sau: quay về Tổng Tài TV. Trang Nhạc và Radio hiện số người đang nghe; bấm nhãn xanh để xem bài nào đang được nghe nhiều.'] },

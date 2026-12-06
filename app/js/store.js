@@ -341,6 +341,25 @@
     pref: function (k, def) { var m = get('prefs', {}); return m[k] !== undefined ? m[k] : def; },
     setPref: function (k, v) { var m = get('prefs', {}); m[k] = v; set('prefs', m); },
 
+    // 2.52.8: gắn nhãn AI bằng tay (chung cả nhà). v: id phim -> 1 (AI) / 0 (không phải AI); c: tên kênh -> 1 (cả kênh là AI)
+    aiOf: function (it) {
+      if (!it) return null; var m = get('aimk', { v: {}, c: {} }), id = String(it.id || '');
+      if (m.v && m.v[id] !== undefined) return !!m.v[id];
+      if (it.ch && m.c && m.c[it.ch]) return true;
+      return null;
+    },
+    aiMark: function (it, on) {
+      var m = get('aimk', { v: {}, c: {} }); m.v = m.v || {}; m.c = m.c || {}; m.n = m.n || {};
+      var id = String(it.id || ''), ch = it.ch || '', chAll = false;
+      m.v[id] = on ? 1 : 0;
+      if (ch) {
+        var l = (m.n[ch] || []).filter(function (x) { return x !== id; });
+        if (on) l.push(id); m.n[ch] = l.slice(-10);
+        if (on && l.length >= 2 && !m.c[ch]) { m.c[ch] = 1; chAll = true; }   // gắn AI 2 phim cùng kênh -> cả kênh là AI
+        if (!on && m.c[ch]) delete m.c[ch];
+      }
+      set('aimk', m); return chAll;
+    },
     // Bộ nhớ lâu dài (không tự xóa): id kênh đã tìm được
     keep: function (k, v) { var m = get('keep', {}); if (v === undefined) return m[k]; m[k] = v; set('keep', m); },
 
