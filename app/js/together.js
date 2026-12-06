@@ -222,11 +222,27 @@
   var pill = null;
   function paintPill() {
     var info = w.Player.tg.info(), show = !!R && !info.open;
-    if (!show) { if (pill) pill.classList.add('hidden'); return; }
+    if (!show) { if (pill) pill.classList.add('hidden'); tvChip(); return; }
     if (!pill) { pill = el('div', 'tgpill f'); pill._ok = pill.onclick = function () { openFilm(true); }; (d.getElementById('app') || d.body).appendChild(pill); }
     pill.innerHTML = ''; pill.appendChild(el('span', 'dot')); pill.appendChild(d.createTextNode('📡 Phòng ' + R.code + ' · ' + Math.max(1, (R.mem || []).length) + ' người · Xem tiếp'));
     var x = el('b', '', '✕'); x.onclick = function (e) { e.stopPropagation(); leave(); }; pill.appendChild(x);
     pill.classList.remove('hidden');
+    tvChip();
+  }
+  // 2.52.7: TV (remote): nút phòng trên thanh trên — bấm ▲ lên thanh trên, chọn ✕ để rời phòng
+  function tvChip() {
+    if (!(w.tizen || w.AndroidApp)) return;
+    var tb = d.getElementById('topbar'), on = !!R && !(w.Player.tg.info() || {}).open;
+    var c = d.getElementById('tbroom'), x = d.getElementById('tbroomx');
+    if (!on) { var hadF = (c && c.classList.contains('focus')) || (x && x.classList.contains('focus')); if (c) c.parentNode.removeChild(c); if (x) x.parentNode.removeChild(x); if (hadF && w.Nav) { var t = d.getElementById('tbradio') || d.getElementById('thbtn'); if (t) w.Nav.focus(t); } return; }
+    if (!tb) return;
+    if (!c) {
+      c = el('div', 'tbroom f'); c.id = 'tbroom'; c._ok = function () { openFilm(true); };
+      x = el('div', 'tbroom tbroomx f', '✕'); x.id = 'tbroomx'; x.title = 'Rời phòng xem chung'; x._ok = function () { leave(); };
+      var a = d.getElementById('tblive') || d.getElementById('thbtn');
+      if (a && a.parentNode) { a.parentNode.insertBefore(c, a); a.parentNode.insertBefore(x, a); } else { tb.appendChild(c); tb.appendChild(x); }
+    }
+    c.textContent = '📡 ' + R.code;
   }
 
   /* ---------- bảng mời (mã 4 số + QR + gửi link) ---------- */
