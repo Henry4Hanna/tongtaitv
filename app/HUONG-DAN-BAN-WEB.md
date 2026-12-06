@@ -167,7 +167,7 @@ Phần này dùng chung cho TV (Samsung, Hisense/Android TV) và bản web (máy
 - **Chỉnh lời theo nhạc** (⏱): giờ của từng câu lúc đầu do app tự ước lượng nên có thể lệch vài giây. Bấm ⏱, bài hát phát lại từ đầu; mỗi khi câu tô vàng **bắt đầu** được hát thì bấm OK (hoặc chạm nút lớn). Nhầm thì **Lùi 1 câu**. Xong câu cuối app tự lưu, và đồng bộ sang các máy khác qua tài khoản. **Dùng giờ tự động** để bỏ phần đã chỉnh.
 
 ### 9d. Nhạc Tổng Tài và Radio Tổng Tài (bản 2.51.8)
-- Trang nhạc riêng: **nhac.tongtaitv.com**. Điện thoại: nút 🎵 bên trái logo mở trang Nhạc, nút 📻 mở thẳng Radio.
+- Trang nhạc riêng: **nhac.tongtaitv.com** (góc trên có nút “Tổng Tài TV · Về trang chính”). Điện thoại: nút 🎵 bên trái logo mở trang Nhạc, nút 📻 mở thẳng Radio.
 - Radio phát liên tục; vuốt thanh tần số để đổi đài theo tâm trạng (Ngọt ngào, Hả giận, Tổng Tài FM, Muốn khóc, Đêm khuya). Cứ 2 bài có chuyện vui tổng tài hoặc thời tiết tổng tài.
 - Màn hình khóa ghi tên đài; nút ⏭ trên tai nghe, xe qua bài trong cùng đài. iPhone cần chạm một lần vào nút ▶ “Chạm để nghe Radio”.
 - Trang Nhạc và Radio hiện số người đang nghe. Nút 📺 cạnh nút bài sau: về Tổng Tài TV.
@@ -346,6 +346,7 @@ Lỗi Google “Access blocked … has not completed the Google verification pro
 - **Bản 2.38.1:** điện thoại có **phim thu nhỏ**: đang xem bấm nút **⌄** (cạnh ✕ Đóng) hoặc vuốt xuống. Phim thu vào góc, vẫn chạy khi lướt app. Chạm để phóng to, kéo để dời góc, ✕ để tắt.
 - **Bản 2.38.3:** trang Nhạc kiểu karaoke: câu đang hát ở giữa màn hình giờ **màu vàng** như logo (trước là chữ trắng).
 - **Bản 2.38.4:** màn hình chờ nét hơn (ảnh bìa lớn nhất), sửa chiếc lá trên logo có lúc hiện to, bỏ báo lỗi webapis.js. Bản Samsung đổi mã gói thành **TongTaiTV2** (`config.xml`).
+- **Bản 2.52.5:** Máy tính: bảng thống kê (nhãn 👁) tự thu nhỏ cho vừa màn hình laptop, có nút ✕ để đóng. Trang Nhạc Tổng Tài có nút “Tổng Tài TV · Về trang chính” ở góc trên.
 - **Bản 2.52.4:** Chế độ xe Tesla: đầu trang có nhãn 👁 số người đang xem và nút 📻 Radio; hàng nút to có thêm ô 📻 Radio.
 - **Bản 2.52.3:** Máy tính, Tesla, TV: thanh trên cùng có nhãn 👁 số người đang xem (bấm xem thống kê cả nhà, bảng 2 cột) và nút 📻 Radio (TV: Radio ngay trong app, dùng remote; máy tính: mở Radio Tổng Tài). Trang chủ máy tính và TV có Top 10, Đề xuất và tới 40 phim riêng cho Phim lẻ và Hoạt hình.
 - **Bản 2.52.2:** Trang phim (điện thoại, máy tính): bỏ ô Không thích.
