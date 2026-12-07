@@ -1669,12 +1669,61 @@
     if (ytOk) { mbar.appendChild(mName); mbar.appendChild(mScene); }
     left.appendChild(mbar);
 
-    var q = '';
+    var q = '', liveT = 0, lastLive = '';
     function setQ(s) {
       q = s.slice(0, Api.parseYt && Api.parseYt(s) ? 200 : 40);   // link YouTube dài hơn
       qtxt.textContent = q;
       qtxt.classList.toggle('ph', !q);
       if (!q) qtxt.textContent = '';
+      clearTimeout(liveT);
+      var tk = token;
+      liveT = setTimeout(function () { if (tk === token) liveSug(); }, 180);   // 2.56.0: gợi ý khi gõ
+    }
+    // 2.56.0: gợi ý ngay khi gõ, lấy từ phim đã tải sẵn (không tốn đơn vị YouTube)
+    function liveSug() {
+      var t = q.trim();
+      if (t === lastLive) return;
+      lastLive = t;
+      if (t.length < 2 || Api.parseYt(t)) { if (!t) suggestions(); return; }
+      var fq = Api.fold(t), seen = {}, hits = [];
+      var pool = [];
+      try { pool = (Api.pool() || []).concat(Store.recent().map(function (r) { return r.item; })); } catch (e) { /* bỏ qua */ }
+      pool.forEach(function (f) {
+        if (!f || !f.id || seen[f.id] || Settings.hides(f)) return;
+        var ft = Api.fold(f.title || ''), i = ft.indexOf(fq);
+        if (i < 0 || seen['t:' + ft]) return;
+        seen[f.id] = 1; seen['t:' + ft] = 1; hits.push({ f: f, s: (i === 0 ? 0 : 1) + (ft.charAt(i - 1) === ' ' ? 0 : 0.5) });
+      });
+      hits.sort(function (a, b) { return a.s - b.s || (b.f.views || 0) - (a.f.views || 0); });
+      var chs = {};
+      pool.forEach(function (f) { if (f && f.ch && !chs[f.ch] && Api.fold(f.ch).indexOf(fq) >= 0) chs[f.ch] = f; });
+      pane.innerHTML = ''; pane.scrollTop = 0;
+      var hd = el('div', 'pagehead small', 'Gợi ý cho “' + t + '”');
+      hd.appendChild(el('span', 'rh', hits.length ? hits.length + ' phim đã có' : 'chưa có phim khớp'));
+      pane.appendChild(hd);
+      var box = el('div', 'slive');
+      var all = el('div', 'slv slvall f'); all.innerHTML = '<span class="slvic">🔍</span><div class="slvt">Tìm tất cả kết quả cho “<b>' + esc0(t) + '</b>”<small>' + (smode === 'scene' ? 'Tìm trong cảnh phim đã có' : ytOk ? 'Tìm thêm trên YouTube' : 'Tìm trong phim đã có') + '</small></div>';
+      all._ok = all.onclick = function () { if (mIn) mIn.blur(); run(); };
+      box.appendChild(all);
+      Object.keys(chs).slice(0, 2).forEach(function (cn) {
+        var r = el('div', 'slv f'); r.innerHTML = '<span class="slvic">📺</span><div class="slvt">' + mark(cn, fq) + '<small>Kênh</small></div>';
+        r._ok = r.onclick = function () { setQ(cn); if (mIn) mIn.value = cn; run(); };
+        box.appendChild(r);
+      });
+      hits.slice(0, 8).forEach(function (h) {
+        var f = h.f, r = el('div', 'slv f');
+        var im = el('div', 'slvim'); if (f.thumb) im.style.backgroundImage = 'url("' + String(f.thumb).replace(/"/g, '%22') + '")'; r.appendChild(im);
+        var tx = el('div', 'slvt'); tx.innerHTML = mark(f.title || '', fq) + '<small>' + esc0([f.ch, f.kind === 'anime' ? (f.eps ? f.eps + ' tập' : 'Phim bộ') : (f.dur ? UI.fmtLong(f.dur) : '')].filter(Boolean).join(' · ')) + '</small>';
+        r.appendChild(tx);
+        r._ok = r.onclick = function () { if (mIn) mIn.blur(); openItem(f); };
+        box.appendChild(r);
+      });
+      pane.appendChild(box);
+    }
+    function mark(text, fq) {   // tô đậm phần khớp (so không dấu)
+      var m = Api.fold(text), i = m.indexOf(fq);
+      if (i < 0 || m.length !== String(text).length) return esc0(text);
+      return esc0(text.slice(0, i)) + '<em>' + esc0(text.slice(i, i + fq.length)) + '</em>' + esc0(text.slice(i + fq.length));
     }
 
     var kb = el('div', 'kb');
@@ -1726,6 +1775,30 @@
         chips.appendChild(c);
       });
       pane.appendChild(chips);
+      // 2.56.0: 🔥 Đang hot (cả nhà hay tìm) + chọn nhanh thể loại
+      var cnt = {};
+      try { Store.profiles().forEach(function (p) { Store.as(p.id, function () { Store.searches().forEach(function (x, i) { var k = String(x).toLowerCase().trim(); if (k && !Api.parseYt(k) && !/^\d{4}$/.test(k)) cnt[k] = (cnt[k] || 0) + 3 - Math.min(2, i * 0.4); }); }); }); } catch (e) { /* bỏ qua */ }
+      ['tổng tài', 'chiến thần', 'trùng sinh', 'giả nghèo', 'xuyên không', 'ngọt sủng', 'báo thù', 'thiên kim'].forEach(function (k, i) { cnt[k] = (cnt[k] || 0) + 1 - i * 0.1; });
+      var hot = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }).slice(0, 8);
+      pane.appendChild(el('div', 'pagehead small', '🔥 Đang hot'));
+      var hb = el('div', 'shot');
+      hot.forEach(function (k, i) {
+        var c = el('div', 'shk f'); c.innerHTML = '<b>' + (i + 1) + '</b>' + esc0(k);
+        c._ok = c.onclick = function () { setQ(k); if (mIn) mIn.value = k; run(); };
+        hb.appendChild(c);
+      });
+      pane.appendChild(hb);
+      pane.appendChild(el('div', 'pagehead small', 'Chọn nhanh thể loại'));
+      var cg = el('div', 'scats');
+      var COLS = ['#8a5a1f', '#8a1f5a', '#8a2a1f', '#1f5a8a', '#5a1f8a', '#1f8a5a', '#6a6a1f', '#1f7a7a'];
+      (C.CATEGORIES || []).filter(function (c) { return c.kind === 'film' || c.kind === 'anime' || c.kind === 'movie'; }).slice(0, 12).forEach(function (c, i) {
+        var t = el('div', 'scat f'); t.style.background = 'linear-gradient(135deg,' + COLS[i % COLS.length] + ',#15131c)';
+        var ic = el('div', 'scatic'); if (w.CAT_ICONS) ic.innerHTML = w.CAT_ICONS(c.id); t.appendChild(ic);
+        t.appendChild(el('b', '', c.name));
+        t._ok = t.onclick = function () { push(CatList(c)); };
+        cg.appendChild(t);
+      });
+      pane.appendChild(cg);
     }
     suggestions();
 
@@ -2437,10 +2510,18 @@
       render();
       Nav.focus(clr);
     });
-    var unb = UI.button('Hiện lại phim đã bỏ', 'small', function () {
+    var unb = UI.button('Phim đã bỏ', 'small', function () {   // 2.56.0: đổi tên; bấm 2 lần để hiện lại
       var n = Store.blockedCount();
+      if (!n) { UI.toast('Chưa bỏ phim nào'); return; }
+      if (!unb._armed) {
+        unb._armed = true; unb.setLabel('Hiện lại ' + n + ' phim?');
+        UI.toast('Có ' + n + ' phim đã bỏ (không hiện trong app). Bấm lần nữa để hiện lại tất cả');
+        setTimeout(function () { unb._armed = false; unb.setLabel('Phim đã bỏ'); }, 4000);
+        return;
+      }
+      unb._armed = false; unb.setLabel('Phim đã bỏ');
       Store.clearBlocked();
-      UI.toast(n ? 'Đã hiện lại ' + n + ' phim' : 'Chưa bỏ phim nào');
+      UI.toast('Đã hiện lại ' + n + ' phim');
     });
     var delMode = false, delBtn = clr;
     h.appendChild(UI.button('📔 Nhật ký', 'small', function () { push(Diary()); }));   // 2.51.11
@@ -7090,7 +7171,7 @@
       { img: 'g_home', t: 'Trang chủ', l: ['Ảnh lớn đầu trang là phim mới nhất. “Xem ngay” để phát, “Chi tiết” để xem thông tin.', 'Các hàng: Tiếp tục xem, Từ kênh yêu thích (mặc định ẩn), Phim mới cập nhật, Đang hot, Đề xuất cho <tên hồ sơ> (theo 2 thể loại người đó hay xem), Top 10 phim trong tuần, Phim lẻ hay, Hoạt hình.', 'Mỗi hồ sơ tự sắp xếp thứ tự các hàng: Cài đặt → Trang chủ → Sắp xếp các hàng.', 'Dòng vàng cạnh “Phim mới cập nhật” cho biết còn bao lâu app tự lấy phim mới.', 'Hàng theo mùa (🎄 Giáng sinh, 🧧 Tết, 💝 Valentine, 🥮 Trung thu, 👩 Ngày của Mẹ, 🎃 Halloween…): app tự gom phim hợp dịp, hiện khoảng 1–3 tuần trước dịp và tự ẩn sau dịp. Tắt trong Cài đặt → Trang chủ.', 'Cài đặt chia thẻ: Tất cả · Giao diện · Xem phim · Gia đình · Nâng cao. Ô 🔍 trên cùng để tìm nhanh một cài đặt (gõ không dấu cũng được, ví dụ: pin, phu de).'] },
       { img: 'g_play', t: 'Xem phim', l: ['OK: tạm dừng / phát. Trái / phải: tua 10 giây (bấm liên tục để tua nhanh).', 'Mũi tên lên: chọn các nút −10s, +10s, Danh sách, Bỏ phim, Phụ đề, Hẹn giờ, Chất lượng. Bấm ▲ 2 lần nhanh: bật/tắt phụ đề tiếng Việt.', 'Thanh điều khiển tự ẩn sau 5 giây. Back để thoát phim, app nhớ chỗ đang xem.'] },
       { img: 'g_quality', t: 'Phụ đề và chất lượng', l: ['Nút Phụ đề: bật/tắt phụ đề tiếng Việt (YouTube tự dịch nếu phim chỉ có phụ đề khác).', 'Nút Chất lượng: Tự động, 4K, 1080p, 720p… app đổi kích thước khung phát để YouTube chọn mức tương ứng, mất vài giây mới đổi. YouTube vẫn có thể tự hạ khi mạng yếu hoặc video không có mức đó.', 'Bỏ phim: ẩn phim lỗi. Hiện lại trong Lịch sử hoặc Cài đặt.'] },
-      { img: 'g_detail', t: 'Tiếp tục xem', l: ['Phim xem dở có thanh tiến độ và thời gian còn lại.', '“Tiếp tục xem” để xem tiếp, “Xem từ đầu” để xem lại.', '“+ Danh sách” để lưu phim, xem lại trong tab Lịch sử.', 'Tab Lịch sử gom phim theo Hôm nay · Hôm qua · Tuần này · Tháng này · Trước đó, mỗi phim có thanh tiến độ và “Còn … phút”. Ô lọc: Tất cả · Đang xem dở · Đã xem hết. Xóa một phim: điện thoại vuốt sang trái; máy tính rê chuột rồi bấm ✕; TV giữ lâu OK.', '“Bình luận”: đọc bình luận của phim trên YouTube (Hay nhất / Mới nhất). OK để mở rộng bình luận dài. Cần API key, tốn 1 đơn vị hạn mức mỗi lần tải.'] },
+      { img: 'g_detail', t: 'Tiếp tục xem', l: ['Phim xem dở có thanh tiến độ và thời gian còn lại.', '“Tiếp tục xem” để xem tiếp, “Xem từ đầu” để xem lại.', '“+ Danh sách” để lưu phim, xem lại trong tab Lịch sử.', 'Tìm kiếm: gõ 2 chữ là có gợi ý phim (không cần dấu, không tốn đơn vị YouTube), chọn phim để mở ngay hoặc “Tìm tất cả kết quả”. Có 🔥 Đang hot (từ khóa cả nhà hay tìm) và ô Chọn nhanh thể loại.', 'Lịch sử → “Phim đã bỏ”: bấm 2 lần để hiện lại các phim đã bỏ.', 'Tab Lịch sử gom phim theo Hôm nay · Hôm qua · Tuần này · Tháng này · Trước đó, mỗi phim có thanh tiến độ và “Còn … phút”. Ô lọc: Tất cả · Đang xem dở · Đã xem hết. Xóa một phim: điện thoại vuốt sang trái; máy tính rê chuột rồi bấm ✕; TV giữ lâu OK.', '“Bình luận”: đọc bình luận của phim trên YouTube (Hay nhất / Mới nhất). OK để mở rộng bình luận dài. Cần API key, tốn 1 đơn vị hạn mức mỗi lần tải.'] },
       { img: 'g_anime', t: 'Hoạt hình nhiều tập', l: ['Các tập cùng một bộ được gộp thành 1 phim, thẻ phim ghi số tập.', 'Vào phim: “Xem từ tập 1” hoặc chọn tập trong Danh sách tập bên dưới.', 'Xem hết một tập, app tự chuyển sang tập sau. Xem dở thì nút ghi “Tiếp tục xem tập …”.'] },
       { img: 'g_chans', t: 'Kênh', l: ['Tất cả kênh bạn theo dõi. Chữ vàng là kênh có phim mới hôm nay. Kênh yêu thích có ★ và nằm đầu danh sách.', 'Kênh yêu thích (riêng từng hồ sơ): mở một kênh → “☆ Yêu thích”, hoặc trang chi tiết phim → “☆ Thích kênh này”, hoặc Cài đặt → Kênh yêu thích. Phim mới của các kênh này hiện ở hàng “Từ kênh yêu thích” đầu Trang chủ và trong ảnh lớn.', 'OK để xem phim mới nhất của kênh. Kênh hoạt hình ghi “Hoạt hình”, kênh phim lẻ ghi “Phim lẻ hay”.', 'Dấu “?” là kênh chưa tìm được (thường do hết hạn mức), app tự thử lại.'] },
       { img: 'g_cats', t: 'Danh mục và Tìm kiếm', l: ['16 thể loại, mỗi ô dùng ảnh của phim nổi bật trong thể loại đó.', 'Tìm kiếm: chọn chữ trên bàn phím màn hình, không cần gõ dấu.', '“Tìm gần đây”: 5 từ khóa vừa tìm (riêng từng hồ sơ), chọn để tìm lại ngay, khỏi gõ lại. “Xóa lịch sử tìm” để xóa.'] },

@@ -2379,7 +2379,7 @@ html.elder.mobile #pl-btns .plb.big.wide { min-width: 72px; padding: 0 12px; }
 html.elder #pl-ui .pl-track { margin: 0 26px; }
 html.elder.mobile #pl-ui .pl-track { margin: 0 18px; }
 /* 2.47.6: số BUILD của file giao diện (app so với config.js; khác thì tự tải lại) — đổi mỗi bản */
-:root { --tt-build: 232; }
+:root { --tt-build: 233; }
 /* 2.47.9: nút xe 🚗 kế bên Sáng/Tối */
 .mobile .mcarbtn { right: 48px !important; }
 .carbtn svg { width: 60%; height: 60%; }
@@ -3105,3 +3105,33 @@ html.light .hitem { background: #fff; } html.light .hfb { background: #fff; bord
 .mobile .htt { font-size: 13.5px; } .mobile .hch, .mobile .hst { font-size: 11.5px; margin-top: 3px; }
 .mobile .hitem:hover .hx { display: none; }
 .mobile .hempty { padding: 30px 0; font-size: 14px; text-align: center; }
+/* 2.56.0: Tìm kiếm: gợi ý khi gõ, đang hot, thể loại */
+.slive { display: flex; flex-direction: column; gap: 8px; padding: 6px; }
+.slv { display: flex; align-items: center; gap: 18px; padding: 10px 14px; border-radius: 18px; background: var(--c-151922, #151922); cursor: pointer; border: 2px solid transparent; }
+.slv.focus, .slv:hover { border-color: var(--acc, #E8B04B); }
+.slvall { background: var(--c-1d2130, #1d2130); }
+.slvic { width: 96px; flex: none; text-align: center; font-size: 34px; }
+.slvim { width: 96px; height: 54px; flex: none; border-radius: 10px; background: #222 center/cover no-repeat; }
+.slvt { flex: 1; min-width: 0; font-size: 24px; font-weight: 600; line-height: 1.3; }
+.slvt em { font-style: normal; color: var(--acc, #E8B04B); font-weight: 800; }
+.slvt small { display: block; font-size: 18px; font-weight: 500; color: var(--c-9aa3b5, #9aa3b5); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shot { display: flex; flex-wrap: wrap; gap: 12px; padding: 6px; }
+.shk { padding: 12px 22px; border-radius: 999px; background: var(--c-151922, #151922); font-size: 24px; font-weight: 600; cursor: pointer; border: 2px solid transparent; }
+.shk b { color: #ff7a59; margin-right: 10px; font-weight: 900; }
+.shk.focus, .shk:hover { border-color: var(--acc, #E8B04B); }
+.scats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; padding: 6px; }
+.scat { position: relative; height: 110px; border-radius: 20px; padding: 14px 16px; display: flex; align-items: flex-end; overflow: hidden; cursor: pointer; border: 2px solid transparent; }
+.scat b { position: relative; font-size: 24px; font-weight: 800; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.4); }
+.scatic { position: absolute; right: -8px; top: -6px; width: 84px; height: 84px; opacity: .55; }
+.scatic svg { width: 100%; height: 100%; }
+.scat.focus, .scat:hover { border-color: #fff; }
+html.light .slv, html.light .shk { background: #fff; }
+.mobile .slive { gap: 6px; padding: 4px 0; }
+.mobile .slv { gap: 10px; padding: 7px 9px; border-radius: 12px; border-width: 0; }
+.mobile .slvic { width: 56px; font-size: 20px; } .mobile .slvim { width: 56px; height: 32px; border-radius: 7px; }
+.mobile .slvt { font-size: 14px; } .mobile .slvt small { font-size: 11.5px; }
+.mobile .shot { gap: 7px; padding: 4px 0; } .mobile .shk { padding: 7px 12px; font-size: 13px; border-width: 1px; } .mobile .shk b { margin-right: 5px; }
+.mobile .scats { grid-template-columns: 1fr 1fr; gap: 8px; padding: 4px 0; }
+.mobile .scat { height: 62px; border-radius: 14px; padding: 9px 11px; border-width: 0; }
+.mobile .scat b { font-size: 14px; } .mobile .scatic { width: 54px; height: 54px; }
+.mobile .search .shint { display: none; }
