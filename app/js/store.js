@@ -238,6 +238,18 @@
       set('prefs', m);
       return id;
     },
+    // 2.53.0: hồ sơ khách 1 ngày: hết hạn lúc `until` (ms); 0 = hồ sơ thường
+    setProfileTmp: function (id, until) {
+      var m = get('prefs', {});
+      (m.profiles || []).forEach(function (x) { if (x.id === id) { if (until) x.tmpUntil = until; else delete x.tmpUntil; } });
+      set('prefs', m);
+    },
+    purgeTmpProfiles: function () {
+      var now = Date.now(), gone = [];
+      Store.profiles().forEach(function (x) { if (x.tmpUntil && x.tmpUntil < now) gone.push(x); });
+      gone.forEach(function (x) { Store.removeProfile(x.id); });
+      return gone;
+    },
     // Hồ sơ gửi từ TV qua mã QR: tạo đúng mã hồ sơ đó trên máy này nếu chưa có
     ensureProfile: function (id, name, av) {
       if (!id || id === 'guest' || Store.profiles().some(function (x) { return x.id === id; })) return id || 'guest';

@@ -347,6 +347,7 @@ Lỗi Google “Access blocked … has not completed the Google verification pro
 - **Bản 2.38.1:** điện thoại có **phim thu nhỏ**: đang xem bấm nút **⌄** (cạnh ✕ Đóng) hoặc vuốt xuống. Phim thu vào góc, vẫn chạy khi lướt app. Chạm để phóng to, kéo để dời góc, ✕ để tắt.
 - **Bản 2.38.3:** trang Nhạc kiểu karaoke: câu đang hát ở giữa màn hình giờ **màu vàng** như logo (trước là chữ trắng).
 - **Bản 2.38.4:** màn hình chờ nét hơn (ảnh bìa lớn nhất), sửa chiếc lá trên logo có lúc hiện to, bỏ báo lỗi webapis.js. Bản Samsung đổi mã gói thành **TongTaiTV2** (`config.xml`).
+- **Bản 2.53.0:** “+ Thêm người” làm hết trong một màn: tên gợi ý, 25 hình thú, màu riêng, kiểu Thường/Ông bà, có nút Hủy; tạo xong có pháo giấy. 🧳 Khách 1 ngày (tự xóa sau 24 giờ). Giữ lâu hình hồ sơ góc trên để đổi người nhanh. Viền hình mỗi người theo màu riêng.
 - **Bản 2.52.9:** Khung gõ chữ (tên hồ sơ, mã PIN, tìm kiếm…) có nút **Hủy**, dùng được cả trên điện thoại. Ô “+ Thêm người” ghi rõ “Tạo hồ sơ mới”. Bỏ chế độ “Xem chung” ngồi cùng nhau ở màn Ai đang xem (vẫn còn 📡 Xem chung từ xa).
 - **Bản 2.52.8:** 🤖 Gắn AI: ở trang phim bấm ô **🤖 Gắn AI** khi YouTube có chữ AI mà app chưa gắn nhãn. Gắn 2 phim cùng kênh thì mọi phim của kênh đó tự gắn AI. Bấm lại để bỏ nhãn.
 - **Bản 2.52.7:** TV: nút 📻 Radio nằm sát nút Sáng/Tối. Đang ở phòng xem chung: thanh trên có nút 📡 mã phòng và ✕ để rời phòng bằng remote.

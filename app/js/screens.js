@@ -3455,13 +3455,21 @@
     a.style.background = p.id === 'guest' ? '#5A6072' : AV[(p.c || 0) % AV.length];
     return a;
   }
+  // 2.53.0: vòng màu riêng quanh hình hồ sơ
+  function ringOf(p, a) {
+    if (!a || !p) return a;
+    var c = Store.accentOf ? Store.accentOf(p.id) : '';
+    if (c) a.style.setProperty('--ring', c), a.classList.add('ringc');
+    return a;
+  }
   // 2.41.3: điện thoại: hình người đang xem (Xem chung: chồng 2–3 hình) nằm cạnh 🎲, cỡ bằng xí ngầu
   function paintMWho() {
     var m = d.querySelector('#mhead .mwho'); if (!m) return;
     var me = Store.profiles().filter(function (x) { return x.id === Store.profile(); })[0] || { id: 'guest', name: 'Guest' };
     var tg = Store.together(), ids = tg.length ? tg.slice(0, 3) : [me.id];
-    m.innerHTML = ''; m.className = 'mbtn mwho n' + ids.length;
-    ids.forEach(function (id, i) { var p = profileOf(id) || { id: id, name: 'Guest' }; var a = avatar(p, 'mw'); if (i) a.classList.add('stk'); m.appendChild(a); });
+    m.innerHTML = ''; m.className = 'mbtn mwho f n' + ids.length;
+    m._hold = function () { push(QuickSwitch()); };   // 2.53.0: giữ lâu: đổi người nhanh
+    ids.forEach(function (id, i) { var p = profileOf(id) || { id: id, name: 'Guest' }; var a = ringOf(p, avatar(p, 'mw')); if (i) a.classList.add('stk'); m.appendChild(a); });
     m.title = tg.length ? 'Đang xem chung (bấm để đổi)' : 'Đang xem: ' + me.name + ' (bấm để đổi)';
     if (!m._on) { m._on = 1; m.onclick = function (e) { e.stopPropagation(); push(Who()); }; }
   }
@@ -3481,8 +3489,8 @@
       return;
     }
     b.classList.remove('tog');
-    b.appendChild(avatar(me, 'sm'));
-    b.title = 'Đang xem: ' + me.name + ' (bấm để đổi)';
+    b.appendChild(ringOf(me, avatar(me, 'sm')));
+    b.title = 'Đang xem: ' + me.name + ' (bấm: đổi người · giữ lâu: đổi nhanh)';
   }
   // Hồ sơ có mã PIN riêng: phải nhập đúng (hoặc mã PIN người lớn) mới vào được
   function profileOf(id) { return Store.profiles().filter(function (x) { return x.id === id; })[0]; }
@@ -3548,6 +3556,8 @@
   }
   var whoMode = 'one';   // 'one' = một người, 'tog' = xem chung
   function Who(startup) {
+    var gone = Store.purgeTmpProfiles ? Store.purgeTmpProfiles() : [];   // 2.53.0: khách 1 ngày hết hạn
+    if (gone.length) setTimeout(function () { UI.toast('🧳 Hết 1 ngày: đã xóa hồ sơ ' + gone.map(function (x) { return x.name; }).join(', ')); paintWho(); }, 400);
     var v = UI.view();
     v.classList.add('who');
     v.appendChild(whoLogo());   // điện thoại: logo động (thanh tab đang ẩn)
@@ -3602,6 +3612,8 @@
       t.appendChild(el('div', 'wname', (p.pinH ? '🔒 ' : '') + p.name));
       if (profElder(p.id)) t.appendChild(el('div', 'wkind', '👵 Kiểu ông bà'));   // 2.45.4
       if (p.id === 'guest' && p.tmp) t.appendChild(el('div', 'wtmp', 'KHÔNG LƯU'));
+      if (p.tmpUntil) t.appendChild(el('div', 'wkind wleft', '🧳 còn ' + Math.max(1, Math.ceil((p.tmpUntil - Date.now()) / 3600000)) + ' giờ'));   // 2.53.0
+      ringOf(p, t.querySelector('.wav'));
       t.appendChild(el('div', 'wchk', '✓'));
       if (p.id === Store.profile() && whoMode === 'one') { t.classList.add('cur'); t.appendChild(el('div', 'wcur', Store.together().length ? 'Đang xem chung' : 'Đang xem')); mine = t; }
       t._ok = function () {
@@ -3620,25 +3632,7 @@
     add.appendChild(el('div', 'wkind', 'Tạo hồ sơ mới'));
     add._ok = function () {
       if (Store.profiles().length >= 8) { UI.toast('Tối đa 8 hồ sơ. Xóa bớt hồ sơ cũ trước nhé'); return; }
-      push(TextEdit('Tên hồ sơ mới', '', function (val) {
-        var name = String(val || '').trim();
-        if (!name) { UI.toast('Chưa nhập tên hồ sơ'); return; }
-        if (Store.profiles().some(function (x) { return x.name.toLowerCase() === name.toLowerCase(); })) { UI.toast('Đã có hồ sơ tên này'); return; }
-        // bước 2: chọn hình con thú
-        setTimeout(function () {
-          push(AvatarPick(name, freeAvatar(), function (av) {
-            // 2.45.4: bước 3: chọn kiểu giao diện
-            setTimeout(function () {
-              push(KindPick(name, function (eld) {
-                var r = Store.addProfile(name, av);
-                if (!r || r === 'exists') { UI.toast('Chưa tạo được hồ sơ'); return; }
-                setProfElder(r.id || r, eld);
-                chooseProfile(r);
-              }));
-            }, 30);
-          }));
-        }, 30);
-      }, { space: true, hint: 'Gõ tên (ví dụ: bo, me, be na) rồi chọn Lưu. Bước sau chọn hình con thú. Bấm Hủy để quay lại.' }));
+      push(ProfileNew());   // 2.53.0: một màn: tên, hình, màu, kiểu, khách 1 ngày
     };
     if (whoMode === 'tog') add.style.display = 'none';
     g.appendChild(add);
@@ -4028,6 +4022,171 @@
     v.appendChild(box);
     var view = { name: 'profmenu', el: v };
     setTimeout(function () { if (current() === view) Nav.focus(first); }, 0);
+    return view;
+  }
+
+  /* 2.53.0: Thêm người: một màn (tên, hình, màu, kiểu, khách 1 ngày) */
+  var NAME_SUG = ['Bố', 'Mẹ', 'Ông', 'Bà', 'Anh', 'Chị', 'Bé'];
+  function ProfileNew() {
+    var tv = !!(w.tizen || w.AndroidApp);
+    var st = { name: '', av: freeAvatar(), col: 0, elder: false, guest: false };
+    var v = UI.view(); v.classList.add('pnew');
+    var card = el('div', 'pncard');
+    var head = el('div', 'pnhead');
+    head.appendChild(el('div', 'pnt', 'Thêm người xem'));
+    var bx = el('div', 'pnx f', '✕'); bx.title = 'Hủy'; bx._ok = function () { back(); };
+    head.appendChild(bx); card.appendChild(head);
+    var body = el('div', 'pnbody');
+    // xem trước
+    var pv = el('div', 'pnprev');
+    var big = el('div', 'pnbig'), bigIn = el('div', 'pnbigin'), badge = el('div', 'pnbadge');
+    big.appendChild(bigIn); big.appendChild(badge);
+    var pname = el('div', 'pnname');
+    pv.appendChild(big); pv.appendChild(pname);
+    pv.appendChild(el('div', 'pnsub', 'Xem trước hồ sơ'));
+    body.appendChild(pv);
+    var right = el('div', 'pnright');
+    // tên
+    var inp = null;
+    if (!tv) {
+      inp = d.createElement('input'); inp.className = 'pninp'; inp.maxLength = 20; inp.placeholder = 'Gõ tên, ví dụ: Mẹ, bé Na…';
+      inp.setAttribute('autocorrect', 'off'); inp.autocapitalize = 'words';
+      inp.oninput = function () { st.name = inp.value.replace(/\s+/g, ' ').trim(); paint(); };
+      right.appendChild(inp);
+    }
+    var chips = el('div', 'pnchips');
+    NAME_SUG.forEach(function (n) {
+      var c = el('div', 'pnchip f', n); c._name = n;
+      c._ok = function () { st.name = n; if (inp) inp.value = n; paint(); };
+      chips.appendChild(c);
+    });
+    if (tv) {
+      var ty = el('div', 'pnchip f', '⌨ Tự gõ tên…');
+      ty._ok = function () { push(TextEdit('Tên người xem', st.name, function (val) { st.name = String(val || '').replace(/\s+/g, ' ').trim(); paint(); }, { space: true, hint: 'Gõ tên rồi chọn Lưu. Bấm Hủy để quay lại.' })); };
+      chips.appendChild(ty);
+    }
+    right.appendChild(chips);
+    // hình
+    right.appendChild(el('div', 'pnsec', 'Chọn hình'));
+    var avs = el('div', 'pnavs');
+    for (var i = 0; i < (w.Avatars ? w.Avatars.count : 0); i++) (function (i) {
+      var a = el('div', 'pnav f'); a.innerHTML = w.Avatars.svg(i); a._i = i; a.title = w.Avatars.name(i);
+      a._ok = function () { st.av = i; paint(true); };
+      avs.appendChild(a);
+    })(i);
+    right.appendChild(avs);
+    // màu
+    var sc = el('div', 'pnsec'); sc.appendChild(el('span', '', 'Màu riêng')); sc.appendChild(el('em', '', 'viền hình, nút và thanh tiến độ')); right.appendChild(sc);
+    var cols = el('div', 'pncols');
+    ACCENTS.forEach(function (a, i) {
+      var c = el('div', 'pncol f'); c.style.background = a[0]; c.title = a[1];
+      c._ok = function () { st.col = i; paint(); };
+      cols.appendChild(c);
+    });
+    right.appendChild(cols);
+    // kiểu
+    right.appendChild(el('div', 'pnsec', 'Kiểu giao diện'));
+    var kinds = el('div', 'pnkinds');
+    var kN = el('div', 'pnk f'); kN.innerHTML = '<b>📺 Thường</b><span>Đủ các hàng phim, cài đặt</span>'; kN._ok = function () { st.elder = false; paint(); };
+    var kE = el('div', 'pnk f'); kE.innerHTML = '<b>👵 Ông bà</b><span>Chữ to, nút lớn, ít bấm</span>'; kE._ok = function () { st.elder = true; paint(); };
+    kinds.appendChild(kN); kinds.appendChild(kE); right.appendChild(kinds);
+    // khách 1 ngày
+    var og = el('div', 'pnopt f'); og.innerHTML = '<div><b>🧳 Khách 1 ngày</b><span>Người đến chơi. Có lịch sử riêng, tự xóa sau 24 giờ.</span></div><i class="pnsw"></i>';
+    og._ok = function () { st.guest = !st.guest; if (st.guest && !st.name) { st.name = 'Khách ' + (new Date().getDate()) + '/' + (new Date().getMonth() + 1); if (inp) inp.value = st.name; } paint(); };
+    right.appendChild(og);
+    // nút
+    var acts = el('div', 'pnacts');
+    var bCancel = el('div', 'btn f pncancel', 'Hủy'); bCancel._ok = function () { back(); };
+    var bOk = el('div', 'btn f gold pnok', 'Tạo hồ sơ');
+    bOk._ok = function () {
+      var name = st.name;
+      if (!name) { UI.toast(tv ? 'Chọn một tên gợi ý hoặc “Tự gõ tên…”' : 'Gõ tên người xem trước nhé'); if (inp) inp.focus(); return; }
+      if (Store.profiles().some(function (x) { return String(x.name).toLowerCase() === name.toLowerCase(); })) { UI.toast('Đã có hồ sơ tên “' + name + '”'); return; }
+      var r = Store.addProfile(name, st.av);
+      if (!r || r === 'exists') { UI.toast('Chưa tạo được hồ sơ'); return; }
+      if (st.col) Store.setAccent(r, ACCENTS[st.col][0]);
+      if (st.elder) setProfElder(r, true);
+      if (st.guest) Store.setProfileTmp(r, Date.now() + 24 * 3600000);
+      var from = big.getBoundingClientRect();
+      back();
+      setTimeout(function () { reWho(); setTimeout(function () { celebrate(r, from, st.guest); }, 60); }, 30);
+    };
+    acts.appendChild(bCancel); acts.appendChild(bOk); right.appendChild(acts);
+    body.appendChild(right); card.appendChild(body); v.appendChild(card);
+    function paint(bounce) {
+      var c = ACCENTS[st.col][0];
+      card.style.setProperty('--pc', c);
+      bigIn.innerHTML = w.Avatars ? w.Avatars.svg(st.av) : '';
+      if (bounce) { bigIn.classList.remove('pop'); void bigIn.offsetWidth; bigIn.classList.add('pop'); }
+      badge.textContent = st.guest ? '🧳' : (st.elder ? '👵' : ''); badge.style.display = (st.guest || st.elder) ? '' : 'none';
+      pname.textContent = st.name || 'Tên người xem'; pname.classList.toggle('empty', !st.name);
+      [].forEach.call(chips.children, function (e) { e.classList.toggle('on', e._name === st.name); });
+      [].forEach.call(avs.children, function (e) { e.classList.toggle('on', e._i === st.av); });
+      [].forEach.call(cols.children, function (e, i) { e.classList.toggle('on', i === st.col); });
+      kN.classList.toggle('on', !st.elder); kE.classList.toggle('on', st.elder);
+      og.classList.toggle('on', st.guest);
+      bOk.textContent = st.guest ? 'Tạo khách 1 ngày' : 'Tạo hồ sơ';
+      bOk.classList.toggle('dim', !st.name);
+    }
+    paint();
+    var view = { name: 'pnew', el: v, refresh: function () { paint(); } };
+    setTimeout(function () { if (current() !== view) return; if (inp && !UI.isMobile()) inp.focus(); Nav.focus(chips.firstChild); }, 0);
+    return view;
+  }
+  // tạo xong: pháo giấy, hình bay vào ô mới, lời chào
+  function celebrate(id, from, guest) {
+    var p = profileOf(id); if (!p) return;
+    var tile = d.querySelector('.who .wtile[data-id="' + id + '"]');
+    var c = Store.accentOf(id) || '#E8B04B';
+    var ov = el('div', 'pnfx'); d.body.appendChild(ov);
+    var cx = from && from.width ? from.left + from.width / 2 : w.innerWidth / 2, cy = from && from.width ? from.top + from.height / 2 : w.innerHeight / 2;
+    var cs = [c, '#E8B04B', '#E86A9A', '#4FA3F7', '#3DBE6B', '#A57CF2'];
+    for (var i = 0; i < 48; i++) {
+      var k = el('i', 'pnconf'); k.style.background = cs[i % 3 ? 0 : (i % cs.length)]; k.style.left = cx + 'px'; k.style.top = cy + 'px';
+      var a = Math.random() * Math.PI * 2, sp = 120 + Math.random() * 200;
+      k.style.setProperty('--dx', Math.round(Math.cos(a) * sp) + 'px'); k.style.setProperty('--dy', Math.round(Math.sin(a) * sp + 220) + 'px'); k.style.setProperty('--r', Math.round(Math.random() * 720) + 'deg');
+      k.style.animationDelay = Math.round(Math.random() * 120) + 'ms';
+      ov.appendChild(k);
+    }
+    var av = tile && tile.querySelector('.wav');
+    if (av) {
+      var r = av.getBoundingClientRect(), fl = el('div', 'pnfly');
+      fl.innerHTML = av.innerHTML; fl.style.background = getComputedStyle(av).backgroundColor;
+      var sz = 150; fl.style.width = fl.style.height = sz + 'px'; fl.style.left = (cx - sz / 2) + 'px'; fl.style.top = (cy - sz / 2) + 'px'; fl.style.boxShadow = '0 0 0 5px ' + c;
+      av.style.opacity = '0'; ov.appendChild(fl);
+      setTimeout(function () { fl.style.left = r.left + 'px'; fl.style.top = r.top + 'px'; fl.style.width = r.width + 'px'; fl.style.height = r.height + 'px'; }, 60);
+      setTimeout(function () { av.style.opacity = ''; tile.classList.add('pnland'); if (fl.parentNode) fl.parentNode.removeChild(fl); Nav.focus(tile); }, 900);
+    }
+    UI.toast((guest ? '🧳 Chào khách ' : '🎉 Chào mừng ') + p.name + '! Chạm vào hình để bắt đầu xem', 3500);
+    setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 2200);
+  }
+  /* 2.53.0: giữ lâu hình hồ sơ: đổi người xem nhanh */
+  function QuickSwitch() {
+    Store.purgeTmpProfiles && Store.purgeTmpProfiles();
+    var v = UI.view(); v.classList.add('glogin', 'qsw');
+    var box = el('div', 'gbox qswbox');
+    box.appendChild(el('div', 'qswh', 'Đổi người xem'));
+    var first = null, curId = Store.profile();
+    Store.profiles().forEach(function (p) {
+      var r = el('div', 'qswi f' + (p.id === curId ? ' cur' : ''));
+      r.appendChild(ringOf(p, avatar(p, 'qs')));
+      r.appendChild(el('b', '', (p.pinH ? '🔒 ' : '') + p.name));
+      if (p.tmpUntil) r.appendChild(el('em', '', 'còn ' + Math.max(1, Math.ceil((p.tmpUntil - Date.now()) / 3600000)) + ' giờ'));
+      if (p.id === curId) r.appendChild(el('span', 'qsck', '✓'));
+      r._ok = function () {
+        back();
+        if (p.id === curId) return;
+        setTimeout(function () { chooseProfile(p.id); }, 30);
+      };
+      box.appendChild(r);
+      if (p.id === curId || !first) first = p.id === curId ? r : (first || r);
+    });
+    var all = el('div', 'qswall f', 'Mở màn Ai đang xem ›'); all._ok = function () { back(); setTimeout(function () { push(Who()); }, 30); };
+    box.appendChild(all);
+    v.appendChild(box);
+    v.addEventListener('click', function (e) { if (e.target === v) back(); });
+    var view = { name: 'qsw', el: v };
+    setTimeout(function () { if (current() === view) Nav.focus(first || all); }, 0);
     return view;
   }
 
@@ -6736,7 +6895,7 @@
       { img: 'g_addch', t: 'Thêm kênh mới', l: ['Cài đặt → Kênh theo dõi → “+ Thêm kênh mới”. Gõ tên kênh (không cần dấu) hoặc @tên-kênh.', 'Chọn “Lưu vào Phim ngắn”, “Lưu vào Phim lẻ hay” hoặc “Lưu vào Hoạt hình”.', 'Mỗi kênh có nút đổi loại: Phim ngắn → Phim lẻ hay → Hoạt hình → Tắt.'] },
       { img: 'g_google', t: 'Đăng nhập Google (đồng bộ nhiều máy)', l: ['Cài đặt → Tài khoản Google → “Đăng nhập Google”.', 'TV: mở google.com/device trên điện thoại, đăng nhập Gmail, nhập mã hiện trên TV. Màn hình TV tự chuyển khi xong.', 'Trình duyệt / iPhone: chọn tài khoản Google trong cửa sổ hiện ra.', 'Lịch sử, phim xem dở, danh sách, phim đã bỏ, cài đặt, kênh bạn thêm giống nhau trên mọi máy cùng Gmail. API key và PLAYER_HOST giữ riêng từng máy.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><path d="M60 78a22 22 0 0 1 4-43 30 30 0 0 1 58-2 26 26 0 0 1 8 51z" fill="none" stroke="#E8B04B" stroke-width="6" stroke-linejoin="round"/><path d="M88 62l12-12 12 12M100 50v30" fill="none" stroke="#F4F1EC" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>', t: 'Đồng bộ bằng GitHub (không cần Google)', l: ['Lấy token: github.com → ảnh đại diện → Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token (classic).', 'Đặt tên bất kỳ, chọn hạn dùng, CHỈ tick ô “gist”, bấm Generate rồi sao chép token (chỉ hiện một lần).', 'Trong app: Cài đặt → Đồng bộ bằng GitHub → Token GitHub → dán token → OK. Làm lại trên mỗi máy muốn đồng bộ.', 'Dữ liệu nằm trong một Gist riêng tư tên tongtai-sync. Token chỉ lưu trên máy, giữ kín như mật khẩu, đừng gửi cho ai. Mất hoặc lộ token thì xóa nó trong GitHub Settings.', 'GitHub không nhận username và mật khẩu cho việc này, chỉ nhận token.'] },
-      { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><circle cx="70" cy="52" r="18" fill="#E8B04B"/><path d="M40 96c0-17 13-28 30-28s30 11 30 28z" fill="#E8B04B"/><circle cx="130" cy="56" r="14" fill="#4FAE8A"/><path d="M106 96c0-14 11-23 24-23s24 9 24 23z" fill="#4FAE8A"/></svg>', t: 'Hồ sơ người xem (Ai đang xem?)', l: ['Mở app sẽ hỏi “Ai đang xem?”. Chọn Guest hoặc hồ sơ của bạn. Đổi hồ sơ bất cứ lúc nào: ô tròn chữ cái góc trên bên phải, hoặc Cài đặt → Hồ sơ người xem.', 'Mỗi hồ sơ có lịch sử xem, phim xem dở, danh sách và 5 từ khóa tìm gần nhất riêng.', 'Ô “+ Thêm người” để tạo hồ sơ mới cho một người trong nhà (tối đa 8): gõ tên, bấm Lưu (hoặc Hủy để thôi), rồi chọn 1 trong 25 hình thú kawaii. Guest tự có hình gấu trúc.', 'Giữ lâu trên một hồ sơ (TV: giữ lâu OK) để mở menu: Đặt / Đổi / Bỏ mã PIN, Đổi hình, Xóa hồ sơ.', 'Bỏ mã PIN khi không cần: menu giữ lâu → 🔓 Bỏ mã PIN, hoặc Cài đặt → Hồ sơ người xem → Mã PIN của hồ sơ này → Bỏ mã PIN. Nhập mã cũ (quên thì dùng mã PIN người lớn).', 'Cài đặt riêng từng hồ sơ: các dòng có hình con thú trong Cài đặt (giao diện, đồng hồ, chủ đề, xem phim, các hàng Trang chủ, lọc lứa tuổi) là của riêng người đang xem; đổi hồ sơ là đổi theo.', 'Mã PIN riêng cho từng hồ sơ: Cài đặt → Hồ sơ người xem → Mã PIN của hồ sơ này. Hồ sơ có 🔒 phải nhập mã mới vào được; mã PIN người lớn mở được mọi hồ sơ.', 'Không muốn bị hỏi mỗi lần mở app: Cài đặt → “Hỏi Ai đang xem? khi mở app” → Tắt.', 'Chủ đề theo mùa và ngày lễ: Cài đặt → Chủ đề. Tự động đổi theo ngày (Tết, Noel, Valentine, Halloween, 4 mùa…), chọn tay một chủ đề, hoặc Tắt. TV chậm thì tắt “Hiệu ứng rơi”.', 'Thống kê xem (Lịch sử → “Thống kê xem”, hoặc Cài đặt → Hồ sơ người xem): số phút xem 7 ngày qua, kênh xem nhiều nhất, so sánh các hồ sơ. Xóa thống kê cần mã PIN.'] },
+      { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><circle cx="70" cy="52" r="18" fill="#E8B04B"/><path d="M40 96c0-17 13-28 30-28s30 11 30 28z" fill="#E8B04B"/><circle cx="130" cy="56" r="14" fill="#4FAE8A"/><path d="M106 96c0-14 11-23 24-23s24 9 24 23z" fill="#4FAE8A"/></svg>', t: 'Hồ sơ người xem (Ai đang xem?)', l: ['Mở app sẽ hỏi “Ai đang xem?”. Chọn Guest hoặc hồ sơ của bạn. Đổi hồ sơ bất cứ lúc nào: ô tròn chữ cái góc trên bên phải, hoặc Cài đặt → Hồ sơ người xem.', 'Mỗi hồ sơ có lịch sử xem, phim xem dở, danh sách và 5 từ khóa tìm gần nhất riêng.', 'Ô “+ Thêm người” mở một màn tạo hồ sơ (tối đa 8 người): gõ tên hoặc chạm tên gợi ý (Bố, Mẹ, Ông, Bà…; TV có “⌨ Tự gõ tên…”), chọn 1 trong 25 hình thú, chọn màu riêng, kiểu Thường hay Ông bà, rồi bấm Tạo hồ sơ. Tạo xong có pháo giấy và hình bay vào ô mới.', '🧳 Khách 1 ngày: bật khi tạo hồ sơ cho người đến chơi. Hồ sơ có lịch sử riêng, ghi “còn … giờ”, sau 24 giờ tự xóa.', 'Đổi người nhanh: giữ lâu hình tròn hồ sơ ở góc trên (TV: giữ lâu OK trên hình đó), chọn tên là đổi ngay. Mỗi người có màu riêng ở viền hình và nút. Guest tự có hình gấu trúc.', 'Giữ lâu trên một hồ sơ (TV: giữ lâu OK) để mở menu: Đặt / Đổi / Bỏ mã PIN, Đổi hình, Xóa hồ sơ.', 'Bỏ mã PIN khi không cần: menu giữ lâu → 🔓 Bỏ mã PIN, hoặc Cài đặt → Hồ sơ người xem → Mã PIN của hồ sơ này → Bỏ mã PIN. Nhập mã cũ (quên thì dùng mã PIN người lớn).', 'Cài đặt riêng từng hồ sơ: các dòng có hình con thú trong Cài đặt (giao diện, đồng hồ, chủ đề, xem phim, các hàng Trang chủ, lọc lứa tuổi) là của riêng người đang xem; đổi hồ sơ là đổi theo.', 'Mã PIN riêng cho từng hồ sơ: Cài đặt → Hồ sơ người xem → Mã PIN của hồ sơ này. Hồ sơ có 🔒 phải nhập mã mới vào được; mã PIN người lớn mở được mọi hồ sơ.', 'Không muốn bị hỏi mỗi lần mở app: Cài đặt → “Hỏi Ai đang xem? khi mở app” → Tắt.', 'Chủ đề theo mùa và ngày lễ: Cài đặt → Chủ đề. Tự động đổi theo ngày (Tết, Noel, Valentine, Halloween, 4 mùa…), chọn tay một chủ đề, hoặc Tắt. TV chậm thì tắt “Hiệu ứng rơi”.', 'Thống kê xem (Lịch sử → “Thống kê xem”, hoặc Cài đặt → Hồ sơ người xem): số phút xem 7 ngày qua, kênh xem nhiều nhất, so sánh các hồ sơ. Xóa thống kê cần mã PIN.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><rect x="40" y="26" width="120" height="68" rx="10" fill="none" stroke="#E8B04B" stroke-width="6"/><path d="M88 46v28l22-14z" fill="#F4F1EC"/><path d="M40 104h120" stroke="#4FAE8A" stroke-width="6" stroke-linecap="round"/></svg>', t: 'Tự phát phim tiếp theo', l: ['Hết phim, màn hình hiện phim/tập tiếp theo và đếm ngược 30 giây rồi tự phát.', '“Phát ngay” để xem luôn, “Hủy” (hoặc Back) để dừng lại. Trái/phải để chọn nút.', 'Phim tiếp theo ưu tiên phim chưa xem, cùng kênh, cùng thể loại. Tắt trong Cài đặt → Xem phim → Tự phát phim tiếp theo.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><circle cx="100" cy="62" r="38" fill="none" stroke="#E8B04B" stroke-width="6"/><path d="M100 40v24l16 10" fill="none" stroke="#F4F1EC" stroke-width="6" stroke-linecap="round"/></svg>', t: 'Hẹn giờ tắt và Đã xem', l: ['Đang xem phim: bấm ▲ để hiện nút, chọn “Hẹn giờ”. Mỗi lần OK đổi: 30 phút → 60 phút → 90 phút → Hết phim này → Tắt.', 'Hết giờ, phim tạm dừng và hiện thông báo; bấm OK để xem tiếp. Còn 1 phút app nhắc trước.', 'Phim xem hết có dấu “✓ Đã xem” và không hiện lại ở Phim mới, Đang hot, Đề xuất (tắt trong Cài đặt → Trang chủ).', 'Trang chi tiết phim: nút “Đánh dấu đã xem” / “Đã xem ✓” để tự đánh dấu hoặc bỏ đánh dấu.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><defs><linearGradient id="gsv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A2A14"/><stop offset="1" stop-color="#0B0B0E"/></linearGradient></defs><rect width="200" height="120" rx="12" fill="url(#gsv)"/><circle cx="60" cy="34" r="12" fill="#E8B04B" opacity=".35"/><circle cx="120" cy="26" r="9" fill="#E8B04B" opacity=".3"/><path d="M0 120V84h18v-14h16v20h14V64h20v56z" fill="#000" opacity=".7"/><rect x="16" y="92" width="26" height="6" rx="2" fill="#E8B04B"/><rect x="16" y="102" width="60" height="7" rx="2" fill="#F4F1EC"/><text x="186" y="104" text-anchor="end" font-size="26" font-weight="300" fill="#F4F1EC" font-family="sans-serif">11:19</text></svg>', t: 'Màn hình chờ', l: ['Để app yên 10 phút: hiện ảnh bìa phim mới chạy chậm, đổi phim mỗi 12 giây, kèm tên phim và đồng hồ lớn, giống Netflix.', 'Bấm phím bất kỳ (hoặc chạm) để quay lại đúng chỗ cũ, phím đó không làm gì khác.', 'Đang chiếu phim thì không hiện. Nhạc nền tạm im. Đồng hồ đổi góc để màn TV không bị in hình.', 'Cài đặt → Giao diện → Màn hình chờ: Tắt / 5 / 10 / 15 / 30 phút, có nút Xem thử.', 'Câu thoại tổng tài: mỗi lần màn hình chờ hiện là một câu mới (500 câu, 5 chủ đề, đi hết mới lặp lại), hiện cùng tên phim. Tắt ở Cài đặt → Câu thoại tổng tài.'] },
@@ -6838,7 +6997,7 @@
     var wb = el('div', 'whobtn f');
     wb.id = 'whobtn';
     wb._ok = function () { if (elderOn()) { UI.toast('Giữ OK 2 giây trên hình này để đổi người xem hoặc thoát chế độ ông bà', 4000); return; } push(Who()); };
-    wb._hold = function () { if (elderOn()) elderMenu(); else push(Who()); };   // 2.43
+    wb._hold = function () { if (elderOn()) elderMenu(); else push(QuickSwitch()); };   // 2.43 · 2.53.0: đổi người nhanh
     var clk = d.getElementById('clock');
     // Nút Sáng/Tối (TV: tròn, ngay trước ô hồ sơ; điện thoại: góc trên bên phải, ngang logo)
     var tb = el('div', 'thbtn f'); tb.id = 'thbtn';
