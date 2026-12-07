@@ -537,10 +537,28 @@
     try { e.target.playVideo(); } catch (x) { /* bỏ qua */ }
   }
 
+  // 2.59.3: tấm che khi tạm dừng: ảnh phim mờ + nút ▶ (YouTube hiện logo kênh, nút chia sẻ… lúc dừng)
+  var pcov = null, pcT = null;
+  function pauseCover(on) {
+    clearTimeout(pcT);
+    if (!pcov) {
+      pcov = d.createElement('div'); pcov.id = 'pl-pause';
+      pcov.innerHTML = '<div class="ppbg"></div><div class="ppplay"><svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></div>';
+      pcov.onclick = function (ev) { ev.stopPropagation(); try { yt.playVideo(); } catch (x) { /* bỏ qua */ } };
+      var host = $('yt-host'); host.parentNode.insertBefore(pcov, host.nextSibling);
+    }
+    if (on) {
+      var it = q && cur(); var im = it ? (it.hero || it.thumb || '') : '';
+      if (it) im = im || ('https://i.ytimg.com/vi/' + it.id + '/hqdefault.jpg');
+      pcov.querySelector('.ppbg').style.backgroundImage = im ? 'url("' + String(im).replace(/"/g, '%22') + '")' : '';
+      pcT = setTimeout(function () { if (!playing && isOpen) pcov.classList.add('on'); }, 180);
+    } else pcov.classList.remove('on');
+  }
   function onState(e) {
     if (!isOpen || !q) return;   // sự kiện đến sau khi đã đóng trình phát
     var S = w.YT.PlayerState;
     if (w.Together) { try { w.Together.pstate(e.data); } catch (x) { /* bỏ qua */ } }   // 2.52.0: Xem chung từ xa
+    if (e.data !== S.PAUSED) pauseCover(false);
     if (e.data === S.PLAYING) {
       playing = true; msg('');
       var vid = cur().id;
@@ -549,6 +567,7 @@
       showUi();
     } else if (e.data === S.PAUSED) {
       playing = false; renderBtns(); $('pl-ui').classList.add('show');
+      pauseCover(true);   // 2.59.3: che giao diện YouTube khi tạm dừng (logo kênh, nút lạ)
     } else if (e.data === S.BUFFERING) {
       if (!playing) msg('Đang tải…'); else msg('');
     } else if (e.data === S.ENDED) {
@@ -1155,6 +1174,7 @@
     setMini(false);
   }
   function close() {
+    pauseCover(false);
     if (pipWin) { try { pipWin.close(); } catch (x) { /* bỏ qua */ } pipWin = null; }   // 2.51.4
     if (yterr) { yterr = null; var ym = $('pl-msg'); if (ym) ym.classList.remove('yterr'); }
     if (!isOpen) return;
