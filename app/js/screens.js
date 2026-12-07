@@ -2926,7 +2926,7 @@
       }, function () {
         push(TextEdit('Thêm kênh YouTube', '', null, {
           space: true,
-          hint: 'Gõ tên kênh (không cần dấu), hoặc @tên-kênh. Chọn nút lưu theo loại kênh. Back để hủy.',
+          hint: 'Gõ tên kênh (không cần dấu), hoặc @tên-kênh. Chọn nút lưu theo loại kênh. Bấm Hủy để quay lại.',
           saves: [
             { label: 'Lưu vào Phim ngắn', type: 'drama' },
             { label: 'Lưu vào Phim lẻ hay', type: 'movie' },
@@ -3009,7 +3009,7 @@
         Store.clearCache();
         UI.toast('Đã khôi phục cài đặt mặc định');
         goTab('settings');
-      }, { mask: true, hint: 'Nhập mã PIN bằng phím số rồi chọn Lưu. Back để hủy.' }));
+      }, { mask: true, hint: 'Nhập mã PIN bằng phím số rồi chọn Lưu. Bấm Hủy để quay lại.' }));
     }));
     var bw = el('div', 'rowwrap');
     bw.appendChild(bx);
@@ -3491,7 +3491,7 @@
     push(TextEdit('Mã PIN của ' + p.name, '', function (val) {
       if (Settings.hashPin(val) !== p.pinH && !Settings.checkPin(val)) { UI.toast('Sai mã PIN của ' + p.name); if (w.Log) w.Log.warn('Nhập sai PIN hồ sơ ' + p.name + ' khi ' + what); return; }
       fn();
-    }, { mask: true, hint: 'Nhập mã PIN của hồ sơ này rồi chọn Lưu. Quên mã: dùng mã PIN người lớn. Back để hủy.' }));
+    }, { mask: true, hint: 'Nhập mã PIN của hồ sơ này rồi chọn Lưu. Quên mã: dùng mã PIN người lớn. Bấm Hủy để quay lại.' }));
   }
   function chooseProfile(id, skipPin) {
     if (!skipPin) {
@@ -3563,7 +3563,8 @@
     sOne._ok = function () { if (whoMode !== 'one') { whoMode = 'one'; reWho(); } };
     sTog._ok = function () { if (whoMode !== 'tog') { whoMode = 'tog'; reWho(); } };
     seg.appendChild(sOne); seg.appendChild(sTog);
-    v.appendChild(seg);
+    whoMode = 'one';   // 2.52.9: bỏ chế độ “Xem chung” ngồi cùng nhau (ít dùng); vẫn còn “Xem chung từ xa”
+    if (Store.together().length) { Store.setTogether([]); Settings.apply(); }
     var g = el('div', 'whogrid');
     var mine = null;
     var go = el('div', 'btn f gold whogo');
@@ -3615,7 +3616,8 @@
     });
     var add = el('div', 'wtile add f');
     add.appendChild(el('div', 'wav plus', '+'));
-    add.appendChild(el('div', 'wname', 'Thêm'));
+    add.appendChild(el('div', 'wname', 'Thêm người'));
+    add.appendChild(el('div', 'wkind', 'Tạo hồ sơ mới'));
     add._ok = function () {
       if (Store.profiles().length >= 8) { UI.toast('Tối đa 8 hồ sơ. Xóa bớt hồ sơ cũ trước nhé'); return; }
       push(TextEdit('Tên hồ sơ mới', '', function (val) {
@@ -3636,7 +3638,7 @@
             }, 30);
           }));
         }, 30);
-      }, { space: true, hint: 'Gõ tên (ví dụ: bo, me, be na) rồi chọn Lưu. Bước sau chọn hình con thú. Back để hủy.' }));
+      }, { space: true, hint: 'Gõ tên (ví dụ: bo, me, be na) rồi chọn Lưu. Bước sau chọn hình con thú. Bấm Hủy để quay lại.' }));
     };
     if (whoMode === 'tog') add.style.display = 'none';
     g.appendChild(add);
@@ -3821,7 +3823,7 @@
       push(TextEdit('Lời nhắn cho ' + p.name, '', function (val) {
         val = String(val || '').trim(); if (!val) { UI.toast('Chưa có lời nhắn'); return; }
         setTimeout(function () { done(val); }, 30);
-      }, { space: true, hint: 'Gõ lời nhắn (không dấu cũng được) rồi chọn Lưu. Back để hủy.' }));
+      }, { space: true, hint: 'Gõ lời nhắn (không dấu cũng được) rồi chọn Lưu. Bấm Hủy để quay lại.' }));
     }));
     box.appendChild(col); v.appendChild(box);
     return { name: 'msgtext', el: v, focus: first };
@@ -3987,7 +3989,7 @@
           if (done) done();
         }, { mask: true, hint: 'Nhập lại đúng mã vừa chọn rồi chọn Lưu.' }));
       }, 30);
-    }, { mask: true, hint: 'Chọn số bằng mũi tên, OK để nhập, rồi chọn Lưu. Back để hủy.' }));
+    }, { mask: true, hint: 'Chọn số bằng mũi tên, OK để nhập, rồi chọn Lưu. Bấm Hủy để quay lại.' }));
   }
   function ProfileMenu(p, pinOnly) {
     var v = UI.view();
@@ -4746,7 +4748,7 @@
     push(TextEdit('Nhập mã PIN để ' + what, '', function (val) {
       if (!Settings.checkPin(val)) { UI.toast('Sai mã PIN'); if (w.Log) w.Log.warn('Nhập sai mã PIN khi ' + what); return; }
       fn();
-    }, { mask: true, hint: 'Nhập mã PIN rồi chọn Lưu. Back để hủy.' + (Settings.pinIsDefault() ? ' (Mã mặc định: 1234)' : '') }));
+    }, { mask: true, hint: 'Nhập mã PIN rồi chọn Lưu. Bấm Hủy để quay lại.' + (Settings.pinIsDefault() ? ' (Mã mặc định: 1234)' : '') }));
   }
 
   /* Đổi mã PIN: nhập PIN cũ → PIN mới (4–8 số) → nhập lại PIN mới */
@@ -4766,7 +4768,7 @@
               if (done) done();
             }, { mask: true, hint: 'Nhập lại đúng mã PIN mới rồi chọn Lưu.' }));
           }, 30);
-        }, { mask: true, hint: 'Chọn số bằng mũi tên, OK để nhập, rồi chọn Lưu. Back để hủy.' }));
+        }, { mask: true, hint: 'Chọn số bằng mũi tên, OK để nhập, rồi chọn Lưu. Bấm Hủy để quay lại.' }));
       }, 30);
     });
   }
@@ -4795,7 +4797,7 @@
           else if (r === 'exists') UI.toast('Từ khóa này đã có');
           else UI.toast('Đã thêm “' + val.trim() + '”');
           setTimeout(function () { render(true); }, 30);
-        }, { space: true, hint: 'Gõ từ khóa, không cần dấu (ví dụ: ma tuy). Chọn Lưu. Back để hủy.' }));
+        }, { space: true, hint: 'Gõ từ khóa, không cần dấu (ví dụ: ma tuy). Chọn Lưu. Bấm Hủy để quay lại.' }));
       };
       box.appendChild(addB);
       (Settings.get('AGE_WORDS') || []).forEach(function (wd) {
@@ -4933,9 +4935,12 @@
       k._ok = function () { back(); s.fn(val); };
       ctrl.push(k);
     });
+    var cx = el('div', 'key f kcancel ' + (saves.length > 1 ? 'wide5' : 'wide3'), 'Hủy');   // 2.52.9: nút Hủy (điện thoại không có nút Back)
+    cx._ok = function () { back(); if (opts.onCancel) opts.onCancel(); };
+    ctrl.push(cx);
     ctrl.forEach(function (k) { kb.appendChild(k); });
     left.appendChild(kb);
-    left.appendChild(el('div', 'shint', opts.hint || 'Chọn ký tự bằng mũi tên, OK để nhập. “Chữ HOA” để đổi chữ thường/hoa. Back để hủy.'));
+    left.appendChild(el('div', 'shint', opts.hint || 'Chọn ký tự bằng mũi tên, OK để nhập. “Chữ HOA” để đổi chữ thường/hoa. Bấm Hủy (hoặc Back) để quay lại.'));
     v.appendChild(left);
     var mIn = d.createElement('input');
     mIn.className = 'minput';
@@ -6731,7 +6736,7 @@
       { img: 'g_addch', t: 'Thêm kênh mới', l: ['Cài đặt → Kênh theo dõi → “+ Thêm kênh mới”. Gõ tên kênh (không cần dấu) hoặc @tên-kênh.', 'Chọn “Lưu vào Phim ngắn”, “Lưu vào Phim lẻ hay” hoặc “Lưu vào Hoạt hình”.', 'Mỗi kênh có nút đổi loại: Phim ngắn → Phim lẻ hay → Hoạt hình → Tắt.'] },
       { img: 'g_google', t: 'Đăng nhập Google (đồng bộ nhiều máy)', l: ['Cài đặt → Tài khoản Google → “Đăng nhập Google”.', 'TV: mở google.com/device trên điện thoại, đăng nhập Gmail, nhập mã hiện trên TV. Màn hình TV tự chuyển khi xong.', 'Trình duyệt / iPhone: chọn tài khoản Google trong cửa sổ hiện ra.', 'Lịch sử, phim xem dở, danh sách, phim đã bỏ, cài đặt, kênh bạn thêm giống nhau trên mọi máy cùng Gmail. API key và PLAYER_HOST giữ riêng từng máy.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><path d="M60 78a22 22 0 0 1 4-43 30 30 0 0 1 58-2 26 26 0 0 1 8 51z" fill="none" stroke="#E8B04B" stroke-width="6" stroke-linejoin="round"/><path d="M88 62l12-12 12 12M100 50v30" fill="none" stroke="#F4F1EC" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>', t: 'Đồng bộ bằng GitHub (không cần Google)', l: ['Lấy token: github.com → ảnh đại diện → Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token (classic).', 'Đặt tên bất kỳ, chọn hạn dùng, CHỈ tick ô “gist”, bấm Generate rồi sao chép token (chỉ hiện một lần).', 'Trong app: Cài đặt → Đồng bộ bằng GitHub → Token GitHub → dán token → OK. Làm lại trên mỗi máy muốn đồng bộ.', 'Dữ liệu nằm trong một Gist riêng tư tên tongtai-sync. Token chỉ lưu trên máy, giữ kín như mật khẩu, đừng gửi cho ai. Mất hoặc lộ token thì xóa nó trong GitHub Settings.', 'GitHub không nhận username và mật khẩu cho việc này, chỉ nhận token.'] },
-      { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><circle cx="70" cy="52" r="18" fill="#E8B04B"/><path d="M40 96c0-17 13-28 30-28s30 11 30 28z" fill="#E8B04B"/><circle cx="130" cy="56" r="14" fill="#4FAE8A"/><path d="M106 96c0-14 11-23 24-23s24 9 24 23z" fill="#4FAE8A"/></svg>', t: 'Hồ sơ người xem (Ai đang xem?)', l: ['Mở app sẽ hỏi “Ai đang xem?”. Chọn Guest hoặc hồ sơ của bạn. Đổi hồ sơ bất cứ lúc nào: ô tròn chữ cái góc trên bên phải, hoặc Cài đặt → Hồ sơ người xem.', 'Mỗi hồ sơ có lịch sử xem, phim xem dở, danh sách và 5 từ khóa tìm gần nhất riêng.', '“+ Thêm” để tạo hồ sơ mới (tối đa 8): gõ tên rồi chọn 1 trong 25 hình thú kawaii. Guest tự có hình gấu trúc.', 'Giữ lâu trên một hồ sơ (TV: giữ lâu OK) để mở menu: Đặt / Đổi / Bỏ mã PIN, Đổi hình, Xóa hồ sơ.', 'Bỏ mã PIN khi không cần: menu giữ lâu → 🔓 Bỏ mã PIN, hoặc Cài đặt → Hồ sơ người xem → Mã PIN của hồ sơ này → Bỏ mã PIN. Nhập mã cũ (quên thì dùng mã PIN người lớn).', 'Cài đặt riêng từng hồ sơ: các dòng có hình con thú trong Cài đặt (giao diện, đồng hồ, chủ đề, xem phim, các hàng Trang chủ, lọc lứa tuổi) là của riêng người đang xem; đổi hồ sơ là đổi theo.', 'Mã PIN riêng cho từng hồ sơ: Cài đặt → Hồ sơ người xem → Mã PIN của hồ sơ này. Hồ sơ có 🔒 phải nhập mã mới vào được; mã PIN người lớn mở được mọi hồ sơ.', 'Không muốn bị hỏi mỗi lần mở app: Cài đặt → “Hỏi Ai đang xem? khi mở app” → Tắt.', 'Chủ đề theo mùa và ngày lễ: Cài đặt → Chủ đề. Tự động đổi theo ngày (Tết, Noel, Valentine, Halloween, 4 mùa…), chọn tay một chủ đề, hoặc Tắt. TV chậm thì tắt “Hiệu ứng rơi”.', 'Thống kê xem (Lịch sử → “Thống kê xem”, hoặc Cài đặt → Hồ sơ người xem): số phút xem 7 ngày qua, kênh xem nhiều nhất, so sánh các hồ sơ. Xóa thống kê cần mã PIN.'] },
+      { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><circle cx="70" cy="52" r="18" fill="#E8B04B"/><path d="M40 96c0-17 13-28 30-28s30 11 30 28z" fill="#E8B04B"/><circle cx="130" cy="56" r="14" fill="#4FAE8A"/><path d="M106 96c0-14 11-23 24-23s24 9 24 23z" fill="#4FAE8A"/></svg>', t: 'Hồ sơ người xem (Ai đang xem?)', l: ['Mở app sẽ hỏi “Ai đang xem?”. Chọn Guest hoặc hồ sơ của bạn. Đổi hồ sơ bất cứ lúc nào: ô tròn chữ cái góc trên bên phải, hoặc Cài đặt → Hồ sơ người xem.', 'Mỗi hồ sơ có lịch sử xem, phim xem dở, danh sách và 5 từ khóa tìm gần nhất riêng.', 'Ô “+ Thêm người” để tạo hồ sơ mới cho một người trong nhà (tối đa 8): gõ tên, bấm Lưu (hoặc Hủy để thôi), rồi chọn 1 trong 25 hình thú kawaii. Guest tự có hình gấu trúc.', 'Giữ lâu trên một hồ sơ (TV: giữ lâu OK) để mở menu: Đặt / Đổi / Bỏ mã PIN, Đổi hình, Xóa hồ sơ.', 'Bỏ mã PIN khi không cần: menu giữ lâu → 🔓 Bỏ mã PIN, hoặc Cài đặt → Hồ sơ người xem → Mã PIN của hồ sơ này → Bỏ mã PIN. Nhập mã cũ (quên thì dùng mã PIN người lớn).', 'Cài đặt riêng từng hồ sơ: các dòng có hình con thú trong Cài đặt (giao diện, đồng hồ, chủ đề, xem phim, các hàng Trang chủ, lọc lứa tuổi) là của riêng người đang xem; đổi hồ sơ là đổi theo.', 'Mã PIN riêng cho từng hồ sơ: Cài đặt → Hồ sơ người xem → Mã PIN của hồ sơ này. Hồ sơ có 🔒 phải nhập mã mới vào được; mã PIN người lớn mở được mọi hồ sơ.', 'Không muốn bị hỏi mỗi lần mở app: Cài đặt → “Hỏi Ai đang xem? khi mở app” → Tắt.', 'Chủ đề theo mùa và ngày lễ: Cài đặt → Chủ đề. Tự động đổi theo ngày (Tết, Noel, Valentine, Halloween, 4 mùa…), chọn tay một chủ đề, hoặc Tắt. TV chậm thì tắt “Hiệu ứng rơi”.', 'Thống kê xem (Lịch sử → “Thống kê xem”, hoặc Cài đặt → Hồ sơ người xem): số phút xem 7 ngày qua, kênh xem nhiều nhất, so sánh các hồ sơ. Xóa thống kê cần mã PIN.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><rect x="40" y="26" width="120" height="68" rx="10" fill="none" stroke="#E8B04B" stroke-width="6"/><path d="M88 46v28l22-14z" fill="#F4F1EC"/><path d="M40 104h120" stroke="#4FAE8A" stroke-width="6" stroke-linecap="round"/></svg>', t: 'Tự phát phim tiếp theo', l: ['Hết phim, màn hình hiện phim/tập tiếp theo và đếm ngược 30 giây rồi tự phát.', '“Phát ngay” để xem luôn, “Hủy” (hoặc Back) để dừng lại. Trái/phải để chọn nút.', 'Phim tiếp theo ưu tiên phim chưa xem, cùng kênh, cùng thể loại. Tắt trong Cài đặt → Xem phim → Tự phát phim tiếp theo.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><circle cx="100" cy="62" r="38" fill="none" stroke="#E8B04B" stroke-width="6"/><path d="M100 40v24l16 10" fill="none" stroke="#F4F1EC" stroke-width="6" stroke-linecap="round"/></svg>', t: 'Hẹn giờ tắt và Đã xem', l: ['Đang xem phim: bấm ▲ để hiện nút, chọn “Hẹn giờ”. Mỗi lần OK đổi: 30 phút → 60 phút → 90 phút → Hết phim này → Tắt.', 'Hết giờ, phim tạm dừng và hiện thông báo; bấm OK để xem tiếp. Còn 1 phút app nhắc trước.', 'Phim xem hết có dấu “✓ Đã xem” và không hiện lại ở Phim mới, Đang hot, Đề xuất (tắt trong Cài đặt → Trang chủ).', 'Trang chi tiết phim: nút “Đánh dấu đã xem” / “Đã xem ✓” để tự đánh dấu hoặc bỏ đánh dấu.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><defs><linearGradient id="gsv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A2A14"/><stop offset="1" stop-color="#0B0B0E"/></linearGradient></defs><rect width="200" height="120" rx="12" fill="url(#gsv)"/><circle cx="60" cy="34" r="12" fill="#E8B04B" opacity=".35"/><circle cx="120" cy="26" r="9" fill="#E8B04B" opacity=".3"/><path d="M0 120V84h18v-14h16v20h14V64h20v56z" fill="#000" opacity=".7"/><rect x="16" y="92" width="26" height="6" rx="2" fill="#E8B04B"/><rect x="16" y="102" width="60" height="7" rx="2" fill="#F4F1EC"/><text x="186" y="104" text-anchor="end" font-size="26" font-weight="300" fill="#F4F1EC" font-family="sans-serif">11:19</text></svg>', t: 'Màn hình chờ', l: ['Để app yên 10 phút: hiện ảnh bìa phim mới chạy chậm, đổi phim mỗi 12 giây, kèm tên phim và đồng hồ lớn, giống Netflix.', 'Bấm phím bất kỳ (hoặc chạm) để quay lại đúng chỗ cũ, phím đó không làm gì khác.', 'Đang chiếu phim thì không hiện. Nhạc nền tạm im. Đồng hồ đổi góc để màn TV không bị in hình.', 'Cài đặt → Giao diện → Màn hình chờ: Tắt / 5 / 10 / 15 / 30 phút, có nút Xem thử.', 'Câu thoại tổng tài: mỗi lần màn hình chờ hiện là một câu mới (500 câu, 5 chủ đề, đi hết mới lặp lại), hiện cùng tên phim. Tắt ở Cài đặt → Câu thoại tổng tài.'] },
@@ -6741,7 +6746,6 @@
       { img: 'g_car', t: 'Chế độ xe Tesla', l: ['Bản web: bấm nút hình xe hơi cạnh nút Sáng/Tối. Trên trình duyệt xe Tesla app tự bật (Cài đặt → Xe Tesla: Tự động · Bật · Tắt).', 'Ô lớn: Xem tiếp, Chỉ nghe tiếng, Phim mới, Top 10, Nhạc, Bốc thăm, Lịch sử.', 'Chỉ nghe tiếng: tắt hình khi đang lái, ghi đã nghe bao lâu và còn bao nhiêu phút. Đang xem: nút vàng “✕ Về trang xe” ở góc trên.'] },
       { img: 'g_mini', t: 'Khung phim nhỏ (điện thoại)', l: ['Đang xem phim: vuốt xuống hoặc bấm nút thu nhỏ. Phim chạy trong khung nhỏ ở góc, vẫn lướt app bình thường.', 'Khung theo chiều của phim: phim quay dọc thì khung dọc, phim ngang thì khung ngang (cầm điện thoại dọc hay ngang đều vậy). Bấm vào khung để phóng to lại, ✕ để đóng.', 'Xem dở trên iPhone, mở TV hoặc máy tính thấy ô “Xem dở trên iPhone” để xem tiếp.'] },
       { img: 'g_cats', t: 'Phim lẻ, Hành động, Hoạt hình', l: ['Trang chủ có hàng Phim lẻ hay và Hoạt hình. Điện thoại có nút 🔥 Mới · 🎬 Phim lẻ · ✨ Hoạt hình: chọn Phim lẻ hay Hoạt hình thì chỉ còn Top 10, Đề xuất và tới 40 phim của loại đó. Máy tính, TV: Trang chủ có sẵn Top 10, Đề xuất và tới 40 phim riêng cho Phim lẻ và cho Hoạt hình.', 'Danh mục → Hành động: phim lẻ võ thuật, xã hội đen, báo thù (không phải phim tổng tài).', 'Phim lẻ có nhãn thể loại trên ảnh: Hành động, Kinh dị, Hài, Tình cảm…', 'Nhãn AI: app tự gắn khi người đăng khai báo phim do AI tạo. YouTube có chữ AI mà app chưa gắn thì vào trang phim, bấm 🤖 Gắn AI. Gắn 2 phim cùng kênh thì cả kênh tự gắn AI. Bấm lại để bỏ.'] },
-      { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><circle cx="82" cy="54" r="22" fill="#DDEBFF"/><circle cx="118" cy="54" r="22" fill="#FFE4EE" stroke="#1D2230" stroke-width="4"/><circle cx="134" cy="36" r="9" fill="#E8B04B"/><path d="M130 36l3 3 6-6" stroke="#1a1206" stroke-width="2.5" fill="none"/><rect x="50" y="88" width="100" height="18" rx="9" fill="#E8B04B"/></svg>', t: 'Xem chung', l: ['Ai đang xem? → chọn “Xem chung” → chọn 2 đến 4 người → “Xem chung: …”.', 'Phim, phim xem dở và thời gian xem được ghi cho tất cả. Hàng Đề xuất gợi ý theo sở thích chung.', 'Có giới hạn giờ xem thì người có giới hạn chặt nhất quyết định.', 'Thôi xem chung: chọn lại một hồ sơ trong Ai đang xem?.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><circle cx="62" cy="58" r="22" fill="#DDEBFF"/><circle cx="138" cy="58" r="22" fill="#FFE4EE"/><path d="M88 58h24" stroke="#3ddc84" stroke-width="4" stroke-dasharray="4 4"/><path d="M86 40a20 20 0 0 1 28 0M80 32a30 30 0 0 1 40 0" stroke="#E8B04B" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="58" y="90" width="84" height="18" rx="9" fill="#E8B04B"/><text x="100" y="103" text-anchor="middle" font-size="11" font-weight="800" fill="#1a1206" font-family="sans-serif">4 8 2 7</text></svg>', t: 'Xem chung từ xa', l: ['Hai nhà ở hai nơi cùng xem một phim, chạy cùng lúc từng giây. Cần máy chủ thống kê (STATS_URL), giống trang quản trị.', 'Tạo phòng: mở trang phim → 📡 Xem chung từ xa (điện thoại là ô “Xem chung”). App hiện mã phòng 4 số và mã QR, dùng được 6 tiếng.', 'Mời: bấm 💬 Gửi link để gửi qua tin nhắn, Zalo, Messenger. Người nhận bấm link → “📡 Vào xem chung”. Trên TV: vào Tìm kiếm, gõ 4 số mã phòng.', 'Đang xem: ai bấm chạy, dừng hay tua thì máy kia làm theo, có thông báo nhỏ (“Mẹ đã tạm dừng · 42:15”). Thanh trên cùng có hình những người trong phòng, nút ➕ Mời và Rời.', 'Thả emoji ❤️😂😭😡🔥 hoặc câu nhanh (Hay quá!, Chờ chút, Tua lại đi…) thì hiện trên màn hình mọi người. Tối đa 6 người một phòng.', 'Lỡ đóng phim: nút xanh “📡 Phòng … · Xem tiếp” ở dưới để quay lại (bấm ✕ trên nút để rời phòng). Mở lại app trong 6 tiếng thì tự vào lại phòng cũ.', 'Trên TV (remote): bấm ▲ lên thanh trên cùng, có nút 📡 mã phòng (bấm OK để xem tiếp) và nút ✕ kế bên: chọn ✕ rồi bấm OK để rời phòng xem chung.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><circle cx="70" cy="62" r="38" fill="#111"/><circle cx="70" cy="62" r="13" fill="#E8B04B"/><rect x="120" y="24" width="60" height="18" rx="5" fill="none" stroke="#ff3b3b" stroke-width="2"/><text x="150" y="37" text-anchor="middle" font-size="10" font-weight="900" fill="#ff5a5a" font-family="sans-serif">ON AIR</text><g fill="#FFB547"><rect x="122" y="62" width="5" height="20" rx="2"/><rect x="131" y="54" width="5" height="36" rx="2"/><rect x="140" y="58" width="5" height="28" rx="2"/><rect x="149" y="50" width="5" height="44" rx="2"/><rect x="158" y="60" width="5" height="24" rx="2"/><rect x="167" y="66" width="5" height="12" rx="2"/></g></svg>', t: 'Radio Tổng Tài và trang Nhạc Tổng Tài', l: ['Trang Nhạc Tổng Tài: nhac.tongtaitv.com (góc trên có nút “Tổng Tài TV · Về trang chính”). Điện thoại: nút 🎵 bên trái logo mở trang này, nút 📻 mở thẳng Radio. Máy tính, Tesla, TV: nút 📻 tròn trên thanh trên cùng.', 'Xe Tesla (chế độ xe): nút 📻 trên đầu trang và ô 📻 Radio ở hàng nút to; nhãn 👁 số người đang xem cạnh đồng hồ.', 'TV: Radio chạy ngay trong app. Remote: ◀ ▶ đổi đài, OK dừng / phát, ▲ ▼ bài trước / sau, Back thoát. Cứ 2 bài có một chuyện vui tổng tài.', 'Radio phát nhạc liên tục. Vuốt thanh tần số để dò đài theo tâm trạng: 💕 Ngọt ngào · 😤 Hả giận · 👑 Tổng Tài FM (tất cả) · 😭 Muốn khóc · 🌙 Đêm khuya.', 'Đĩa than hoặc cassette quay theo nhạc, câu nói tổng tài cho mỗi bài. Cứ 2 bài có một chuyện vui tổng tài dạng tin nhắn, xen với thẻ thời tiết tổng tài.', 'Khóa máy vẫn nghe được; màn hình khóa ghi tên đài. Nút ⏭ trên tai nghe, màn hình khóa hay trên xe qua bài trong cùng đài.', 'iPhone không cho trang web tự phát nhạc lúc mới mở: thấy nút ▶ cam “Chạm để nghe Radio” thì chạm một lần.', 'Nút 📺 cạnh nút bài sau: quay về Tổng Tài TV. Trang Nhạc và Radio hiện số người đang nghe; bấm nhãn xanh để xem bài nào đang được nghe nhiều.'] },
       { img: 'g_live', t: 'Người đang xem và thống kê cả nhà', l: ['Nhãn xanh 👁 là số người đang mở Tổng Tài TV (cần máy chủ thống kê). Điện thoại: cạnh nút 🎲. Máy tính, Tesla, TV: trên thanh trên cùng, sau mục Cài đặt.', 'Bấm nhãn: người đang xem phim và nghe nhạc, xem bằng TV, điện thoại, Tesla hay máy tính; số người hôm nay, hôm qua, 7 ngày, 30 ngày; biểu đồ 14 ngày; giờ đông người xem; phim đang được xem; kỷ lục.', 'Chỉ đếm số, không hiện tên hay vị trí. Mỗi hồ sơ trên mỗi máy tính là 1 người.'] },

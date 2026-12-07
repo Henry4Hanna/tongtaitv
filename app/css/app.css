@@ -2379,7 +2379,7 @@ html.elder.mobile #pl-btns .plb.big.wide { min-width: 72px; padding: 0 12px; }
 html.elder #pl-ui .pl-track { margin: 0 26px; }
 html.elder.mobile #pl-ui .pl-track { margin: 0 18px; }
 /* 2.47.6: số BUILD của file giao diện (app so với config.js; khác thì tự tải lại) — đổi mỗi bản */
-:root { --tt-build: 227; }
+:root { --tt-build: 228; }
 /* 2.47.9: nút xe 🚗 kế bên Sáng/Tối */
 .mobile .mcarbtn { right: 48px !important; }
 .carbtn svg { width: 60%; height: 60%; }
@@ -2928,3 +2928,7 @@ html:not(.mobile) .lvrec b { font-size: 24px; }
 /* 2.52.7: khoảng trống dồn về bên trái nhóm nút (👁 📻 ☀), 📻 nằm sát Sáng/Tối */
 .tbsp { flex: 1 1 auto; }
 .tbsp ~ .thbtn, .tbsp ~ .whobtn { margin-left: 0; }
+/* 2.52.9: nút Hủy trong khung gõ chữ (điện thoại không có nút Back) */
+.kb .key.kcancel { background: #2a2f3d; color: #e9ecf4; }
+html .mobile .kb .key.kcancel, html.mobile .kb .key.kcancel { display: flex; font-size: 15px; height: 44px; }
+.wtile.add .wkind { color: var(--muted, #9aa3b5); }
