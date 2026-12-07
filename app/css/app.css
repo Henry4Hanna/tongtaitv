@@ -2379,7 +2379,7 @@ html.elder.mobile #pl-btns .plb.big.wide { min-width: 72px; padding: 0 12px; }
 html.elder #pl-ui .pl-track { margin: 0 26px; }
 html.elder.mobile #pl-ui .pl-track { margin: 0 18px; }
 /* 2.47.6: số BUILD của file giao diện (app so với config.js; khác thì tự tải lại) — đổi mỗi bản */
-:root { --tt-build: 240; }
+:root { --tt-build: 241; }
 /* 2.47.9: nút xe 🚗 kế bên Sáng/Tối */
 .mobile .mcarbtn { right: 48px !important; }
 .carbtn svg { width: 60%; height: 60%; }
@@ -3218,3 +3218,10 @@ html.light .chc { background: #fff; border-color: #e6e1d8; } html.light .chfb { 
 /* 2.59.1: hình mùa lễ nằm giữa (trên dưới) bên phải khung */
 .ssnart { top: 50%; margin-top: -42px; }
 .mobile .ssnart { top: 50%; margin-top: -30px; }
+/* 2.59.2: câu tổng tài đổi mỗi tiếng */
+.ssnsay.sayin { animation: ssnsayin .6s; }
+@keyframes ssnsayin { from { opacity: 0; transform: translateY(6px); } }
+.ssnban:not(.haswx) .ssnsay { margin-top: 110px; }
+.ssnban:not(.haswx) .ssnsay:not(.hidden) ~ .ssnbt { margin-top: 0; }
+.mobile .ssnban:not(.haswx) .ssnsay { margin-top: 40px; }
+.ssnban .ssnsay { max-width: calc(100% - 100px); } .mobile .ssnban .ssnsay { max-width: 78%; }
