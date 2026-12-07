@@ -2379,7 +2379,7 @@ html.elder.mobile #pl-btns .plb.big.wide { min-width: 72px; padding: 0 12px; }
 html.elder #pl-ui .pl-track { margin: 0 26px; }
 html.elder.mobile #pl-ui .pl-track { margin: 0 18px; }
 /* 2.47.6: số BUILD của file giao diện (app so với config.js; khác thì tự tải lại) — đổi mỗi bản */
-:root { --tt-build: 231; }
+:root { --tt-build: 232; }
 /* 2.47.9: nút xe 🚗 kế bên Sáng/Tối */
 .mobile .mcarbtn { right: 48px !important; }
 .carbtn svg { width: 60%; height: 60%; }
@@ -3059,3 +3059,49 @@ html.light .setbar { background: #F6F3EE; } html.light .setsearch, html.light .s
 .mobile .settabs::-webkit-scrollbar { display: none; }
 .mobile .settab { flex: none; padding: 7px 13px; font-size: 13.5px; border-width: 1px; }
 .mobile .setnone { padding: 24px 16px; font-size: 14px; }
+/* 2.55.0: Lịch sử gom theo ngày */
+.histv .pagehead { flex-wrap: wrap; }
+.hfbar { display: flex; align-items: center; gap: 12px; padding: 0 80px 6px; flex-wrap: wrap; }
+.hfb { padding: 12px 24px; border-radius: 30px; background: var(--c-1a1d28, #1a1d28); border: 2px solid var(--c-262b3a, #262b3a); font-size: 24px; font-weight: 700; cursor: pointer; }
+.hfb.on { background: var(--acc, #E8B04B); border-color: var(--acc, #E8B04B); color: #1a1206; }
+.hfbar .histhint { margin: 0 0 0 auto; padding: 0; }
+.hlist { padding: 0 80px 20px; }
+.hday { display: flex; align-items: baseline; justify-content: space-between; margin: 26px 0 12px; font-size: 22px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--c-9aa3b5, #9aa3b5); }
+.hday em { font-style: normal; letter-spacing: 0; text-transform: none; font-weight: 600; font-size: 20px; }
+.hgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; }
+.hwrap { position: relative; border-radius: 20px; overflow: hidden; background: #7a1f2b; }
+.hdelbg { position: absolute; right: 0; top: 0; bottom: 0; width: 120px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 15px; }
+.hwrap.arm .hdelbg { background: #c0333d; }
+.hitem { position: relative; display: flex; gap: 18px; align-items: center; padding: 12px; border-radius: 20px; background: var(--c-161922, #161922); border: 2px solid transparent; cursor: pointer; transition: transform .2s, border-color .15s; }
+.hitem.focus, .hitem:hover { border-color: var(--acc, #E8B04B); }
+.hitem.focus { outline: none; transform: scale(1.02); }
+.hitem .hth { position: relative; width: 220px; height: 124px; padding: 0; aspect-ratio: auto; flex: none; border-radius: 14px; overflow: hidden; }
+.hbar { position: absolute; left: 0; right: 0; bottom: 0; height: 7px; background: rgba(255,255,255,.2); }
+.hbar i { display: block; height: 100%; background: var(--acc, #E8B04B); }
+.hbar i.done { background: #3dbe6b; }
+.htx { flex: 1; min-width: 0; }
+.htt { font-size: 24px; font-weight: 700; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hch { margin-top: 6px; font-size: 19px; color: var(--c-9aa3b5, #9aa3b5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hst { margin-top: 6px; font-size: 19px; color: var(--c-9aa3b5, #9aa3b5); }
+.hst b { color: var(--acc, #E8B04B); } .hst b.hdone { color: #3dbe6b; }
+.hx { position: absolute; right: 10px; top: 10px; width: 40px; height: 40px; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; display: none; align-items: center; justify-content: center; font-size: 18px; }
+.hitem:hover .hx { display: flex; }
+.hempty { padding: 40px 0; font-size: 24px; color: var(--c-9aa3b5, #9aa3b5); }
+html.light .hitem { background: #fff; } html.light .hfb { background: #fff; border-color: #e3ddd2; }
+.mobile .hfbar { padding: 4px 12px 2px; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.mobile .hfbar::-webkit-scrollbar { display: none; }
+.mobile .hfb { flex: none; padding: 7px 12px; font-size: 13.5px; border-width: 1px; }
+.mobile .hfbar .histhint { display: none; }
+.mobile .hlist { padding: 0 12px 14px; }
+.mobile .hlist:before { content: "← Vuốt phim sang trái để xóa"; display: block; text-align: center; font-size: 11.5px; color: var(--c-9aa3b5, #9aa3b5); margin-top: 8px; }
+.mobile .hday { margin: 14px 2px 8px; font-size: 12px; } .mobile .hday em { font-size: 12px; }
+.mobile .hgrid { grid-template-columns: 1fr; gap: 8px; }
+.mobile .hwrap { border-radius: 14px; }
+.mobile .hdelbg { width: 84px; font-size: 12px; }
+.mobile .hitem { gap: 10px; padding: 8px; border-radius: 14px; border-width: 0; touch-action: pan-y; }
+.mobile .hitem:hover { border-color: transparent; }
+.mobile .hitem .hth { width: 112px !important; height: 63px !important; min-height: 0 !important; padding: 0 !important; aspect-ratio: auto !important; border-radius: 9px; flex: none; }
+.mobile .hbar { height: 4px; }
+.mobile .htt { font-size: 13.5px; } .mobile .hch, .mobile .hst { font-size: 11.5px; margin-top: 3px; }
+.mobile .hitem:hover .hx { display: none; }
+.mobile .hempty { padding: 30px 0; font-size: 14px; text-align: center; }
