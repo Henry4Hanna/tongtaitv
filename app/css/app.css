@@ -740,7 +740,7 @@ html.wholock #webback.inplayer { pointer-events: auto !important; }   /* 2.48.2:
 .pmbtns { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
 .pmbtns .btn { justify-content: center; }
 .btn.danger { background: rgba(229,72,77,.18); color: #FF8A80; }
-.mobile .pmenu { min-width: 0; width: 86%; }
+.mobile .pmenu { min-width: 0; width: auto; margin-left: 14px; margin-right: 14px; }
 .mobile .wav.pm { width: 76px; height: 76px; font-size: 34px; }
 .mobile .pmbtns { gap: 8px; }
 .whoh { text-align: center; padding: 0 20px; } .mobile .whoh { font-size: 12px; margin-top: 18px; }
@@ -2379,7 +2379,7 @@ html.elder.mobile #pl-btns .plb.big.wide { min-width: 72px; padding: 0 12px; }
 html.elder #pl-ui .pl-track { margin: 0 26px; }
 html.elder.mobile #pl-ui .pl-track { margin: 0 18px; }
 /* 2.47.6: số BUILD của file giao diện (app so với config.js; khác thì tự tải lại) — đổi mỗi bản */
-:root { --tt-build: 229; }
+:root { --tt-build: 230; }
 /* 2.47.9: nút xe 🚗 kế bên Sáng/Tối */
 .mobile .mcarbtn { right: 48px !important; }
 .carbtn svg { width: 60%; height: 60%; }
