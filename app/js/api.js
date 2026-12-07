@@ -1104,7 +1104,7 @@
   }
   function fP(fn) { return function () { return fn.apply(null, arguments).then(fl); }; }
 
-  w.Api = { fixAi: fixAi, fold: fold, similar: similar, dice: dice, parseYt: parseYt, fromLink: fromLink, sceneSearch: sceneSearch, nameSearchOn: nameSearchOn, ytSearchOk: ytSearchOk, searchLocked: searchLocked, refreshShared: function () { sharedP = null; return sharedChannels(); },
+  w.Api = { fixAi: fixAi, fold: fold, foldMap: foldMap, similar: similar, dice: dice, parseYt: parseYt, fromLink: fromLink, sceneSearch: sceneSearch, nameSearchOn: nameSearchOn, ytSearchOk: ytSearchOk, searchLocked: searchLocked, refreshShared: function () { sharedP = null; return sharedChannels(); },
     updateUrls: updateUrls,
     details: function (ids) { return videoDetails(ids); },
     comments: comments, hasKey: hasKey, films: fP(films), anime: fP(anime), animeAll: fP(animeAll), episodes: fP(episodes),

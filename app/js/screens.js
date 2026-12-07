@@ -1766,11 +1766,7 @@
       });
       pane.appendChild(box);
     }
-    function mark(text, fq) {   // tô đậm phần khớp (so không dấu)
-      var m = Api.fold(text), i = m.indexOf(fq);
-      if (i < 0 || m.length !== String(text).length) return esc0(text);
-      return esc0(text.slice(0, i)) + '<em>' + esc0(text.slice(i, i + fq.length)) + '</em>' + esc0(text.slice(i + fq.length));
-    }
+    function mark(text, fq) { return hiText(String(text), fq); }   // tô vàng phần khớp (so không dấu)
 
     var kb = el('div', 'kb');
     'abcdefghijklmnopqrstuvwxyz0123456789'.split('').forEach(function (ch) {
@@ -1916,6 +1912,20 @@
     }
     function esc0(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     function hl(t) { return esc0(t).replace(/\u0001/g, '<em>').replace(/\u0002/g, '</em>'); }
+    // 2.57.2: tô vàng chữ khớp (so không dấu) trong một chuỗi; ưu tiên cả cụm, không có thì từng từ
+    function hiText(str, query) {
+      if (!Api.foldMap) return esc0(str);
+      var fm = Api.foldMap(str), words = Api.fold(query).split(' ').filter(Boolean), marks = [];
+      if (!words.length) return esc0(str);
+      function add(re) { var m; re.lastIndex = 0; while ((m = re.exec(fm.t))) { var a = m.index + m[1].length, b = a + m[2].length; marks.push([fm.m[a], fm.m[b - 1] + 1]); if (re.lastIndex === m.index) re.lastIndex++; } }
+      add(new RegExp('(^|[^a-z0-9])(' + words.join('\\s+') + ')(?![a-z0-9])', 'g'));
+      if (!marks.length && words.length > 1) words.forEach(function (wd) { if (wd.length >= 2) add(new RegExp('(^|[^a-z0-9])(' + wd + ')(?![a-z0-9])', 'g')); });
+      if (!marks.length) return esc0(str);
+      marks.sort(function (x, y) { return x[0] - y[0]; });
+      var out = '', at = 0;
+      marks.forEach(function (r) { if (r[0] < at) return; out += esc0(str.slice(at, r[0])) + '<em>' + esc0(str.slice(r[0], r[1])) + '</em>'; at = r[1]; });
+      return out + esc0(str.slice(at));
+    }
     function sceneRun(text, my) {
       Api.sceneSearch(text).then(function (gs) {
         if (my !== token) return;
@@ -1939,7 +1949,7 @@
           var main = el('div', 'scmain f');
           var im = el('div', 'scimg'); if (g.item.thumb) im.style.backgroundImage = 'url("' + g.item.thumb + '")'; main.appendChild(im);
           var t = el('div', 'sct');
-          t.appendChild(el('div', 'scti', g.item.title));
+          var tti = el('div', 'scti'); tti.innerHTML = hiText(g.item.title || '', text); t.appendChild(tti);   // 2.57.2: tô vàng chữ khớp ngay trên tên phim
           var pr = null;
           if (g.total > 1) g.hits.forEach(function (x) { var p0 = progressOf(x.f.id); if (p0 && (!pr || x.n > pr)) pr = x.n; });
           t.appendChild(el('div', 'scm', [g.item.ch || '', g.total > 1 ? g.total + ' tập' : (g.item.dur ? UI.fmtLong(g.item.dur) : '')].filter(Boolean).join(' · ')));

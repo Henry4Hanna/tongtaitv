@@ -2379,7 +2379,7 @@ html.elder.mobile #pl-btns .plb.big.wide { min-width: 72px; padding: 0 12px; }
 html.elder #pl-ui .pl-track { margin: 0 26px; }
 html.elder.mobile #pl-ui .pl-track { margin: 0 18px; }
 /* 2.47.6: số BUILD của file giao diện (app so với config.js; khác thì tự tải lại) — đổi mỗi bản */
-:root { --tt-build: 235; }
+:root { --tt-build: 236; }
 /* 2.47.9: nút xe 🚗 kế bên Sáng/Tối */
 .mobile .mcarbtn { right: 48px !important; }
 .carbtn svg { width: 60%; height: 60%; }
@@ -3175,3 +3175,4 @@ html.light .chc { background: #fff; border-color: #e6e1d8; } html.light .chfb { 
 .mobile .chmini { gap: 6px; padding: 10px 12px 4px; } .mobile .chmi { height: 46px; border-radius: 8px; }
 .mobile .chfav { margin: 6px 12px 12px; height: 36px; font-size: 13.5px; }
 .mobile .chc .chcm.focus { outline: none; }
+.scti em { font-style: normal; color: #F3D27A; } html.light .scti em { color: #8A5A0E; }
