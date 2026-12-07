@@ -136,6 +136,23 @@ body.car #rclose{display:none}
 .disc .shine{pointer-events:none}
 .rin{padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:calc(30px + env(safe-area-inset-bottom))}
 .cb,.rx,.chip{font-family:inherit}
+.wxb{display:none;margin-top:10px;border-radius:18px;overflow:hidden;cursor:pointer;border:1px solid #ffffff1f;background:linear-gradient(110deg,#2a3f66cc,#16213acc);transition:background .5s}
+.wxb.on{display:block}
+.wxb.sun{background:linear-gradient(110deg,#c8622a99,#ffb34766)}.wxb.hot{background:linear-gradient(110deg,#ff7a3caa,#b3261eaa)}.wxb.cold{background:linear-gradient(110deg,#5a7fb0aa,#22324fcc)}.wxb.night{background:linear-gradient(110deg,#1b1f3add,#3a2a5acc)}
+.wxbm{display:flex;align-items:center;gap:10px;padding:8px 12px}
+.wxb .wbi{width:44px;height:44px;flex:none;transform:scale(.7);transform-origin:center;margin:-6px}
+.wbt{font-size:22px;font-weight:800;line-height:1;white-space:nowrap}.wbt small{display:block;font-size:11px;font-weight:600;opacity:.85;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
+.wbd{margin-left:auto;display:flex;gap:10px;font-size:10.5px;text-align:center}.wbd div{min-width:44px}.wbd span{display:block;font-size:16px;margin:1px 0}.wbd b{font-weight:800;white-space:nowrap}
+.wbs{font-size:12.5px;line-height:1.45;padding:0 12px;max-height:0;overflow:hidden;transition:max-height .35s,padding .35s}.wbs b{color:#FFD38A}
+.wxb .ic{position:relative;width:64px;height:64px;flex:none}
+.wxb .cloud{position:absolute;left:6px;top:14px;width:52px;height:24px;border-radius:14px;background:#e8eef8}
+.wxb .cloud:before{content:"";position:absolute;left:10px;top:-14px;width:28px;height:28px;border-radius:50%;background:#e8eef8}
+.wxb .drop{position:absolute;top:40px;width:3px;height:10px;border-radius:2px;background:#8fc6ff;animation:wrain 1s linear infinite}
+.wxb .sunb{position:absolute;inset:10px;border-radius:50%;background:radial-gradient(#fff6a8,#ffcf3a);box-shadow:0 0 24px #ffd84a;animation:wpulse 2.4s ease-in-out infinite}
+.wxb .snow{position:absolute;top:40px;font-size:11px;animation:wrain 1.8s linear infinite}
+.wxb .ic.wbi{width:64px;height:64px;transform:scale(.62);margin:-12px -10px}
+.wxb.open .wbs{max-height:90px;padding:0 12px 10px}
+body.car .wxb{grid-column:1/-1}
 .wx{position:fixed;z-index:35;max-width:436px;margin:0 auto;bottom:calc(22px + env(safe-area-inset-bottom));left:12px;right:12px;bottom:22px;border-radius:24px;padding:16px;overflow:hidden;background:linear-gradient(160deg,#2a3f66,#16213a);box-shadow:0 16px 40px #000c,inset 0 0 0 1px #ffffff1f;transform:translateY(130%);visibility:hidden;opacity:0;transition:transform .6s cubic-bezier(.2,.9,.3,1.15),opacity .3s,visibility 0s linear .6s}
 .wx.on{transform:none;visibility:visible;opacity:1;transition:transform .6s cubic-bezier(.2,.9,.3,1.15),opacity .3s,visibility 0s}
 .wx.sun{background:linear-gradient(160deg,#ffb347,#c8622a)}
@@ -170,6 +187,7 @@ body.car .wx{left:auto;right:30px;width:440px}
 <div id="app">
  <div class="blob b1"></div><div class="blob b2"></div><div id="stars"></div>
  <div class="z top"><div class="onair"><i></i>ON AIR</div><div class="fm">FM <b id="fq">99.9</b><span class="fmn"> · Tổng Tài</span></div><div class="lis" id="lis" style="display:none"><i></i><span id="lisn"></span></div><button class="rclose" id="rclose" aria-label="Đóng Radio">✕</button></div>
+ <div class="z wxb" id="wxb"><div class="wxbm"><div class="ic wbi" id="wbi"></div><div class="wbt" id="wbt"></div><div class="wbd" id="wbd"></div></div><div class="wbs" id="wbs"></div></div>
  <div class="z prog"><div><div class="pt" id="pt">Chương trình sáng · 6–11 giờ</div><div class="pn" id="pn">☕ Cà phê với tổng tài</div></div>
   <div class="seg hidecar" id="tod"><span data-v="d" class="on">Sáng</span><span data-v="n">Tối</span></div></div>
  <div class="z stage" id="stage">
@@ -332,9 +350,24 @@ function showWx(){var w=WX;if(!w)return false;var hr=new Date().getHours(),tom=h
  $('wsay').innerHTML='👑 '+(tom?'Ngày mai: ':'')+WL[k][wxN++%2];void x.offsetWidth;x.classList.add('on');
  clearTimeout(wxT);wxT=setTimeout(function(){x.classList.remove('on')},11000);return true;}
 $('wxx').onclick=function(){clearTimeout(wxT);$('wx').classList.remove('on')};
-wxGet(function(){});
-window.radioEnded=function(){played++;if(played%2===0){var turn=Math.floor(played/2);
- if(turn%2===0&&WX){goNext(true);setTimeout(showWx,1500);}else if(JOKES.length)joke();else goNext(true);wxGet(function(){});}else goNext(true);return true;};
+// 2.59.1: thanh thời tiết luôn hiện dưới dòng ON AIR (chạm để mở / thu câu tổng tài); 3 ngày tới
+var WDN=['CN','T2','T3','T4','T5','T6','T7'],WIC={storm:'⛈',rain:'🌧',snow:'🌨',fog:'🌫',hot:'🥵',cold:'❄️',sun:'☀️',cloud:'⛅'},wbT=null,wbOpen=false;
+function d0(c){return WX&&WX.f?Math.round(c*9/5+32)+'°':Math.round(c)+'°';}
+function paintWb(flash){var w=WX,x=$('wxb');if(!w||!w.now){x.classList.remove('on');return;}
+ var hr=new Date().getHours(),tom=hr>=17&&w.days&&w.days[1],dd=tom?w.days[1]:(w.days&&w.days[0]),
+ c=tom?dd.c:w.now.c,t=tom?dd.mx:w.now.t,k=wxKind(c,t);
+ x.className='z wxb on '+(tom?'night':({sun:'sun',hot:'hot',cold:'cold',snow:'cold'}[k]||''))+(wbOpen?' open':'');
+ $('wbi').innerHTML=wxIcon(k);
+ $('wbt').innerHTML=deg(t)+'<small>'+(tom?'Ngày mai · ':'')+WD[k]+(w.city?' · '+w.city:'')+'</small>';
+ var h='',st=tom?1:0;(w.days||[]).slice(st,st+3).forEach(function(y,i){var dt=new Date();dt.setDate(dt.getDate()+st+i);
+  h+='<div>'+(st+i===0?'Nay':st+i===1?'Mai':WDN[dt.getDay()])+'<span>'+(WIC[wxKind(y.c,y.mx)]||'⛅')+'</span><b>'+d0(y.mx)+'/'+d0(y.mn)+'</b></div>';});
+ $('wbd').innerHTML=h;
+ $('wbs').innerHTML='👑 '+(tom?'Ngày mai: ':'')+WL[k][wxN%2]+(dd&&dd.p>=30?' <small>(mưa '+dd.p+'%)</small>':'');
+ if(flash&&!wbOpen){x.classList.add('open');clearTimeout(wbT);wbT=setTimeout(function(){if(!wbOpen)x.classList.remove('open')},6000);}}
+$('wxb').onclick=function(){wbOpen=!wbOpen;clearTimeout(wbT);$('wxb').classList.toggle('open',wbOpen);};
+wxGet(function(){paintWb(true)});
+setInterval(function(){wxAt=0;wxGet(function(){paintWb(false)});},30*60e3);
+window.radioEnded=function(){played++;wxN++;if(played%2===0&&JOKES.length)joke();else goNext(true);wxGet(function(){paintWb(true)});return true;};
 // 2.51.8 (số 5): màn hình khóa ghi tên đài; nút ⏭ ⏮ (màn hình khóa, tai nghe, xe) qua bài trong cùng đài
 function meta(){try{P.meta(station.n.replace(/^\S+\s/,''),'📻 Radio Tổng Tài · FM '+station.f.toFixed(1));}catch(e){}}
 window.radioNext=function(){goNext(true)};

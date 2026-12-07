@@ -347,6 +347,7 @@ Lỗi Google “Access blocked … has not completed the Google verification pro
 - **Bản 2.38.1:** điện thoại có **phim thu nhỏ**: đang xem bấm nút **⌄** (cạnh ✕ Đóng) hoặc vuốt xuống. Phim thu vào góc, vẫn chạy khi lướt app. Chạm để phóng to, kéo để dời góc, ✕ để tắt.
 - **Bản 2.38.3:** trang Nhạc kiểu karaoke: câu đang hát ở giữa màn hình giờ **màu vàng** như logo (trước là chữ trắng).
 - **Bản 2.38.4:** màn hình chờ nét hơn (ảnh bìa lớn nhất), sửa chiếc lá trên logo có lúc hiện to, bỏ báo lỗi webapis.js. Bản Samsung đổi mã gói thành **TongTaiTV2** (`config.xml`).
+- **Bản 2.59.1:** Radio: thanh thời tiết luôn hiện dưới dòng ON AIR (nhiệt độ, 3 ngày tới, chạm để mở câu tổng tài). Hình mùa lễ trên Trang chủ nằm giữa bên phải; sửa đơn vị °F.
 - **Bản 2.59.0:** Khung phim theo mùa có thời tiết hôm nay (sau 5 giờ chiều là ngày mai) và một câu tổng tài hợp thời tiết.
 - **Bản 2.58.1:** Hàng phim theo mùa chỉ chọn trong phim ngắn (không lấy phim lẻ, hoạt hình).
 - **Bản 2.58.0:** Hàng phim theo mùa nằm trên cùng Trang chủ, chọn phim gần giống dịp lễ (chữ, thể loại, màu ảnh bìa), ảnh đầu hàng và bộ phim đổi mỗi ngày; trong mùa lễ tạm ẩn “Đề xuất cho bạn”.
