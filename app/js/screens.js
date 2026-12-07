@@ -1927,6 +1927,14 @@
         if (!gs.length) { pane.appendChild(el('div', 'rowmsg', ytOk ? 'Chưa thấy tập nào có cảnh này trong các kênh đã tải. Thử từ khác, hoặc chuyển sang Tìm theo tên phim.' : 'Chưa thấy phim nào khớp trong các kênh đã tải. Thử từ khác (không cần dấu).')); return; }
         var box2 = el('div', 'scres');
         gs.forEach(function (g) {
+          // 2.57.1: bỏ đoạn trùng nhau (cùng câu), và đoạn chỉ lặp lại tên phim
+          var seenS = {}, tf = Api.fold(g.item.title || '').replace(/[.…\s]+$/, '');
+          g.hits = g.hits.filter(function (x) {
+            var k = Api.fold(String(x.snip || '').replace(/[\u0001\u0002]/g, '')).replace(/^\.+|[.…\s]+$/g, '').trim();
+            if (!k || seenS[k]) return false; seenS[k] = 1;
+            if (g.total <= 1 && tf && (tf.indexOf(k) === 0 || k.indexOf(tf.slice(0, 40)) === 0)) return false;
+            return true;
+          });
           var r = el('div', 'scrow');
           var main = el('div', 'scmain f');
           var im = el('div', 'scimg'); if (g.item.thumb) im.style.backgroundImage = 'url("' + g.item.thumb + '")'; main.appendChild(im);
@@ -1936,7 +1944,7 @@
           if (g.total > 1) g.hits.forEach(function (x) { var p0 = progressOf(x.f.id); if (p0 && (!pr || x.n > pr)) pr = x.n; });
           t.appendChild(el('div', 'scm', [g.item.ch || '', g.total > 1 ? g.total + ' tập' : (g.item.dur ? UI.fmtLong(g.item.dur) : '')].filter(Boolean).join(' · ')));
           main.appendChild(t);
-          var cnt = el('div', 'sccnt'); cnt.innerHTML = '<b>' + g.hits.length + '</b>' + (g.total > 1 ? 'tập khớp' : 'khớp');
+          var cnt = el('div', 'sccnt'); cnt.innerHTML = '<b>' + Math.max(1, g.hits.length) + '</b>' + (g.total > 1 ? 'tập khớp' : 'khớp');
           main.appendChild(cnt);
           main._ok = main.onclick = function () { openItem(g.item); };
           r.appendChild(main);
