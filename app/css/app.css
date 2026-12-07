@@ -2379,7 +2379,7 @@ html.elder.mobile #pl-btns .plb.big.wide { min-width: 72px; padding: 0 12px; }
 html.elder #pl-ui .pl-track { margin: 0 26px; }
 html.elder.mobile #pl-ui .pl-track { margin: 0 18px; }
 /* 2.47.6: số BUILD của file giao diện (app so với config.js; khác thì tự tải lại) — đổi mỗi bản */
-:root { --tt-build: 236; }
+:root { --tt-build: 237; }
 /* 2.47.9: nút xe 🚗 kế bên Sáng/Tối */
 .mobile .mcarbtn { right: 48px !important; }
 .carbtn svg { width: 60%; height: 60%; }
@@ -3028,17 +3028,40 @@ html.light .pninp { background: #fff; border-color: #ddd6ca; }
 .mobile .qswi { gap: 10px; padding: 8px; border-radius: 12px; } .mobile .qswi .wav { width: 38px; height: 38px; font-size: 18px; }
 .mobile .qswi b { font-size: 15px; } .mobile .qswi em { font-size: 11px; } .mobile .qsck { font-size: 16px; }
 .mobile .qswall { font-size: 13px; padding: 9px; }
-/* 2.54.0: hàng phim theo mùa */
-.row-season { margin-left: 40px; margin-right: 40px; padding-top: 14px; border-radius: 28px; background: linear-gradient(135deg, rgba(190,40,55,.18), rgba(30,120,75,.18)); border: 1px solid rgba(255,255,255,.07); }
-.row-season.ssn-tet, .row-season.ssn-newyear { background: linear-gradient(135deg, rgba(210,40,40,.22), rgba(232,176,75,.18)); }
-.row-season.ssn-val, .row-season.ssn-w83, .row-season.ssn-w2010, .row-season.ssn-mom { background: linear-gradient(135deg, rgba(232,106,154,.22), rgba(165,124,242,.14)); }
-.row-season.ssn-trungthu { background: linear-gradient(135deg, rgba(240,122,58,.22), rgba(232,176,75,.14)); }
-.row-season.ssn-hw { background: linear-gradient(135deg, rgba(240,122,58,.22), rgba(90,40,140,.2)); }
-.row-season.ssn-dad { background: linear-gradient(135deg, rgba(79,163,247,.2), rgba(46,196,182,.14)); }
-.ssntag { position: absolute; left: 10px; top: 10px; font-size: 26px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)); }
-.mobile .row-season { margin: 6px 10px 10px; padding-top: 8px; border-radius: 18px; }
-.mobile .ssntag { font-size: 16px; left: 6px; top: 6px; }
-html.light .row-season { border-color: rgba(0,0,0,.06); }
+/* 2.54.0 · 2.58.0: hàng phim theo mùa (trên cùng, khung ảnh đổi mỗi ngày) */
+.row-season { display: flex; margin: 6px 60px 22px; border-radius: 30px; overflow: hidden; border: 1px solid rgba(255,255,255,.08); background: var(--c-12141c, #12141c); }
+.row-season.hidden { display: none; }
+.ssnban { position: relative; width: 360px; flex: none; min-height: 300px; padding: 22px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; background: linear-gradient(160deg, #7d1f2b, #173a2a 70%); }
+.ssn-tet .ssnban, .ssn-newyear .ssnban { background: linear-gradient(160deg, #9a1c1c, #7a4a12 75%); }
+.ssn-val .ssnban, .ssn-w83 .ssnban, .ssn-w2010 .ssnban, .ssn-mom .ssnban { background: linear-gradient(160deg, #a02a5c, #4a1f5a 75%); }
+.ssn-trungthu .ssnban { background: linear-gradient(160deg, #a8561c, #3a2a12 75%); }
+.ssn-hw .ssnban { background: linear-gradient(160deg, #b0561c, #2a1440 70%); }
+.ssn-dad .ssnban { background: linear-gradient(160deg, #1f5a8a, #12303a 75%); }
+.ssnart { position: absolute; right: 22px; top: 58px; font-size: 84px; line-height: 1; filter: drop-shadow(0 8px 18px rgba(0,0,0,.45)); animation: ssnbob 3.2s ease-in-out infinite; }
+@keyframes ssnbob { 50% { transform: translateY(-8px) rotate(-3deg); } }
+.ssnday { position: absolute; left: 20px; top: 18px; font-size: 17px; font-weight: 800; background: rgba(0,0,0,.45); padding: 5px 12px; border-radius: 14px; color: #fff; }
+.ssnbt { position: relative; z-index: 1; }
+.ssnbt { margin-top: 120px; }
+.ssnbt b { display: block; font-size: 30px; font-weight: 900; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.5); line-height: 1.2; }
+.ssnbt span { display: block; margin-top: 6px; font-size: 19px; color: #f3efe4; opacity: .9; }
+.ssnsnow { position: absolute; inset: 0; background-image: radial-gradient(#fff 1.5px, transparent 2px), radial-gradient(#fff 1px, transparent 1.6px); background-size: 34px 34px, 22px 22px; background-position: 0 0, 10px 12px; opacity: .45; animation: ssnsn 8s linear infinite; }
+@keyframes ssnsn { to { background-position: 0 34px, 10px 34px; } }
+.ssnbody { flex: 1; min-width: 0; padding-top: 18px; }
+.row-season .rowhead { padding: 0 30px; }
+.row-season .track { width: auto; padding: 18px 30px 26px; }
+.ssntag { position: absolute; right: 8px; top: 8px; font-size: 15px; font-weight: 800; background: rgba(255,255,255,.9); color: #1a1206; padding: 3px 8px; border-radius: 9px; }
+.homev.ssn-on .row-rec { display: none !important; }
+html.light .row-season { background: #fff; border-color: rgba(0,0,0,.06); }
+.mobile .row-season { display: block; margin: 6px 10px 12px; border-radius: 20px; }
+.mobile .ssnban { width: auto; min-height: 128px; padding: 14px; }
+.mobile .ssnart { font-size: 60px; right: 14px; top: 26px; }
+.mobile .ssnday { font-size: 10.5px; left: auto; right: 12px; top: 10px; padding: 3px 8px; border-radius: 10px; }
+.mobile .ssnbt b { font-size: 20px; } .mobile .ssnbt span { font-size: 12px; margin-top: 3px; }
+.mobile .ssnbody { padding-top: 0; }
+.mobile .row-season .rowhead { padding: 12px 14px 4px; border-bottom: 0; }
+.mobile .row-season .track { padding: 8px 14px 14px; }
+.mobile .ssntag { display: none; }
+.mobile .ssnbt { margin-top: 0; }
 /* 2.54.0: Cài đặt có thẻ nhóm + ô tìm */
 .setbar { position: sticky; top: 0; z-index: 3; padding: 6px 80px 14px; background: var(--c-0b0d12, #0b0d12); }
 .setsearch { display: flex; align-items: center; gap: 14px; height: 64px; border-radius: 20px; background: var(--c-141720, #141720); border: 2px solid var(--c-272c3b, #272c3b); padding: 0 20px; max-width: 900px; box-sizing: border-box; }

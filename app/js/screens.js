@@ -237,57 +237,143 @@
     return tt;
   }
 
-  // 2.54.0: hàng phim theo mùa (dịp lễ): tự gom phim có từ khóa hợp dịp, hiện trước dịp, ẩn sau dịp
+  // 2.54.0 · 2.58.0: hàng phim theo mùa (dịp lễ): chấm điểm phim "gần giống" dịp lễ (chữ, thể loại, màu ảnh bìa),
+  // đổi ảnh đầu hàng và bộ phim mỗi ngày; nằm trên cùng Trang chủ và tạm ẩn hàng "Đề xuất cho bạn"
   var TET = { 2026: [2, 17], 2027: [2, 6], 2028: [1, 26], 2029: [2, 13], 2030: [2, 3], 2031: [1, 23], 2032: [2, 11] };
   var TRUNGTHU = { 2026: [9, 25], 2027: [9, 15], 2028: [10, 3], 2029: [9, 22], 2030: [9, 12], 2031: [10, 1], 2032: [9, 19] };
+  var SSN_DEF = {
+    tet: { ic: '🧧', t: 'Tết sum vầy', s: 'Về quê, đoàn tụ, chuyện gia đình', kw: ['tết', 'lì xì', 'giao thừa', 'mùng 1', 'đón xuân', 'năm mới', 'về quê', 'tất niên', 'pháo hoa', 'đoàn tụ', 'sum họp'], cats: ['Gia đình', 'Làng quê', 'Hôn nhân', 'Trẻ em'], col: { red: 1, gold: 1, orange: .5 },
+      arts: [['🧧', 'Lì xì'], ['🏮', 'Đèn lồng'], ['🌸', 'Hoa mai, hoa đào'], ['🎆', 'Pháo hoa'], ['🍊', 'Mâm ngũ quả'], ['🐉', 'Múa lân'], ['🎋', 'Cây nêu']] },
+    trungthu: { ic: '🥮', t: 'Trung thu đoàn viên', s: 'Trăng rằm, đèn lồng, đoàn tụ', kw: ['trung thu', 'đèn lồng', 'bánh trung thu', 'trăng rằm', 'đoàn viên', 'đoàn tụ', 'ánh trăng'], cats: ['Gia đình', 'Trẻ em', 'Cổ trang'], col: { orange: 1, gold: .8, dark: .4 },
+      arts: [['🥮', 'Bánh trung thu'], ['🏮', 'Đèn lồng'], ['🌕', 'Trăng rằm'], ['🐇', 'Thỏ ngọc'], ['⭐', 'Đèn ông sao']] },
+    noel: { ic: '🎄', t: 'Giáng sinh ấm áp', s: 'Phim ấm lòng, ngọt ngào cho mùa Noel', kw: ['giáng sinh', 'noel', 'christmas', 'ông già noel', 'đêm thánh', 'tuyết', 'cây thông', 'món quà', 'mùa đông', 'cầu hôn', 'ấm áp'], cats: ['Ngọt sủng', 'Hôn nhân', 'Gia đình', 'Trẻ em', 'Thiên kim'], col: { red: 1, green: .8, white: .6 }, snow: 1,
+      arts: [['🎄', 'Cây thông'], ['⛄', 'Người tuyết'], ['🎁', 'Hộp quà'], ['🕯️', 'Nến đêm Noel'], ['🦌', 'Tuần lộc'], ['🔔', 'Chuông Noel'], ['🧦', 'Vớ Noel'], ['❄️', 'Bông tuyết']] },
+    newyear: { ic: '🎆', t: 'Chào năm mới', s: 'Khởi đầu mới, may mắn, sum vầy', kw: ['năm mới', 'giao thừa', 'pháo hoa', 'đếm ngược', 'khởi đầu mới', 'may mắn'], cats: ['Gia đình', 'Ngọt sủng', 'Hôn nhân'], col: { gold: 1, dark: .5, red: .4 },
+      arts: [['🎆', 'Pháo hoa'], ['🥂', 'Nâng ly'], ['🎉', 'Chào năm mới'], ['✨', 'Lấp lánh']] },
+    val: { ic: '💝', t: 'Valentine ngọt ngào', s: 'Phim tình yêu, hẹn hò, tỏ tình', kw: ['valentine', 'tình nhân', 'hẹn hò', 'tỏ tình', 'hoa hồng', 'cầu hôn', 'socola', 'tình yêu', 'yêu thầm'], cats: ['Ngọt sủng', 'Hôn nhân'], col: { pink: 1, red: .6 },
+      arts: [['💝', 'Trái tim'], ['🌹', 'Hoa hồng'], ['🍫', 'Sô-cô-la'], ['💌', 'Thư tình'], ['💍', 'Nhẫn cầu hôn'], ['🥂', 'Hẹn hò']] },
+    w83: { ic: '🌷', t: 'Mừng 8/3', s: 'Phim về phụ nữ mạnh mẽ, người vợ, người mẹ', kw: ['8/3', 'phụ nữ', 'người vợ', 'nữ cường', 'nữ ceo', 'nữ tổng tài', 'người mẹ'], cats: ['Thiên kim', 'Báo thù', 'Gia đình'], col: { pink: .8, red: .3 },
+      arts: [['🌷', 'Hoa tulip'], ['💐', 'Bó hoa'], ['👑', 'Nữ hoàng']] },
+    mom: { ic: '👩', t: 'Ngày của Mẹ', s: 'Phim về mẹ và tình thân', kw: ['mẹ', 'người mẹ', 'mẹ chồng', 'mẫu tử', 'mẹ đơn thân', 'báo hiếu', 'mẹ con'], cats: ['Gia đình', 'Trẻ em'], col: { pink: .6, white: .3 },
+      arts: [['💐', 'Hoa tặng mẹ'], ['👩‍👧', 'Mẹ và con'], ['💗', 'Tình mẹ']] },
+    dad: { ic: '👨', t: 'Ngày của Cha', s: 'Phim về bố và tình thân', kw: ['bố', 'người cha', 'cha con', 'bố đơn thân', 'ba ơi', 'tìm ba'], cats: ['Gia đình', 'Trẻ em'], col: { green: .3 },
+      arts: [['👨‍👧', 'Bố và con'], ['👔', 'Cà vạt tặng bố'], ['💙', 'Tình cha']] },
+    hw: { ic: '🎃', t: 'Halloween rùng rợn', s: 'Phim ma, kinh dị, tâm linh', kw: ['halloween', 'ma quái', 'kinh dị', 'tâm linh', 'oan hồn', 'quỷ', 'ma nữ', 'báo oán'], cats: ['Kinh dị'], col: { orange: 1, dark: 1 },
+      arts: [['🎃', 'Bí ngô'], ['👻', 'Hồn ma'], ['🦇', 'Dơi đêm'], ['🕸️', 'Mạng nhện']] },
+    w2010: { ic: '🌹', t: 'Mừng 20/10', s: 'Phim về phụ nữ Việt Nam', kw: ['20/10', 'phụ nữ', 'người vợ', 'nữ cường', 'nữ tổng tài', 'người mẹ'], cats: ['Thiên kim', 'Gia đình'], col: { pink: .8, red: .4 },
+      arts: [['🌹', 'Hoa hồng'], ['💐', 'Bó hoa'], ['👑', 'Nữ hoàng']] }
+  };
   function seasonNow(at) {
     var n = at || new Date(), y = n.getFullYear(), t0 = new Date(y, n.getMonth(), n.getDate()).getTime();
     function day(yy, m, dd) { return new Date(yy, m - 1, dd).getTime(); }
-    function inWin(c, before, after) { return t0 >= c - before * 864e5 && t0 <= c + after * 864e5; }
     var L = [];
+    function add(k, c, b, a) { var x = {}, D = SSN_DEF[k]; for (var p in D) x[p] = D[p]; x.k = k; x.c = c; x.b = b; x.a = a; L.push(x); }
     [y, y + 1].forEach(function (yy) {
-      if (TET[yy]) L.push({ k: 'tet', c: day(yy, TET[yy][0], TET[yy][1]), b: 21, a: 7, ic: '🧧', t: 'Tết sum vầy', s: 'Phim Tết, lì xì, về quê, giao thừa', kw: ['tết', 'lì xì', 'giao thừa', 'mùng 1', 'đón xuân', 'năm mới', 'về quê ăn tết', 'tất niên', 'pháo hoa'] });
-      if (TRUNGTHU[yy]) L.push({ k: 'trungthu', c: day(yy, TRUNGTHU[yy][0], TRUNGTHU[yy][1]), b: 14, a: 1, ic: '🥮', t: 'Trung thu đoàn viên', s: 'Trăng rằm, đèn lồng, đoàn tụ', kw: ['trung thu', 'đèn lồng', 'bánh trung thu', 'trăng rằm', 'đoàn viên', 'đoàn tụ'] });
+      if (TET[yy]) add('tet', day(yy, TET[yy][0], TET[yy][1]), 21, 7);
+      if (TRUNGTHU[yy]) add('trungthu', day(yy, TRUNGTHU[yy][0], TRUNGTHU[yy][1]), 14, 1);
     });
-    L.push({ k: 'noel', c: day(y, 12, 25), b: 24, a: 1, ic: '🎄', t: 'Giáng sinh ấm áp', s: 'Phim Noel, tuyết, quà tặng', kw: ['giáng sinh', 'noel', 'christmas', 'ông già noel', 'đêm thánh', 'tuyết rơi', 'cây thông', 'món quà'] });
-    L.push({ k: 'newyear', c: day(y, 12, 31), b: 4, a: 1, ic: '🎆', t: 'Chào năm mới', s: 'Giao thừa, pháo hoa, khởi đầu mới', kw: ['năm mới', 'giao thừa', 'pháo hoa', 'đếm ngược', 'khởi đầu mới'] });
-    L.push({ k: 'newyear', c: day(y, 1, 1), b: 1, a: 1, ic: '🎆', t: 'Chào năm mới', s: 'Giao thừa, pháo hoa, khởi đầu mới', kw: ['năm mới', 'giao thừa', 'pháo hoa', 'đếm ngược', 'khởi đầu mới'] });
-    L.push({ k: 'val', c: day(y, 2, 14), b: 12, a: 0, ic: '💝', t: 'Valentine ngọt ngào', s: 'Phim tình yêu, hẹn hò, lễ tình nhân', kw: ['valentine', 'tình nhân', 'hẹn hò', 'tỏ tình', 'hoa hồng', 'cầu hôn', 'socola'] });
-    L.push({ k: 'w83', c: day(y, 3, 8), b: 6, a: 0, ic: '🌷', t: 'Mừng 8/3', s: 'Phim về phụ nữ, người vợ, người mẹ', kw: ['8/3', 'phụ nữ', 'người vợ', 'nữ cường', 'nữ ceo', 'nữ tổng tài'] });
-    var may1 = new Date(y, 4, 1), md = 1 + ((7 - may1.getDay()) % 7) + 7;   // Chủ nhật thứ 2 tháng 5
-    L.push({ k: 'mom', c: day(y, 5, md), b: 9, a: 0, ic: '👩', t: 'Ngày của Mẹ', s: 'Phim về mẹ và tình thân', kw: ['mẹ', 'người mẹ', 'mẹ chồng', 'tình mẫu tử', 'mẹ đơn thân', 'báo hiếu'] });
-    var jun1 = new Date(y, 5, 1), fd = 1 + ((7 - jun1.getDay()) % 7) + 14;   // Chủ nhật thứ 3 tháng 6
-    L.push({ k: 'dad', c: day(y, 6, fd), b: 7, a: 0, ic: '👨', t: 'Ngày của Cha', s: 'Phim về bố và tình thân', kw: ['bố', 'người cha', 'cha con', 'bố đơn thân', 'ba ơi'] });
-    L.push({ k: 'hw', c: day(y, 10, 31), b: 10, a: 0, ic: '🎃', t: 'Halloween rùng rợn', s: 'Phim ma, kinh dị, tâm linh', kw: ['halloween', 'ma quái', 'kinh dị', 'tâm linh', 'oan hồn', 'quỷ', 'ma nữ'] });
-    L.push({ k: 'w2010', c: day(y, 10, 20), b: 6, a: 0, ic: '🌹', t: 'Mừng 20/10', s: 'Phim về phụ nữ Việt Nam', kw: ['20/10', 'phụ nữ', 'người vợ', 'nữ cường', 'nữ tổng tài'] });
-    var hit = L.filter(function (x) { return inWin(x.c, x.b, x.a); }).sort(function (a, b) { return Math.abs(a.c - t0) - Math.abs(b.c - t0); })[0];
+    add('noel', day(y, 12, 25), 24, 1);
+    add('newyear', day(y, 12, 31), 4, 1); add('newyear', day(y, 1, 1), 1, 1);
+    add('val', day(y, 2, 14), 12, 0);
+    add('w83', day(y, 3, 8), 6, 0);
+    var may1 = new Date(y, 4, 1); add('mom', day(y, 5, 1 + ((7 - may1.getDay()) % 7) + 7), 9, 0);
+    var jun1 = new Date(y, 5, 1); add('dad', day(y, 6, 1 + ((7 - jun1.getDay()) % 7) + 14), 7, 0);
+    add('hw', day(y, 10, 31), 10, 0);
+    add('w2010', day(y, 10, 20), 6, 0);
+    var hit = L.filter(function (x) { return t0 >= x.c - x.b * 864e5 && t0 <= x.c + x.a * 864e5; }).sort(function (a, b) { return Math.abs(a.c - t0) - Math.abs(b.c - t0); })[0];
     return hit || null;
   }
   w.__seasonNow = seasonNow;
+  // màu ảnh bìa: tỷ lệ các nhóm màu (đọc 1 lần mỗi phim, lưu lại); trình duyệt không cho đọc thì bỏ qua
+  var TC_KEY = 'tt.tcol', tcMap = null, tcOff = false;
+  function tcGet() { if (!tcMap) { try { tcMap = JSON.parse(localStorage.getItem(TC_KEY) || '{}') || {}; } catch (e) { tcMap = {}; } } return tcMap; }
+  function tcSave() { try { var k = Object.keys(tcMap); if (k.length > 900) k.slice(0, k.length - 700).forEach(function (x) { delete tcMap[x]; }); localStorage.setItem(TC_KEY, JSON.stringify(tcMap)); } catch (e) { /* bỏ qua */ } }
+  function tcRead(f, done) {
+    if (tcOff || !f.thumb) { done(); return; }
+    var im = new Image(); im.crossOrigin = 'anonymous';
+    var to = setTimeout(function () { im.onload = im.onerror = null; done(); }, 6000);
+    im.onerror = function () { clearTimeout(to); done(); };
+    im.onload = function () {
+      clearTimeout(to);
+      try {
+        var c = d.createElement('canvas'); c.width = 32; c.height = 18;
+        var x = c.getContext('2d'); x.drawImage(im, 0, 0, 32, 18);
+        var px = x.getImageData(0, 0, 32, 18).data, n = 0, r = { red: 0, green: 0, white: 0, pink: 0, orange: 0, gold: 0, dark: 0 };
+        for (var i = 0; i < px.length; i += 4) {
+          var R = px[i], G = px[i + 1], B = px[i + 2], mx = Math.max(R, G, B), mn = Math.min(R, G, B), l = (mx + mn) / 2, sat = mx - mn; n++;
+          if (l < 50) { r.dark++; continue; }
+          if (l > 205 && sat < 40) { r.white++; continue; }
+          if (sat < 45) continue;
+          var hh = mx === R ? ((G - B) / sat) * 60 : mx === G ? (2 + (B - R) / sat) * 60 : (4 + (R - G) / sat) * 60; if (hh < 0) hh += 360;
+          if (hh >= 330 || hh < 12) r.red++; else if (hh < 35) r.orange++; else if (hh < 60) r.gold++; else if (hh >= 75 && hh < 165) r.green++; else if (hh >= 290 && hh < 330) r.pink++;
+          if (hh >= 300 && l > 150) r.pink++;
+        }
+        var o = {}; for (var k in r) o[k] = Math.round(r[k] * 100 / n);
+        tcGet()[f.id] = o;
+      } catch (e) { tcOff = true; }   // ảnh không cho đọc màu
+      done();
+    };
+    im.src = String(f.thumb).replace(/\/(hq|sd|maxres)default\.jpg/, '/mqdefault.jpg');
+  }
   function seasonRow() {
     var S = seasonNow();
-    var r = UI.row('Phim theo mùa', '');
+    var r = UI.row('Hôm nay chọn cho cả nhà', 'đổi mỗi ngày');
     r.wrap.classList.add('row-season');
     if (!S || C.SHOW_SEASON === false) { r.hide(); return r; }
     r.wrap.classList.add('ssn-' + S.k);
-    var rt = r.wrap.querySelector('.rt'); if (rt) rt.textContent = S.ic + ' ' + S.t;
-    var rh = r.wrap.querySelector('.rowhead'); if (rh) rh.appendChild(el('span', 'rh', S.s + ' · tự đổi theo mùa'));
+    var now = new Date(), dayN = now.getFullYear() * 400 + now.getMonth() * 32 + now.getDate();
+    var art = S.arts[dayN % S.arts.length];
+    // khung ảnh đầu hàng (đổi mỗi ngày)
+    var ban = el('div', 'ssnban');
+    if (S.snow) ban.appendChild(el('div', 'ssnsnow'));
+    ban.appendChild(el('div', 'ssnart', art[0]));
+    ban.appendChild(el('div', 'ssnday', now.getDate() + '/' + (now.getMonth() + 1) + ' · ' + art[1]));
+    var bt = el('div', 'ssnbt'); bt.appendChild(el('b', '', S.ic + ' ' + S.t)); bt.appendChild(el('span', '', S.s)); ban.appendChild(bt);
+    var body = el('div', 'ssnbody');
+    var head = r.wrap.querySelector('.rowhead');
+    r.wrap.insertBefore(ban, head);
+    r.wrap.insertBefore(body, head);
+    body.appendChild(head); body.appendChild(r.track);
     r.hide();
-    var kws = S.kw.map(function (k) { return Api.fold(k); });
-    function score(f) {
-      var t = Api.fold((f.title || '') + ' ' + (f.tags || '')), dsc = Api.fold(String(f.desc || '').slice(0, 400)), sc = 0;
-      kws.forEach(function (k) { var re = new RegExp('(^|[^a-z0-9])' + k.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&') + '([^a-z0-9]|$)'); if (re.test(t)) sc += 3; else if (re.test(dsc)) sc += 1; });
-      return sc;
+    var kws = S.kw.map(function (k) { return new RegExp('(^|[^a-z0-9])' + Api.fold(k).replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&') + '([^a-z0-9]|$)'); });
+    function rnd(id) { var h0 = dayN; String(id).split('').forEach(function (ch) { h0 = (h0 * 31 + ch.charCodeAt(0)) % 1000003; }); return (h0 % 1000) / 1000; }
+    function why(f) {
+      var t = Api.fold(f.title || ''), dsc = Api.fold(String(f.desc || '').slice(0, 500)), sc = 0, tag = '';
+      var nt = 0, nd = 0; kws.forEach(function (re) { if (re.test(t)) nt++; else if (re.test(dsc)) nd++; });
+      if (nt) { sc += 5 + Math.min(nt - 1, 2) * 2; tag = '🔤'; }
+      if (nd) { sc += Math.min(nd, 3) * 1.5; tag = tag || '🔤'; }
+      var cs = Api.catsOf ? Api.catsOf(f) : [], nc = 0; cs.forEach(function (c) { if (S.cats.indexOf(c) >= 0) nc++; });
+      if (nc) { sc += 1.5 + nc; tag = tag || '🏷'; }
+      var tc = tcGet()[f.id];
+      if (tc && S.col) { var cv = 0; for (var k in S.col) cv += (tc[k] || 0) * S.col[k]; var cp = Math.min(3, cv / 18); if (cp >= 1.2 && !tag) tag = '🎨'; sc += cp; }
+      if (f.pub && Date.now() - new Date(f.pub).getTime() < 14 * 864e5) sc += .5;
+      return { s: sc, tag: tag };
     }
     Promise.all([Api.followedFilms().catch(function () { return []; }), (Api.movieFilms ? Api.movieFilms().catch(function () { return []; }) : Promise.resolve([]))]).then(function (rs) {
       var seen = {}, all = [];
-      rs[0].concat(rs[1]).forEach(function (f) { if (f && f.id && !seen[f.id] && !Settings.hides(f)) { seen[f.id] = 1; all.push(f); } });
-      var l = all.map(function (f) { return { f: f, s: score(f) }; }).filter(function (x) { return x.s > 0; })
-        .sort(function (a, b) { return b.s - a.s || new Date(b.f.pub || 0) - new Date(a.f.pub || 0); }).map(function (x) { return x.f; });
-      l = spread(l, 3, 24);
-      if (l.length < 4) return;   // quá ít phim hợp dịp: không hiện hàng
-      r.show();
-      r.cards(l, function (it) { var c = UI.card(it, cardOpts({})); var th = c.querySelector('.thumb'); if (th) th.appendChild(el('span', 'ssntag', S.ic)); return c; });
+      rs[0].concat(rs[1]).forEach(function (f) { if (f && f.id && !seen[f.id] && !Settings.hides(f) && !(w.Rates && w.Rates.get(f.id) === -1)) { seen[f.id] = 1; all.push(f); } });
+      var sc = all.map(function (f) { var x = why(f); return { f: f, s: x.s, tag: x.tag }; }).filter(function (x) { return x.s >= 2.5; });
+      sc.sort(function (a, b) { return b.s - a.s; });
+      var pool = sc.slice(0, 40);
+      pool.forEach(function (x) { x.k = x.s + rnd(x.f.id) * 3; });   // xáo theo ngày: mỗi ngày một bộ khác, cả nhà thấy giống nhau
+      pool.sort(function (a, b) { return b.k - a.k; });
+      var pick = spread(pool.map(function (x) { return x.f; }), 3, 16), tags = {};
+      pool.forEach(function (x) { tags[x.f.id] = x.tag; });
+      if (pick.length >= 6) {
+        r.show();
+        var hv = r.wrap.closest ? r.wrap.closest('.homev') : null; if (hv) hv.classList.add('ssn-on');   // tạm ẩn "Đề xuất cho bạn"
+        r.cards(pick, function (it) {
+          var c = UI.card(it, cardOpts({})), th = c.querySelector('.thumb');
+          if (th && tags[it.id]) th.appendChild(el('span', 'ssntag', tags[it.id] === '🔤' ? '🔤 hợp dịp' : tags[it.id] === '🎨' ? '🎨 màu ảnh' : '🏷 thể loại'));
+          return c;
+        });
+      }
+      // đọc màu ảnh bìa cho phim chưa có (chạy nền, dùng cho lần mở sau)
+      var need = all.filter(function (f) { return !tcGet()[f.id]; }).sort(function (a, b) { return why(b).s - why(a).s; }).slice(0, 40), i = 0;
+      (function next() {
+        if (i >= need.length || tcOff) { if (i) tcSave(); return; }
+        tcRead(need[i++], function () { setTimeout(next, 120); });
+      })();
     }).catch(function () { /* bỏ qua */ });
     return r;
   }
@@ -663,6 +749,7 @@
       rows.anime.cards(list.slice(0, 40), function (it) { return UI.card(it, cardOpts({})); });
     }).catch(function (e) { fail(rows.anime, e); });
 
+    if (rows.season && rows.season.wrap.parentNode === v) v.insertBefore(rows.season.wrap, hero.nextSibling);   // 2.58.0: hàng theo mùa nằm trên cùng
     var homeScr = { name: 'home', el: v, refresh: renderCont };
     v.__scr = homeScr;
     return homeScr;
@@ -7232,7 +7319,7 @@
       { t: 'Đoán tên bài hát', l: ['Trang chủ → ô Câu đố → tab “Bài hát” → Chơi ngay.', 'Nghe đoạn nhạc, đọc câu hát, chọn 1 trong 4 tên bài. 10 câu mỗi lượt, 20 giây mỗi câu.', 'Đúng +10 điểm. Đúng cả 10 câu được huy hiệu “Tai nghe tổng tài”.'] },
       { t: 'Lời nhắn gia đình', l: ['Trang phim → “✉ Gửi cho…” → chọn người nhận → chọn câu có sẵn hoặc tự viết.', 'Người nhận mở app là thấy, cả trên máy khác nhờ đồng bộ Google. Có nút Xem ngay, Danh sách, Để sau.', 'Gửi 5 lời nhắn được huy hiệu “Người đưa thư”.'] },
       { svg: REMOTE, t: 'Remote', l: ['Mũi tên để di chuyển, OK để chọn. Ô đang chọn có viền trắng.', 'Đồng hồ góc trên: Cài đặt → Giao diện → Đồng hồ: 24 giờ hoặc 12 giờ (AM/PM).', 'Bấm OK 2 lần thật nhanh: về Trang chủ từ bất kỳ đâu (kể cả đang xem phim). Tắt được trong Cài đặt → Remote.', 'Back để quay lại trang trước. Ở trang chủ bấm Back 2 lần để thoát app.', 'GIỮ LÂU nút OK (khoảng 1 giây): hỏi xóa phim ở Lịch sử, xóa kênh, xóa hồ sơ.'] },
-      { img: 'g_home', t: 'Trang chủ', l: ['Ảnh lớn đầu trang là phim mới nhất. “Xem ngay” để phát, “Chi tiết” để xem thông tin.', 'Các hàng: Tiếp tục xem, Từ kênh yêu thích (mặc định ẩn), Phim mới cập nhật, Đang hot, Đề xuất cho <tên hồ sơ> (theo 2 thể loại người đó hay xem), Top 10 phim trong tuần, Phim lẻ hay, Hoạt hình.', 'Mỗi hồ sơ tự sắp xếp thứ tự các hàng: Cài đặt → Trang chủ → Sắp xếp các hàng.', 'Dòng vàng cạnh “Phim mới cập nhật” cho biết còn bao lâu app tự lấy phim mới.', 'Hàng theo mùa (🎄 Giáng sinh, 🧧 Tết, 💝 Valentine, 🥮 Trung thu, 👩 Ngày của Mẹ, 🎃 Halloween…): app tự gom phim hợp dịp, hiện khoảng 1–3 tuần trước dịp và tự ẩn sau dịp. Tắt trong Cài đặt → Trang chủ.', 'Cài đặt chia thẻ: Tất cả · Giao diện · Xem phim · Gia đình · Nâng cao. Ô 🔍 trên cùng để tìm nhanh một cài đặt (gõ không dấu cũng được, ví dụ: pin, phu de).'] },
+      { img: 'g_home', t: 'Trang chủ', l: ['Ảnh lớn đầu trang là phim mới nhất. “Xem ngay” để phát, “Chi tiết” để xem thông tin.', 'Các hàng: Tiếp tục xem, Từ kênh yêu thích (mặc định ẩn), Phim mới cập nhật, Đang hot, Đề xuất cho <tên hồ sơ> (theo 2 thể loại người đó hay xem), Top 10 phim trong tuần, Phim lẻ hay, Hoạt hình.', 'Mỗi hồ sơ tự sắp xếp thứ tự các hàng: Cài đặt → Trang chủ → Sắp xếp các hàng.', 'Dòng vàng cạnh “Phim mới cập nhật” cho biết còn bao lâu app tự lấy phim mới.', 'Hàng theo mùa (🎄 Giáng sinh, 🧧 Tết, 💝 Valentine, 🥮 Trung thu, 👩 Ngày của Mẹ, 🎃 Halloween…) nằm trên cùng Trang chủ, khoảng 1–3 tuần trước dịp. App chọn phim gần giống không khí dịp lễ (chữ trong tên và mô tả, thể loại, màu ảnh bìa); dấu nhỏ trên ảnh cho biết vì sao phim được chọn. Ảnh đầu hàng và bộ phim đổi mỗi ngày. Trong mùa lễ, hàng “Đề xuất cho bạn” tạm ẩn; hết mùa thì hiện lại. Tắt trong Cài đặt → Trang chủ.', 'Cài đặt chia thẻ: Tất cả · Giao diện · Xem phim · Gia đình · Nâng cao. Ô 🔍 trên cùng để tìm nhanh một cài đặt (gõ không dấu cũng được, ví dụ: pin, phu de).'] },
       { img: 'g_play', t: 'Xem phim', l: ['OK: tạm dừng / phát. Trái / phải: tua 10 giây (bấm liên tục để tua nhanh).', 'Mũi tên lên: chọn các nút −10s, +10s, Danh sách, Bỏ phim, Phụ đề, Hẹn giờ, Chất lượng. Bấm ▲ 2 lần nhanh: bật/tắt phụ đề tiếng Việt.', 'Thanh điều khiển tự ẩn sau 5 giây. Back để thoát phim, app nhớ chỗ đang xem.'] },
       { img: 'g_quality', t: 'Phụ đề và chất lượng', l: ['Nút Phụ đề: bật/tắt phụ đề tiếng Việt (YouTube tự dịch nếu phim chỉ có phụ đề khác).', 'Nút Chất lượng: Tự động, 4K, 1080p, 720p… app đổi kích thước khung phát để YouTube chọn mức tương ứng, mất vài giây mới đổi. YouTube vẫn có thể tự hạ khi mạng yếu hoặc video không có mức đó.', 'Bỏ phim: ẩn phim lỗi. Hiện lại trong Lịch sử hoặc Cài đặt.'] },
       { img: 'g_detail', t: 'Tiếp tục xem', l: ['Phim xem dở có thanh tiến độ và thời gian còn lại.', '“Tiếp tục xem” để xem tiếp, “Xem từ đầu” để xem lại.', '“+ Danh sách” để lưu phim, xem lại trong tab Lịch sử.', 'Tìm kiếm: gõ 2 chữ là có gợi ý phim (không cần dấu, không tốn đơn vị YouTube), chọn phim để mở ngay hoặc “Tìm tất cả kết quả”. Có 🔥 Đang hot (từ khóa cả nhà hay tìm) và ô Chọn nhanh thể loại.', 'Lịch sử → “Phim đã bỏ”: bấm 2 lần để hiện lại các phim đã bỏ.', 'Trang Kênh: mỗi kênh có ảnh bìa (phim mới nhất), logo, nhãn đỏ “+N mới”, 3 phim mới và nút ☆ Yêu thích. Thẻ lọc: Tất cả · Yêu thích · Phim ngắn · Hoạt hình · Phim lẻ. Giữ lâu trên kênh để xóa kênh.', 'Tab Lịch sử gom phim theo Hôm nay · Hôm qua · Tuần này · Tháng này · Trước đó, mỗi phim có thanh tiến độ và “Còn … phút”. Ô lọc: Tất cả · Đang xem dở · Đã xem hết. Xóa một phim: điện thoại vuốt sang trái; máy tính rê chuột rồi bấm ✕; TV giữ lâu OK.', '“Bình luận”: đọc bình luận của phim trên YouTube (Hay nhất / Mới nhất). OK để mở rộng bình luận dài. Cần API key, tốn 1 đơn vị hạn mức mỗi lần tải.'] },
