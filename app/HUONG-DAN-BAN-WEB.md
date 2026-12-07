@@ -347,6 +347,7 @@ Lỗi Google “Access blocked … has not completed the Google verification pro
 - **Bản 2.38.1:** điện thoại có **phim thu nhỏ**: đang xem bấm nút **⌄** (cạnh ✕ Đóng) hoặc vuốt xuống. Phim thu vào góc, vẫn chạy khi lướt app. Chạm để phóng to, kéo để dời góc, ✕ để tắt.
 - **Bản 2.38.3:** trang Nhạc kiểu karaoke: câu đang hát ở giữa màn hình giờ **màu vàng** như logo (trước là chữ trắng).
 - **Bản 2.38.4:** màn hình chờ nét hơn (ảnh bìa lớn nhất), sửa chiếc lá trên logo có lúc hiện to, bỏ báo lỗi webapis.js. Bản Samsung đổi mã gói thành **TongTaiTV2** (`config.xml`).
+- **Bản 2.57.0:** Trang Kênh mới: thẻ kênh có ảnh bìa, logo, nhãn “+N mới”, 3 phim mới nhất, nút ☆ Yêu thích; thẻ lọc Tất cả · Yêu thích · Phim ngắn · Hoạt hình · Phim lẻ.
 - **Bản 2.56.0:** Tìm kiếm: gợi ý phim ngay khi gõ (không dấu, không tốn đơn vị YouTube), 🔥 Đang hot, ô chọn nhanh thể loại. Lịch sử: nút “Phim đã bỏ” (bấm 2 lần để hiện lại).
 - **Bản 2.55.0:** Lịch sử gom theo ngày (Hôm nay, Hôm qua, Tuần này, Tháng này, Trước đó), có thanh tiến độ, “Còn … phút”, ô lọc Đang xem dở / Đã xem hết; điện thoại vuốt trái để xóa, TV giữ lâu OK.
 - **Bản 2.54.0:** Trang chủ có hàng phim theo mùa (Giáng sinh, Tết, Valentine, Trung thu…) tự hiện trước dịp, tự ẩn sau dịp. Cài đặt chia thẻ Giao diện · Xem phim · Gia đình · Nâng cao, có ô tìm cài đặt.

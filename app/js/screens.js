@@ -683,15 +683,40 @@
       g.innerHTML = '';
       if (!chs.length && !Api.missingChannels().length) { g.appendChild(el('div', 'rowmsg', 'Chưa tìm được kênh nào. Kiểm tra API key và mạng.')); return; }
       chs = chs.slice().sort(function (a, b) { return Store.isFavCh(b.id) - Store.isFavCh(a.id); });   // kênh yêu thích lên đầu
+      // 2.57.0: thẻ kênh có ảnh bìa, logo, số phim mới, 3 phim mới nhất, nút Yêu thích; thẻ lọc theo nhóm
+      var cf = Store.keep('chF') || 'all';
+      var cbar = el('div', 'chfbar');
+      [['all', 'Tất cả'], ['fav', '★ Yêu thích'], ['film', '🎬 Phim ngắn'], ['anime', '✨ Hoạt hình'], ['movie', '🍿 Phim lẻ']].forEach(function (x) {
+        var b = el('div', 'chfb f', x[1]); b._k = x[0];
+        b._ok = b.onclick = function () { cf = x[0]; Store.keep('chF', cf); paintF(); };
+        cbar.appendChild(b);
+      });
+      v.insertBefore(cbar, g);
+      g.classList.add('chgrid2');
+      function grpOf(c) { return c.anime ? 'anime' : c.movie ? 'movie' : 'film'; }
+      function paintF() {
+        [].forEach.call(cbar.children, function (b) { b.classList.toggle('on', b._k === cf); });
+        [].forEach.call(g.children, function (e) {
+          if (!e._c) return;
+          var ok = cf === 'all' || (cf === 'fav' ? Store.isFavCh(e._c.id) : grpOf(e._c) === cf);
+          e.classList.toggle('hidden', !ok);
+        });
+      }
       chs.forEach(function (c) {
-        var e = el('div', 'chcard f rowwrap' + (Store.isFavCh(c.id) ? ' fav' : ''));
-        if (Store.isFavCh(c.id)) e.appendChild(el('div', 'chstar', '★'));
-        e._hold = function () {
+        var e = el('div', 'chc' + (Store.isFavCh(c.id) ? ' fav' : '')); e._c = c;
+        var main = el('div', 'chcm f');
+        main._hold = function () {
           push(ConfirmDel('Kênh theo dõi', c.title || c.name, function () {
             Settings.removeChannel(c.name); Store.clearCache(); UI.toast('Đã xóa kênh'); setTimeout(function () { goTab('chans'); }, 50);
           }, 'kênh'));
         };
-        var av = el('div', 'chav');
+        main._ok = function () { push(ChannelList(c)); };
+        var cov = el('div', 'chcov'); cov.style.background = UI.grad ? UI.grad(c.id) : '#2A3042';
+        var nb = el('span', 'chnew hidden', ''); cov.appendChild(nb);
+        cov.appendChild(el('span', 'chkind', c.anime ? '✨ Hoạt hình' : c.movie ? '🍿 Phim lẻ' : '🎬 Phim ngắn'));
+        main.appendChild(cov);
+        var row = el('div', 'chrow');
+        var av = el('div', 'chav chlogo');
         av.style.background = UI.grad ? UI.grad(c.id) : '#2A3042';
         av.appendChild(el('span', 'chini', (c.title || c.name).replace(/[^A-Za-zÀ-ỹ0-9]/g, '').slice(0, 1).toUpperCase()));
         if (c.thumb) {
@@ -701,23 +726,44 @@
           im.src = c.thumb;
           av.appendChild(im);
         }
-        e.appendChild(av);
-        e.appendChild(el('div', 'chname', c.title || c.name));
-        var sub = el('div', 'chsub', '');
-        e.appendChild(sub);
+        row.appendChild(av);
+        var tx = el('div', 'chtx');
+        tx.appendChild(el('div', 'chname', c.title || c.name));
+        var sub = el('div', 'chsub', 'Đang tải…');
+        tx.appendChild(sub);
+        row.appendChild(tx);
+        main.appendChild(row);
+        var mini = el('div', 'chmini');
+        main.appendChild(mini);
+        e.appendChild(main);
+        var fb = el('div', 'chfav f');
+        function paintFav() { var on = Store.isFavCh(c.id); fb.textContent = on ? '★ Yêu thích' : '☆ Yêu thích'; fb.classList.toggle('on', on); e.classList.toggle('fav', on); }
+        fb._ok = fb.onclick = function (ev) {
+          if (ev && ev.stopPropagation) ev.stopPropagation();
+          var on = Store.toggleFavCh(c); paintFav();
+          UI.toast(on ? '★ Đã thêm “' + (c.title || c.name) + '” vào kênh yêu thích của ' + Store.profileName() : 'Đã bỏ khỏi kênh yêu thích');
+          if (cf === 'fav') paintF();
+        };
+        paintFav();
+        e.appendChild(fb);
         Api.channelFilms(c).then(function (l) {
-          if (Store.isFavCh(c.id)) {   // kênh yêu thích: số phim mới từ lần xem kênh gần nhất
-            var k = chNewCount(c.id, l);
-            if (k) { e.appendChild(el('span', 'chbadge', String(k))); sub.textContent = k + ' phim mới'; sub.classList.add('new'); return; }
-          }
-          var day = Date.now() - 86400e3;
-          var n = l.filter(function (f) { return new Date(f.pub || 0).getTime() > day; }).length;
-          sub.textContent = n ? n + ' phim mới hôm nay' : l.length + ' phim' + (c.anime ? ' · Hoạt hình' : c.movie ? ' · Phim lẻ hay' : '');
-          if (n) sub.classList.add('new');
+          var list = c.anime ? Api.groupEpisodes(l) : l;
+          var lat = list.slice().sort(function (x, y) { return new Date(y.pub || 0) - new Date(x.pub || 0); });
+          var top = lat[0];
+          if (top && (top.hero || top.thumb)) { cov.style.backgroundImage = 'url("' + String(top.hero || top.thumb).replace(/"/g, '%22') + '")'; cov.classList.add('img'); }
+          lat.slice(1, 4).forEach(function (f) { var m = el('div', 'chmi'); if (f.thumb) m.style.backgroundImage = 'url("' + String(f.thumb).replace(/"/g, '%22') + '")'; mini.appendChild(m); });
+          var day = Date.now() - 86400e3, week = Date.now() - 7 * 86400e3;
+          var nDay = list.filter(function (f) { return new Date(f.pub || 0).getTime() > day; }).length;
+          var nWeek = list.filter(function (f) { return new Date(f.pub || 0).getTime() > week; }).length;
+          var k = Store.isFavCh(c.id) ? chNewCount(c.id, l) : 0;
+          var n = k || nDay;
+          if (n) { nb.textContent = '+' + n + ' mới'; nb.classList.remove('hidden'); }
+          sub.textContent = list.length + (c.anime ? ' bộ' : ' phim') + ' · ' + (k ? k + ' phim mới cho bạn' : nDay ? nDay + ' mới hôm nay' : nWeek ? nWeek + ' mới tuần này' : 'chưa có phim mới');
+          if (n || nWeek) sub.classList.add('new');
         }).catch(function () { sub.textContent = ''; });
-        e._ok = function () { push(ChannelList(c)); };
         g.appendChild(e);
       });
+      paintF();
       // Kênh chưa tìm được (thường do hết hạn mức): vẫn hiện để biết
       Api.missingChannels().forEach(function (m) {
         var e = el('div', 'chcard f rowwrap miss');
@@ -739,11 +785,11 @@
         g.appendChild(e);
       });
       function focusFirst() {
-        if (current() && current().el === v && Nav.cur && Nav.cur.dataset && Nav.cur.dataset.tab) Nav.focus(v.querySelector('.trow') || g.firstChild, true);
+        if (current() && current().el === v && Nav.cur && Nav.cur.dataset && Nav.cur.dataset.tab) Nav.focus(v.querySelector('.trow') || g.querySelector('.f'), true);
       }
       // Bảng xếp hạng: top 3 kênh có nhiều phim mới nhất trong 7 ngày, chia theo 3 nhóm
       var top = el('div', 'chtop');
-      v.insertBefore(top, g);
+      v.insertBefore(top, v.querySelector('.chfbar') || g);
       var groups = [
         { name: 'Phim ngắn', icon: '🎬', test: function (c) { return !c.anime && !c.movie; } },
         { name: 'Hoạt hình', icon: '✨', test: function (c) { return !!c.anime; } },
@@ -7171,7 +7217,7 @@
       { img: 'g_home', t: 'Trang chủ', l: ['Ảnh lớn đầu trang là phim mới nhất. “Xem ngay” để phát, “Chi tiết” để xem thông tin.', 'Các hàng: Tiếp tục xem, Từ kênh yêu thích (mặc định ẩn), Phim mới cập nhật, Đang hot, Đề xuất cho <tên hồ sơ> (theo 2 thể loại người đó hay xem), Top 10 phim trong tuần, Phim lẻ hay, Hoạt hình.', 'Mỗi hồ sơ tự sắp xếp thứ tự các hàng: Cài đặt → Trang chủ → Sắp xếp các hàng.', 'Dòng vàng cạnh “Phim mới cập nhật” cho biết còn bao lâu app tự lấy phim mới.', 'Hàng theo mùa (🎄 Giáng sinh, 🧧 Tết, 💝 Valentine, 🥮 Trung thu, 👩 Ngày của Mẹ, 🎃 Halloween…): app tự gom phim hợp dịp, hiện khoảng 1–3 tuần trước dịp và tự ẩn sau dịp. Tắt trong Cài đặt → Trang chủ.', 'Cài đặt chia thẻ: Tất cả · Giao diện · Xem phim · Gia đình · Nâng cao. Ô 🔍 trên cùng để tìm nhanh một cài đặt (gõ không dấu cũng được, ví dụ: pin, phu de).'] },
       { img: 'g_play', t: 'Xem phim', l: ['OK: tạm dừng / phát. Trái / phải: tua 10 giây (bấm liên tục để tua nhanh).', 'Mũi tên lên: chọn các nút −10s, +10s, Danh sách, Bỏ phim, Phụ đề, Hẹn giờ, Chất lượng. Bấm ▲ 2 lần nhanh: bật/tắt phụ đề tiếng Việt.', 'Thanh điều khiển tự ẩn sau 5 giây. Back để thoát phim, app nhớ chỗ đang xem.'] },
       { img: 'g_quality', t: 'Phụ đề và chất lượng', l: ['Nút Phụ đề: bật/tắt phụ đề tiếng Việt (YouTube tự dịch nếu phim chỉ có phụ đề khác).', 'Nút Chất lượng: Tự động, 4K, 1080p, 720p… app đổi kích thước khung phát để YouTube chọn mức tương ứng, mất vài giây mới đổi. YouTube vẫn có thể tự hạ khi mạng yếu hoặc video không có mức đó.', 'Bỏ phim: ẩn phim lỗi. Hiện lại trong Lịch sử hoặc Cài đặt.'] },
-      { img: 'g_detail', t: 'Tiếp tục xem', l: ['Phim xem dở có thanh tiến độ và thời gian còn lại.', '“Tiếp tục xem” để xem tiếp, “Xem từ đầu” để xem lại.', '“+ Danh sách” để lưu phim, xem lại trong tab Lịch sử.', 'Tìm kiếm: gõ 2 chữ là có gợi ý phim (không cần dấu, không tốn đơn vị YouTube), chọn phim để mở ngay hoặc “Tìm tất cả kết quả”. Có 🔥 Đang hot (từ khóa cả nhà hay tìm) và ô Chọn nhanh thể loại.', 'Lịch sử → “Phim đã bỏ”: bấm 2 lần để hiện lại các phim đã bỏ.', 'Tab Lịch sử gom phim theo Hôm nay · Hôm qua · Tuần này · Tháng này · Trước đó, mỗi phim có thanh tiến độ và “Còn … phút”. Ô lọc: Tất cả · Đang xem dở · Đã xem hết. Xóa một phim: điện thoại vuốt sang trái; máy tính rê chuột rồi bấm ✕; TV giữ lâu OK.', '“Bình luận”: đọc bình luận của phim trên YouTube (Hay nhất / Mới nhất). OK để mở rộng bình luận dài. Cần API key, tốn 1 đơn vị hạn mức mỗi lần tải.'] },
+      { img: 'g_detail', t: 'Tiếp tục xem', l: ['Phim xem dở có thanh tiến độ và thời gian còn lại.', '“Tiếp tục xem” để xem tiếp, “Xem từ đầu” để xem lại.', '“+ Danh sách” để lưu phim, xem lại trong tab Lịch sử.', 'Tìm kiếm: gõ 2 chữ là có gợi ý phim (không cần dấu, không tốn đơn vị YouTube), chọn phim để mở ngay hoặc “Tìm tất cả kết quả”. Có 🔥 Đang hot (từ khóa cả nhà hay tìm) và ô Chọn nhanh thể loại.', 'Lịch sử → “Phim đã bỏ”: bấm 2 lần để hiện lại các phim đã bỏ.', 'Trang Kênh: mỗi kênh có ảnh bìa (phim mới nhất), logo, nhãn đỏ “+N mới”, 3 phim mới và nút ☆ Yêu thích. Thẻ lọc: Tất cả · Yêu thích · Phim ngắn · Hoạt hình · Phim lẻ. Giữ lâu trên kênh để xóa kênh.', 'Tab Lịch sử gom phim theo Hôm nay · Hôm qua · Tuần này · Tháng này · Trước đó, mỗi phim có thanh tiến độ và “Còn … phút”. Ô lọc: Tất cả · Đang xem dở · Đã xem hết. Xóa một phim: điện thoại vuốt sang trái; máy tính rê chuột rồi bấm ✕; TV giữ lâu OK.', '“Bình luận”: đọc bình luận của phim trên YouTube (Hay nhất / Mới nhất). OK để mở rộng bình luận dài. Cần API key, tốn 1 đơn vị hạn mức mỗi lần tải.'] },
       { img: 'g_anime', t: 'Hoạt hình nhiều tập', l: ['Các tập cùng một bộ được gộp thành 1 phim, thẻ phim ghi số tập.', 'Vào phim: “Xem từ tập 1” hoặc chọn tập trong Danh sách tập bên dưới.', 'Xem hết một tập, app tự chuyển sang tập sau. Xem dở thì nút ghi “Tiếp tục xem tập …”.'] },
       { img: 'g_chans', t: 'Kênh', l: ['Tất cả kênh bạn theo dõi. Chữ vàng là kênh có phim mới hôm nay. Kênh yêu thích có ★ và nằm đầu danh sách.', 'Kênh yêu thích (riêng từng hồ sơ): mở một kênh → “☆ Yêu thích”, hoặc trang chi tiết phim → “☆ Thích kênh này”, hoặc Cài đặt → Kênh yêu thích. Phim mới của các kênh này hiện ở hàng “Từ kênh yêu thích” đầu Trang chủ và trong ảnh lớn.', 'OK để xem phim mới nhất của kênh. Kênh hoạt hình ghi “Hoạt hình”, kênh phim lẻ ghi “Phim lẻ hay”.', 'Dấu “?” là kênh chưa tìm được (thường do hết hạn mức), app tự thử lại.'] },
       { img: 'g_cats', t: 'Danh mục và Tìm kiếm', l: ['16 thể loại, mỗi ô dùng ảnh của phim nổi bật trong thể loại đó.', 'Tìm kiếm: chọn chữ trên bàn phím màn hình, không cần gõ dấu.', '“Tìm gần đây”: 5 từ khóa vừa tìm (riêng từng hồ sơ), chọn để tìm lại ngay, khỏi gõ lại. “Xóa lịch sử tìm” để xóa.'] },
