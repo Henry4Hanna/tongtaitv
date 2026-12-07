@@ -136,9 +136,9 @@ body.car #rclose{display:none}
 .disc .shine{pointer-events:none}
 .rin{padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:calc(30px + env(safe-area-inset-bottom))}
 .cb,.rx,.chip{font-family:inherit}
-.wxb{display:none;margin-top:10px;border-radius:18px;overflow:hidden;cursor:pointer;border:1px solid #ffffff1f;background:linear-gradient(110deg,#2a3f66cc,#16213acc);transition:background .5s}
+.wxb{display:none;margin-top:10px;border-radius:18px;overflow:hidden;cursor:pointer;border:1px solid #ffffff14;background:#ffffff0d;transition:background .5s}
 .wxb.on{display:block}
-.wxb.sun{background:linear-gradient(110deg,#c8622a99,#ffb34766)}.wxb.hot{background:linear-gradient(110deg,#ff7a3caa,#b3261eaa)}.wxb.cold{background:linear-gradient(110deg,#5a7fb0aa,#22324fcc)}.wxb.night{background:linear-gradient(110deg,#1b1f3add,#3a2a5acc)}
+
 .wxbm{display:flex;align-items:center;gap:10px;padding:8px 12px}
 .wxb .wbi{width:44px;height:44px;flex:none;transform:scale(.7);transform-origin:center;margin:-6px}
 .wbt{font-size:22px;font-weight:800;line-height:1;white-space:nowrap}.wbt small{display:block;font-size:11px;font-weight:600;opacity:.85;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
@@ -351,7 +351,7 @@ function showWx(){var w=WX;if(!w)return false;var hr=new Date().getHours(),tom=h
  clearTimeout(wxT);wxT=setTimeout(function(){x.classList.remove('on')},11000);return true;}
 $('wxx').onclick=function(){clearTimeout(wxT);$('wx').classList.remove('on')};
 // 2.59.1: thanh thời tiết luôn hiện dưới dòng ON AIR (chạm để mở / thu câu tổng tài); 3 ngày tới
-var WDN=['CN','T2','T3','T4','T5','T6','T7'],WIC={storm:'⛈',rain:'🌧',snow:'🌨',fog:'🌫',hot:'🥵',cold:'❄️',sun:'☀️',cloud:'⛅'},wbT=null,wbOpen=false;
+var WDN=['CN','T2','T3','T4','T5','T6','T7'],WIC={storm:'⛈',rain:'🌧',snow:'🌨',fog:'☁️',hot:'🥵',cold:'❄️',sun:'☀️',cloud:'⛅'},wbT=null,wbOpen=false;
 function d0(c){return WX&&WX.f?Math.round(c*9/5+32)+'°':Math.round(c)+'°';}
 function paintWb(flash){var w=WX,x=$('wxb');if(!w||!w.now){x.classList.remove('on');return;}
  var hr=new Date().getHours(),tom=hr>=17&&w.days&&w.days[1],dd=tom?w.days[1]:(w.days&&w.days[0]),
