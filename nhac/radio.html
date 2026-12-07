@@ -136,8 +136,8 @@ body.car #rclose{display:none}
 .disc .shine{pointer-events:none}
 .rin{padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:calc(30px + env(safe-area-inset-bottom))}
 .cb,.rx,.chip{font-family:inherit}
-.wx{position:fixed;z-index:35;max-width:436px;margin:0 auto;bottom:calc(22px + env(safe-area-inset-bottom));left:12px;right:12px;bottom:22px;border-radius:24px;padding:16px;overflow:hidden;background:linear-gradient(160deg,#2a3f66,#16213a);box-shadow:0 16px 40px #000c,inset 0 0 0 1px #ffffff1f;transform:translateY(130%);transition:transform .6s cubic-bezier(.2,.9,.3,1.15)}
-.wx.on{transform:none}
+.wx{position:fixed;z-index:35;max-width:436px;margin:0 auto;bottom:calc(22px + env(safe-area-inset-bottom));left:12px;right:12px;bottom:22px;border-radius:24px;padding:16px;overflow:hidden;background:linear-gradient(160deg,#2a3f66,#16213a);box-shadow:0 16px 40px #000c,inset 0 0 0 1px #ffffff1f;transform:translateY(130%);visibility:hidden;opacity:0;transition:transform .6s cubic-bezier(.2,.9,.3,1.15),opacity .3s,visibility 0s linear .6s}
+.wx.on{transform:none;visibility:visible;opacity:1;transition:transform .6s cubic-bezier(.2,.9,.3,1.15),opacity .3s,visibility 0s}
 .wx.sun{background:linear-gradient(160deg,#ffb347,#c8622a)}
 .wx.cold{background:linear-gradient(160deg,#5a7fb0,#22324f)}
 .wx.hot{background:linear-gradient(160deg,#ff7a3c,#b3261e)}

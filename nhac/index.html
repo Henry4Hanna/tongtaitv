@@ -1002,7 +1002,7 @@ body.tv .hometv{display:none}
   };
   function openRadio() {
     if (!songs.length) return;
-    if (!rdF) { rdF = document.createElement('iframe'); rdF.title = 'Radio Tổng Tài'; rdF.src = 'radio.html?v=25110'; rdF.onload = function () { if (rdOn && rdWin().radioOpen) rdWin().radioOpen(); }; $('rdw').appendChild(rdF); }
+    if (!rdF) { rdF = document.createElement('iframe'); rdF.title = 'Radio Tổng Tài'; rdF.src = 'radio.html?v=25111'; rdF.onload = function () { if (rdOn && rdWin().radioOpen) rdWin().radioOpen(); }; $('rdw').appendChild(rdF); }
     else if (rdWin() && rdWin().radioOpen) setTimeout(function () { rdWin().radioOpen(); }, 30);
     rdOn = true; close(); $('rdw').classList.add('open'); document.body.classList.add('rdopen');
     if (au.paused) au.play().catch(function () { rdTap(); });   // phát ngay trong lúc chạm (iPhone cần); mở bằng link thì chờ chạm
