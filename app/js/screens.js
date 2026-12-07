@@ -315,6 +315,46 @@
     };
     im.src = String(f.thumb).replace(/\/(hq|sd|maxres)default\.jpg/, '/mqdefault.jpg');
   }
+  // 2.59.0: thời tiết trên khung theo mùa (cùng nguồn với Radio: worker /wx, theo vị trí mạng)
+  var SW_L = {
+    storm: ['Ngoài trời có giông. <i>Ở yên trong nhà xem phim với anh.</i>', 'Sấm to thế này, <i>sợ thì cứ ngồi sát anh.</i>'],
+    rain: ['Mưa thế này, <i>ở nhà xem phim với anh là đúng nhất.</i>', 'Trời mưa rồi. <i>Pha ly trà nóng, anh mở phim cho em.</i>'],
+    snow: ['Tuyết rơi rồi. <i>Quấn chăn vào, phim hay đang chờ.</i>', 'Ngoài kia lạnh buốt, <i>trong này có anh và một bộ phim.</i>'],
+    fog: ['Sương mù dày. <i>Hôm nay đừng ra đường, xem phim với anh.</i>', 'Sương mù thế này, <i>ở nhà là an toàn nhất.</i>'],
+    hot: ['Trời nóng quá. <i>Bật máy lạnh, uống nước, rồi xem phim.</i>', 'Nóng thế này, <i>ở trong nhà xem phim với anh đi.</i>'],
+    cold: ['Trời lạnh rồi. <i>Mặc thêm áo, rồi ngồi gần anh xem phim.</i>', 'Lạnh thế này, <i>uống ly gì nóng rồi xem phim nhé.</i>'],
+    sun: ['Nắng đẹp như em. <i>Xem xong một phim rồi đi dạo nhé.</i>', 'Trời đẹp thế này, <i>tối nay anh dành cả buổi xem phim với em.</i>'],
+    cloud: ['Trời nhiều mây. <i>Không có nắng thì đã có anh và phim hay.</i>', 'Trời âm u, <i>hợp để cuộn chăn xem phim.</i>']
+  };
+  var SW_D = { storm: 'Giông', rain: 'Mưa', snow: 'Tuyết', fog: 'Sương mù', hot: 'Nắng nóng', cold: 'Lạnh', sun: 'Trời quang', cloud: 'Nhiều mây' };
+  var SW_I = { storm: '⛈', rain: '🌧', snow: '🌨', fog: '🌫', hot: '🥵', cold: '❄️', sun: '☀️', cloud: '⛅' };
+  function swKind(c, t) { if (c >= 95) return 'storm'; if ((c >= 71 && c <= 77) || c === 85 || c === 86) return 'snow'; if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) return 'rain'; if (c === 45 || c === 48) return 'fog'; if (t >= 32) return 'hot'; if (t <= 12) return 'cold'; if (c <= 1) return 'sun'; return 'cloud'; }
+  function ssnWeather(ban, before) {
+    var base = String(C.STATS_URL || Settings.get('STATS_URL') || '').replace(/\/+$/, '');
+    if (!base) return;
+    function draw(j) {
+      if (!j || !j.ok || !j.now) return;
+      var hr = new Date().getHours(), tom = hr >= 17 && j.days && j.days[1], dd = tom ? j.days[1] : (j.days && j.days[0]);
+      var c = tom ? dd.c : j.now.c, t = tom ? dd.mx : j.now.t, k = swKind(c, t);
+      function deg(x) { return j.f ? Math.round(x * 9 / 5 + 32) + '°' + (x === t ? 'F' : '') : Math.round(x) + '°' + (x === t ? 'C' : ''); }
+      var pill = el('div', 'ssnwx');
+      pill.appendChild(el('span', 'ssnwi', SW_I[k] || '⛅'));
+      var tx = el('div', ''); tx.appendChild(el('b', '', deg(t)));
+      tx.appendChild(el('small', '', (tom ? 'Ngày mai · ' : '') + SW_D[k] + (dd ? ' · ' + deg(dd.mn) + ' – ' + deg(dd.mx) : '') + (dd && dd.p >= 40 ? ' · mưa ' + dd.p + '%' : '') + (j.city && !UI.isMobile() ? '' : j.city ? ' · ' + j.city : '')));
+      pill.appendChild(tx);
+      ban.appendChild(pill);
+      var say = el('div', 'ssnsay'); var day = new Date().getDate();
+      say.innerHTML = '👑 ' + (tom ? 'Ngày mai: ' : '') + SW_L[k][day % 2];
+      ban.insertBefore(say, before);
+      ban.classList.add('haswx');
+    }
+    var ck = null; try { ck = JSON.parse(sessionStorage.getItem('tt.wx') || 'null'); } catch (e) { /* bỏ qua */ }
+    if (ck && Date.now() - ck.at < 30 * 60e3) { draw(ck.j); return; }
+    fetch(base + '/wx').then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.ok) { try { sessionStorage.setItem('tt.wx', JSON.stringify({ at: Date.now(), j: j })); } catch (e) { /* bỏ qua */ } }
+      draw(j);
+    }).catch(function () { /* worker chưa có /wx: không hiện */ });
+  }
   function seasonRow() {
     var S = seasonNow();
     var r = UI.row('Hôm nay chọn cho cả nhà', 'đổi mỗi ngày');
@@ -329,6 +369,7 @@
     ban.appendChild(el('div', 'ssnart', art[0]));
     ban.appendChild(el('div', 'ssnday', now.getDate() + '/' + (now.getMonth() + 1) + ' · ' + art[1]));
     var bt = el('div', 'ssnbt'); bt.appendChild(el('b', '', S.ic + ' ' + S.t)); bt.appendChild(el('span', '', S.s)); ban.appendChild(bt);
+    ssnWeather(ban, bt);   // 2.59.0: thời tiết hôm nay (tối: ngày mai) + câu tổng tài
     var body = el('div', 'ssnbody');
     var head = r.wrap.querySelector('.rowhead');
     r.wrap.insertBefore(ban, head);
@@ -7319,7 +7360,7 @@
       { t: 'Đoán tên bài hát', l: ['Trang chủ → ô Câu đố → tab “Bài hát” → Chơi ngay.', 'Nghe đoạn nhạc, đọc câu hát, chọn 1 trong 4 tên bài. 10 câu mỗi lượt, 20 giây mỗi câu.', 'Đúng +10 điểm. Đúng cả 10 câu được huy hiệu “Tai nghe tổng tài”.'] },
       { t: 'Lời nhắn gia đình', l: ['Trang phim → “✉ Gửi cho…” → chọn người nhận → chọn câu có sẵn hoặc tự viết.', 'Người nhận mở app là thấy, cả trên máy khác nhờ đồng bộ Google. Có nút Xem ngay, Danh sách, Để sau.', 'Gửi 5 lời nhắn được huy hiệu “Người đưa thư”.'] },
       { svg: REMOTE, t: 'Remote', l: ['Mũi tên để di chuyển, OK để chọn. Ô đang chọn có viền trắng.', 'Đồng hồ góc trên: Cài đặt → Giao diện → Đồng hồ: 24 giờ hoặc 12 giờ (AM/PM).', 'Bấm OK 2 lần thật nhanh: về Trang chủ từ bất kỳ đâu (kể cả đang xem phim). Tắt được trong Cài đặt → Remote.', 'Back để quay lại trang trước. Ở trang chủ bấm Back 2 lần để thoát app.', 'GIỮ LÂU nút OK (khoảng 1 giây): hỏi xóa phim ở Lịch sử, xóa kênh, xóa hồ sơ.'] },
-      { img: 'g_home', t: 'Trang chủ', l: ['Ảnh lớn đầu trang là phim mới nhất. “Xem ngay” để phát, “Chi tiết” để xem thông tin.', 'Các hàng: Tiếp tục xem, Từ kênh yêu thích (mặc định ẩn), Phim mới cập nhật, Đang hot, Đề xuất cho <tên hồ sơ> (theo 2 thể loại người đó hay xem), Top 10 phim trong tuần, Phim lẻ hay, Hoạt hình.', 'Mỗi hồ sơ tự sắp xếp thứ tự các hàng: Cài đặt → Trang chủ → Sắp xếp các hàng.', 'Dòng vàng cạnh “Phim mới cập nhật” cho biết còn bao lâu app tự lấy phim mới.', 'Hàng theo mùa (🎄 Giáng sinh, 🧧 Tết, 💝 Valentine, 🥮 Trung thu, 👩 Ngày của Mẹ, 🎃 Halloween…) nằm trên cùng Trang chủ, khoảng 1–3 tuần trước dịp. App chọn trong phim ngắn (không lấy phim lẻ, hoạt hình) những phim gần giống không khí dịp lễ (chữ trong tên và mô tả, thể loại, màu ảnh bìa); dấu nhỏ trên ảnh cho biết vì sao phim được chọn. Ảnh đầu hàng và bộ phim đổi mỗi ngày. Trong mùa lễ, hàng “Đề xuất cho bạn” tạm ẩn; hết mùa thì hiện lại. Tắt trong Cài đặt → Trang chủ.', 'Cài đặt chia thẻ: Tất cả · Giao diện · Xem phim · Gia đình · Nâng cao. Ô 🔍 trên cùng để tìm nhanh một cài đặt (gõ không dấu cũng được, ví dụ: pin, phu de).'] },
+      { img: 'g_home', t: 'Trang chủ', l: ['Ảnh lớn đầu trang là phim mới nhất. “Xem ngay” để phát, “Chi tiết” để xem thông tin.', 'Các hàng: Tiếp tục xem, Từ kênh yêu thích (mặc định ẩn), Phim mới cập nhật, Đang hot, Đề xuất cho <tên hồ sơ> (theo 2 thể loại người đó hay xem), Top 10 phim trong tuần, Phim lẻ hay, Hoạt hình.', 'Mỗi hồ sơ tự sắp xếp thứ tự các hàng: Cài đặt → Trang chủ → Sắp xếp các hàng.', 'Dòng vàng cạnh “Phim mới cập nhật” cho biết còn bao lâu app tự lấy phim mới.', 'Hàng theo mùa (🎄 Giáng sinh, 🧧 Tết, 💝 Valentine, 🥮 Trung thu, 👩 Ngày của Mẹ, 🎃 Halloween…) nằm trên cùng Trang chủ, khoảng 1–3 tuần trước dịp. App chọn trong phim ngắn (không lấy phim lẻ, hoạt hình) những phim gần giống không khí dịp lễ (chữ trong tên và mô tả, thể loại, màu ảnh bìa); dấu nhỏ trên ảnh cho biết vì sao phim được chọn. Ảnh đầu hàng và bộ phim đổi mỗi ngày. Trong mùa lễ, hàng “Đề xuất cho bạn” tạm ẩn; hết mùa thì hiện lại. Góc trái khung có thời tiết hôm nay (sau 5 giờ chiều là ngày mai) kèm một câu tổng tài, cần máy chủ Tổng Tài đã cập nhật. Tắt trong Cài đặt → Trang chủ.', 'Cài đặt chia thẻ: Tất cả · Giao diện · Xem phim · Gia đình · Nâng cao. Ô 🔍 trên cùng để tìm nhanh một cài đặt (gõ không dấu cũng được, ví dụ: pin, phu de).'] },
       { img: 'g_play', t: 'Xem phim', l: ['OK: tạm dừng / phát. Trái / phải: tua 10 giây (bấm liên tục để tua nhanh).', 'Mũi tên lên: chọn các nút −10s, +10s, Danh sách, Bỏ phim, Phụ đề, Hẹn giờ, Chất lượng. Bấm ▲ 2 lần nhanh: bật/tắt phụ đề tiếng Việt.', 'Thanh điều khiển tự ẩn sau 5 giây. Back để thoát phim, app nhớ chỗ đang xem.'] },
       { img: 'g_quality', t: 'Phụ đề và chất lượng', l: ['Nút Phụ đề: bật/tắt phụ đề tiếng Việt (YouTube tự dịch nếu phim chỉ có phụ đề khác).', 'Nút Chất lượng: Tự động, 4K, 1080p, 720p… app đổi kích thước khung phát để YouTube chọn mức tương ứng, mất vài giây mới đổi. YouTube vẫn có thể tự hạ khi mạng yếu hoặc video không có mức đó.', 'Bỏ phim: ẩn phim lỗi. Hiện lại trong Lịch sử hoặc Cài đặt.'] },
       { img: 'g_detail', t: 'Tiếp tục xem', l: ['Phim xem dở có thanh tiến độ và thời gian còn lại.', '“Tiếp tục xem” để xem tiếp, “Xem từ đầu” để xem lại.', '“+ Danh sách” để lưu phim, xem lại trong tab Lịch sử.', 'Tìm kiếm: gõ 2 chữ là có gợi ý phim (không cần dấu, không tốn đơn vị YouTube), chọn phim để mở ngay hoặc “Tìm tất cả kết quả”. Có 🔥 Đang hot (từ khóa cả nhà hay tìm) và ô Chọn nhanh thể loại.', 'Lịch sử → “Phim đã bỏ”: bấm 2 lần để hiện lại các phim đã bỏ.', 'Trang Kênh: mỗi kênh có ảnh bìa (phim mới nhất), logo, nhãn đỏ “+N mới”, 3 phim mới và nút ☆ Yêu thích. Thẻ lọc: Tất cả · Yêu thích · Phim ngắn · Hoạt hình · Phim lẻ. Giữ lâu trên kênh để xóa kênh.', 'Tab Lịch sử gom phim theo Hôm nay · Hôm qua · Tuần này · Tháng này · Trước đó, mỗi phim có thanh tiến độ và “Còn … phút”. Ô lọc: Tất cả · Đang xem dở · Đã xem hết. Xóa một phim: điện thoại vuốt sang trái; máy tính rê chuột rồi bấm ✕; TV giữ lâu OK.', '“Bình luận”: đọc bình luận của phim trên YouTube (Hay nhất / Mới nhất). OK để mở rộng bình luận dài. Cần API key, tốn 1 đơn vị hạn mức mỗi lần tải.'] },

@@ -2379,7 +2379,7 @@ html.elder.mobile #pl-btns .plb.big.wide { min-width: 72px; padding: 0 12px; }
 html.elder #pl-ui .pl-track { margin: 0 26px; }
 html.elder.mobile #pl-ui .pl-track { margin: 0 18px; }
 /* 2.47.6: số BUILD của file giao diện (app so với config.js; khác thì tự tải lại) — đổi mỗi bản */
-:root { --tt-build: 238; }
+:root { --tt-build: 239; }
 /* 2.47.9: nút xe 🚗 kế bên Sáng/Tối */
 .mobile .mcarbtn { right: 48px !important; }
 .carbtn svg { width: 60%; height: 60%; }
@@ -3199,3 +3199,19 @@ html.light .chc { background: #fff; border-color: #e6e1d8; } html.light .chfb { 
 .mobile .chfav { margin: 6px 12px 12px; height: 36px; font-size: 13.5px; }
 .mobile .chc .chcm.focus { outline: none; }
 .scti em { font-style: normal; color: #F3D27A; } html.light .scti em { color: #8A5A0E; }
+/* 2.59.0: thời tiết trên khung theo mùa */
+.ssnwx { position: absolute; left: 18px; top: 16px; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 8px 16px 8px 10px; border-radius: 20px; background: rgba(0,0,0,.42); border: 1px solid rgba(255,255,255,.14); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #fff; animation: ssnwxin .5s; max-width: calc(100% - 140px); }
+@keyframes ssnwxin { from { transform: translateY(-8px); opacity: 0; } }
+.ssnwi { font-size: 36px; line-height: 1; }
+.ssnwx b { display: block; font-size: 28px; font-weight: 900; line-height: 1.1; }
+.ssnwx small { display: block; font-size: 16px; font-weight: 600; opacity: .88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ssnban.haswx .ssnday { display: none; }
+.ssnsay { position: relative; z-index: 1; margin: 0 0 12px; font-size: 18px; line-height: 1.4; color: #fff; background: rgba(0,0,0,.32); border-radius: 14px; padding: 9px 12px; }
+.ssnsay i { font-style: normal; color: #ffd38a; font-weight: 700; }
+.ssnban.haswx .ssnbt { margin-top: 0; }
+.ssnban.haswx { padding-top: 110px; }
+.mobile .ssnban.haswx { padding-top: 66px; min-height: 0; }
+.mobile .ssnban.haswx .ssnday { display: block; }
+.mobile .ssnwx { left: 12px; top: 10px; gap: 8px; padding: 5px 11px 5px 7px; border-radius: 15px; max-width: calc(100% - 120px); }
+.mobile .ssnwi { font-size: 22px; } .mobile .ssnwx b { font-size: 17px; } .mobile .ssnwx small { font-size: 10.5px; }
+.mobile .ssnsay { font-size: 11.5px; padding: 6px 9px; border-radius: 10px; margin-bottom: 8px; max-width: 78%; }
