@@ -324,7 +324,7 @@
     // Điện thoại: chỉ hiện nút Quay lại khi có trang để quay lại
     setInterval(function () {
       var full = w.Player.isOpen() && !(w.Player.isMini && w.Player.isMini());
-      var need = full || (w.Screens.depth && w.Screens.depth() > 1) || !w.UI.isMobile();
+      var need = full || (w.Screens.depth && w.Screens.depth() > 1);   // 2.62.0: máy tính cũng chỉ hiện khi có trang để quay lại (trước đây đè lên Trang chủ)
       bk.style.display = need ? '' : 'none';
       bk.classList.toggle('inplayer', full);
       // 2.48.1: máy tính / xe Tesla: đang xem phim có nút ✕ to ở góc trên (trước chỉ có nút nhỏ ở góc dưới, dễ bị che)

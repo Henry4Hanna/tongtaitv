@@ -453,6 +453,54 @@
       draw(j);
     }).catch(function () { /* worker chưa có /wx: chỉ hiện câu theo mùa */ });
   }
+  // 2.62.0: hàng "Hôm nay chọn cho cả nhà" tự trượt sang trái mỗi 4 giây; dừng khi rê chuột / chạm / remote vào hàng, rời ra 3 giây chạy tiếp
+  function ssnAuto(wrap, tr) {
+    if (Settings.get('SSN_AUTO') === false || (w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    var head = wrap.querySelector('.rowhead'), live = el('span', 'ssnlive', ''), dots = el('div', 'ssndots');
+    if (head) head.appendChild(live);
+    tr.parentNode.insertBefore(dots, tr.nextSibling);
+    var hold = 0, idx = 0, anim = 0;
+    function cards() { return [].filter.call(tr.children, function (c) { return c.classList && c.classList.contains('card'); }); }
+    var n = cards().length;
+    for (var i = 0; i < n; i++) dots.appendChild(el('i'));
+    function paint() {
+      var cs = cards(), x = tr.scrollLeft + 10, k = 0;
+      for (var j = 0; j < cs.length; j++) if (cs[j].offsetLeft - (cs[0] ? cs[0].offsetLeft : 0) <= x) k = j;
+      idx = k;
+      [].forEach.call(dots.children, function (dd, j) { dd.classList.toggle('on', j === k); });
+      var paused = Date.now() < hold;
+      live.className = 'ssnlive' + (paused ? ' paused' : '');
+      live.textContent = paused ? '⏸ Đang dừng' : '● Tự chạy';
+    }
+    function glide(to) {
+      var from = tr.scrollLeft, t0 = 0, dur = 900, my = ++anim;
+      function f(ts) {
+        if (my !== anim) return;
+        if (!t0) t0 = ts;
+        var q = Math.min(1, (ts - t0) / dur), e = q < .5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2;
+        tr.scrollLeft = from + (to - from) * e;
+        if (q < 1) w.requestAnimationFrame(f); else paint();
+      }
+      w.requestAnimationFrame(f);
+    }
+    function pause(ms) { hold = Date.now() + (ms || 3000); anim++; paint(); }
+    function inRow() { var c = Nav.cur; return !!(c && c.closest && c.closest('.row-season') === wrap); }
+    wrap.addEventListener('mouseenter', function () { pause(864e5); });
+    wrap.addEventListener('mouseleave', function () { hold = Date.now() + 3000; paint(); });
+    ['touchstart', 'wheel', 'pointerdown'].forEach(function (ev) { tr.addEventListener(ev, function () { pause(6000); }, { passive: true }); });
+    tr.addEventListener('scroll', function () { if (!anim || Date.now() < hold) paint(); }, { passive: true });
+    var tm = setInterval(function () {
+      if (!d.body.contains(wrap)) { clearInterval(tm); return; }
+      if (inRow()) { hold = Date.now() + 3000; paint(); return; }
+      if (Date.now() < hold || wrap.offsetParent === null || d.hidden || (Player.isOpen && Player.isOpen())) { paint(); return; }
+      var cs = cards(); if (cs.length < 2) return;
+      var max = tr.scrollWidth - tr.clientWidth;
+      if (tr.scrollLeft >= max - 6) { glide(0); return; }   // hết hàng: trượt về đầu
+      var next = cs[Math.min(cs.length - 1, idx + 1)], base = cs[0].offsetLeft;
+      glide(Math.min(max, next.offsetLeft - base));
+    }, 4000);
+    paint();
+  }
   function seasonRow() {
     var S = seasonNow();
     var r = UI.row('Hôm nay chọn cho cả nhà', 'đổi mỗi ngày');
@@ -506,6 +554,7 @@
           if (th && tags[it.id]) th.appendChild(el('span', 'ssntag', tags[it.id] === '🔤' ? '🔤 hợp dịp' : tags[it.id] === '🎨' ? '🎨 màu ảnh' : '🏷 thể loại'));
           return c;
         });
+        ssnAuto(r.wrap, r.track);   // 2.62.0: tự trượt sang trái
       }
       // đọc màu ảnh bìa cho phim chưa có (chạy nền, dùng cho lần mở sau)
       var need = all.filter(function (f) { return !tcGet()[f.id]; }).sort(function (a, b) { return why(b).s - why(a).s; }).slice(0, 40), i = 0;
@@ -3231,6 +3280,7 @@
       if (m === 'auto') return { t: 'Tự động · ' + (th ? th.name : 'không có'), on: true };
       return { t: (th ? th.name : m) + ' (chọn tay)', on: true };
     }, function () { push(SeasonPick()); }));
+    opt('SSN_AUTO', 'Hàng “Hôm nay chọn cho cả nhà” tự chạy', 'Phim tự trượt sang trái mỗi 4 giây. Tự dừng khi rê chuột, chạm hoặc bấm remote vào hàng. Tắt nếu thấy chóng mặt', [{ v: true, t: 'Bật', on: true }, { v: false, t: 'Tắt' }]);   // 2.62.0
     opt('SEASON_FX', 'Hiệu ứng rơi (tuyết, hoa, lá, bóng bay…)', 'Ít 2 hình · Vừa 4 · Nhiều 6 (mặc định Ít). Chọn Vừa/Nhiều, hoặc Tắt nếu TV chạy chậm. Vẫn giữ dây đèn và hình trên logo', [{ v: false, t: 'Tắt' }, { v: 'low', t: 'Ít', on: true }, { v: 'mid', t: 'Vừa', on: true }, { v: 'high', t: 'Nhiều', on: true }]);
 
     sec('Cập nhật phim mới');
@@ -7635,7 +7685,7 @@
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><circle cx="100" cy="52" r="30" fill="none" stroke="#2A3042" stroke-width="10"/><path d="M100 22a30 30 0 0 1 26 45" fill="none" stroke="#E8B04B" stroke-width="10" stroke-linecap="round"/><text x="100" y="58" text-anchor="middle" font-size="16" font-weight="800" fill="#F4F1EC" font-family="sans-serif">1 giờ</text><text x="100" y="106" text-anchor="middle" font-size="13" fill="#9AA0AE" font-family="sans-serif">18:00 – 21:00</text></svg>', t: 'Giới hạn giờ xem', l: ['Cài đặt → Hồ sơ người xem → Giới hạn giờ xem (cần mã PIN người lớn). Chọn hồ sơ, đặt số giờ mỗi ngày, cuối tuần, khung giờ được xem, nhắc trước 5 hoặc 10 phút.', 'Sắp hết giờ: góc màn hình nhắc “còn 5 phút”. Hết giờ: phim dừng, hiện màn hình “Hết giờ xem phim hôm nay”. Vẫn nghe nhạc được.', 'Người lớn bấm “Người lớn: thêm giờ”, nhập mã PIN, cho thêm 15 / 30 / 60 phút.', 'Giới hạn đồng bộ qua Google nên áp dụng trên mọi máy của gia đình. Thời gian xem tính theo thống kê xem của hồ sơ.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><rect x="24" y="18" width="152" height="44" rx="8" fill="#E8B04B"/><rect x="24" y="70" width="34" height="32" rx="6" fill="#3A4258"/><rect x="63" y="70" width="34" height="32" rx="6" fill="#3A4258"/><rect x="102" y="70" width="34" height="32" rx="6" fill="#3A4258"/><rect x="141" y="70" width="35" height="32" rx="6" fill="#3A4258"/></svg>', t: 'Chế độ ông bà', l: ['Giao diện chữ to, nút lớn cho người lớn tuổi: phim đang xem dở với nút Xem tiếp, và 8 nút Phim mới · Phim hot · Top 10 · Thể loại · Phim lẻ · Hoạt hình · Nghe nhạc · Lịch sử.', 'Bật riêng cho từng hồ sơ: chọn hồ sơ của ông bà → Cài đặt → Hồ sơ người xem → Chế độ ông bà: Bật.', 'Mở app vào thẳng hồ sơ (Cài đặt → Hồ sơ người xem): riêng từng máy, ví dụ TV của ông bà mở app là vào ngay, không hỏi Ai đang xem.', 'Khi xem phim: thời gian ghi rõ “Còn 18 phút”, chữ phụ đề to. Trang Nghe nhạc: ảnh phim, 3 câu hát chữ to, nút Dừng lớn.', 'Thoát hoặc đổi người: giữ OK trên hình hồ sơ ở góc trên (điện thoại: chạm giữ 2 giây vào tên) rồi nhập mã PIN người lớn.'] },
       { img: 'g_elder2', t: 'Ông bà thích và Nghe nhạc', l: ['Mục lục bên trái (TV: ▲ ▼ chọn mục, ▶ vào trong, ◀ về mục lục). “Ông bà thích” gom sẵn phim Sinh đôi, Trẻ em, Hài, Ông bà, Làng quê, Gia đình; chọn ô ở trên để lọc.', 'Nghe nhạc: bài kế tiếp ở trên, bài đang phát và lời hát chữ to ở dưới, nút Dừng · Hẹn tắt · Bài sau. Rời mục Nhạc là nhạc tự tắt.', 'Cài đặt của ông bà (⚙ trên thanh trên): Màn hình, Cỡ chữ, Phụ đề, Tự phát phim tiếp, Âm lượng nhạc, Giờ đi ngủ, loại phim ông bà thích, thống kê xem và nghe nhạc. Về giao diện thường cần mã PIN người lớn.'] },
-      { img: 'g_car', t: 'Chế độ xe Tesla', l: ['Bản web: bấm nút hình xe hơi cạnh nút Sáng/Tối. Trên trình duyệt xe Tesla app tự bật (Cài đặt → Xe Tesla: Tự động · Bật · Tắt).', 'Ô lớn: Xem tiếp, Chỉ nghe tiếng, Phim mới, Top 10, Nhạc, Bốc thăm, Lịch sử.', 'Chỉ nghe tiếng: tắt hình khi đang lái, ghi đã nghe bao lâu và còn bao nhiêu phút. Đang xem: nút vàng “✕ Về trang xe” ở góc trên.'] },
+      { img: 'g_car', t: 'Chế độ xe Tesla', l: ['Bản web: bấm nút hình xe hơi cạnh nút Sáng/Tối. Trên trình duyệt xe Tesla app tự bật (Cài đặt → Xe Tesla: Tự động · Bật · Tắt).', 'Thanh trên gọn: logo, thời tiết và đồng hồ to. Ô lớn: Xem tiếp, Chỉ nghe tiếng (cột nút cao bằng khung ảnh), Phim mới, Top 10, Nhạc, Radio, Bốc thăm, Lịch sử và ✕ Thoát (ô đỏ cuối hàng).', 'Chỉ nghe tiếng: tắt hình khi đang lái, ghi đã nghe bao lâu và còn bao nhiêu phút. Đang xem: nút vàng “✕ Về trang xe” ở góc trên.'] },
       { img: 'g_mini', t: 'Khung phim nhỏ (điện thoại)', l: ['Đang xem phim: vuốt xuống hoặc bấm nút thu nhỏ. Phim chạy trong khung nhỏ ở góc, vẫn lướt app bình thường.', 'Khung theo chiều của phim: phim quay dọc thì khung dọc, phim ngang thì khung ngang (cầm điện thoại dọc hay ngang đều vậy). Bấm vào khung để phóng to lại, ✕ để đóng.', 'Xem dở trên iPhone, mở TV hoặc máy tính thấy ô “Xem dở trên iPhone” để xem tiếp.'] },
       { img: 'g_cats', t: 'Phim lẻ, Hành động, Hoạt hình', l: ['Trang chủ có hàng Phim lẻ hay và Hoạt hình. Điện thoại có nút 🔥 Mới · 🎬 Phim lẻ · ✨ Hoạt hình: chọn Phim lẻ hay Hoạt hình thì chỉ còn Top 10, Đề xuất và tới 40 phim của loại đó. Máy tính, TV: Trang chủ có sẵn Top 10, Đề xuất và tới 40 phim riêng cho Phim lẻ và cho Hoạt hình.', 'Danh mục → Hành động: phim lẻ võ thuật, xã hội đen, báo thù (không phải phim tổng tài).', 'Phim lẻ có nhãn thể loại trên ảnh: Hành động, Kinh dị, Hài, Tình cảm…', 'Nhãn AI: app tự gắn khi người đăng khai báo phim do AI tạo. YouTube có chữ AI mà app chưa gắn thì vào trang phim, bấm 🤖 Gắn AI. Gắn 2 phim cùng kênh thì cả kênh tự gắn AI. Bấm lại để bỏ.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><circle cx="62" cy="58" r="22" fill="#DDEBFF"/><circle cx="138" cy="58" r="22" fill="#FFE4EE"/><path d="M88 58h24" stroke="#3ddc84" stroke-width="4" stroke-dasharray="4 4"/><path d="M86 40a20 20 0 0 1 28 0M80 32a30 30 0 0 1 40 0" stroke="#E8B04B" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="58" y="90" width="84" height="18" rx="9" fill="#E8B04B"/><text x="100" y="103" text-anchor="middle" font-size="11" font-weight="800" fill="#1a1206" font-family="sans-serif">4 8 2 7</text></svg>', t: 'Xem chung từ xa', l: ['Hai nhà ở hai nơi cùng xem một phim, chạy cùng lúc từng giây. Cần máy chủ thống kê (STATS_URL), giống trang quản trị.', 'Tạo phòng: mở trang phim → 📡 Xem chung từ xa (điện thoại là ô “Xem chung”). App hiện mã phòng 4 số và mã QR, dùng được 6 tiếng.', 'Mời: bấm 💬 Gửi link để gửi qua tin nhắn, Zalo, Messenger. Người nhận bấm link → “📡 Vào xem chung”. Trên TV: vào Tìm kiếm, gõ 4 số mã phòng.', 'Đang xem: ai bấm chạy, dừng hay tua thì máy kia làm theo, có thông báo nhỏ (“Mẹ đã tạm dừng · 42:15”). Thanh trên cùng có hình những người trong phòng, nút ➕ Mời và Rời.', 'Thả emoji ❤️😂😭😡🔥 hoặc câu nhanh (Hay quá!, Chờ chút, Tua lại đi…) thì hiện trên màn hình mọi người. Tối đa 6 người một phòng.', 'Lỡ đóng phim: nút xanh “📡 Phòng … · Xem tiếp” ở dưới để quay lại (bấm ✕ trên nút để rời phòng). Mở lại app trong 6 tiếng thì tự vào lại phòng cũ.', 'Trên TV (remote): bấm ▲ lên thanh trên cùng, có nút 📡 mã phòng (bấm OK để xem tiếp) và nút ✕ kế bên: chọn ✕ rồi bấm OK để rời phòng xem chung.'] },
@@ -7650,7 +7700,7 @@
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#14162a"/><text x="100" y="66" text-anchor="middle" font-size="44" font-family="sans-serif">🌙</text><text x="100" y="102" text-anchor="middle" font-size="14" fill="#DCE3FF" font-family="sans-serif">22:00 · Chúc ngủ ngon</text></svg>', t: 'Chế độ ngủ, sinh nhật, báo cáo tuần', l: ['Chế độ ngủ (Cài đặt → Giao diện): tới giờ, màn hình tối dần, âm lượng nhỏ lại, hết phim không tự phát tiếp; 30 giây sau app tắt (TV) hoặc màn hình tối (trình duyệt). Có nút “Xem thêm 15 phút”.', 'Ngày sinh của hồ sơ (Cài đặt → Hồ sơ người xem): hôm đó app chúc mừng, pháo bông, nhạc sinh nhật và thêm 30 phút xem phim nếu có giới hạn.', 'Hồ sơ xem báo cáo tuần (Cài đặt → Hồ sơ người xem, cần PIN): thứ Hai đến thứ Tư, Trang chủ hiện báo cáo tuần trước của cả nhà.', 'Tổng tài của tuần: ảnh lớn đầu Trang chủ là phim cả nhà xem nhiều nhất 7 ngày qua, kèm một câu thoại. Có tập mới: hàng riêng khi phim bộ đang theo dõi ra tập mới.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><path d="M100 20l40 15v28c0 22-17 35-40 42-23-7-40-20-40-42V35z" fill="#E8B04B"/><path d="M84 62l11 11 22-24" fill="none" stroke="#221206" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>', t: 'Giữ hồ sơ khi cập nhật hay cài lại', l: ['Cập nhật bản mới (cài đè, cùng địa chỉ web): hồ sơ, hình, mã PIN, lịch sử còn nguyên.', 'Cài lại từ đầu, xóa dữ liệu, đổi máy: sao lưu TRƯỚC. Tốt nhất là đăng nhập Google (hoặc GitHub) trong Cài đặt, cài lại xong đăng nhập lại là đủ mọi hồ sơ.', 'Không có tài khoản: Cài đặt → Xuất mã sao lưu, gửi mã cho chính mình; cài lại xong vào Nhập mã sao lưu.', 'Khôi phục chỉ gộp thêm, không xóa gì. API key phải nhập lại trên máy mới.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><rect x="40" y="80" width="18" height="22" rx="3" fill="#E8B04B"/><rect x="66" y="56" width="18" height="46" rx="3" fill="#E8B04B"/><rect x="92" y="66" width="18" height="36" rx="3" fill="#E8B04B"/><rect x="118" y="34" width="18" height="68" rx="3" fill="#E8B04B"/><rect x="144" y="46" width="18" height="56" rx="3" fill="#4FAE8A"/></svg>', t: 'Thống kê xem', l: ['Lịch sử → nút “Thống kê xem” (hoặc Cài đặt → Hồ sơ người xem → Thống kê xem). Chọn 7 · 30 · 90 · 180 ngày ở góc phải (90 và 180 ngày: biểu đồ theo tuần). Điện thoại / máy tính: nút Xuất PDF để lưu hoặc in.', 'Tổng, trung bình, hôm nay, phim xem hết (so với 7 ngày trước); biểu đồ theo ngày có đường trung bình, chọn từng cột để xem chi tiết; nhận xét tự động; khung giờ hay xem; 5 kênh xem nhiều nhất.', 'So sánh thời gian xem của tất cả hồ sơ, tiện theo dõi bé xem bao lâu. Chỉ tính lúc phim đang chạy, mỗi thiết bị tính riêng, giữ 180 ngày. Xóa thống kê cần mã PIN.'] },
-      { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><g fill="#fff"><circle cx="40" cy="30" r="4"/><circle cx="160" cy="24" r="5"/><circle cx="120" cy="90" r="4"/><circle cx="66" cy="96" r="3"/></g><path d="M30 104h140" stroke="#D7262E" stroke-width="2"/><circle cx="50" cy="104" r="5" fill="#F5C542"/><circle cx="80" cy="104" r="5" fill="#2FA84F"/><circle cx="110" cy="104" r="5" fill="#D7262E"/><circle cx="140" cy="104" r="5" fill="#4FA3FF"/><path d="M100 22l26 52H74z" fill="#2FA84F"/><rect x="95" y="74" width="10" height="12" fill="#8A5A33"/><path d="M100 14l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6-4.5-4 6-1z" fill="#F5C542"/></svg>', t: 'Chủ đề theo mùa và ngày lễ', l: ['Cài đặt → Chủ đề theo mùa và ngày lễ → Chủ đề: Tự động (đổi theo ngày), Tắt, hoặc chọn tay một chủ đề.', '17 chủ đề: Tết, Valentine, Năm mới, Giáng sinh, 8/3, 20/10, 1/6, Ngày của Mẹ, Ngày của Cha, Trung thu, Halloween, Lễ Tạ Ơn, Hoa anh đào, Xuân, Hạ, Thu, Đông. Tết và Trung thu tính theo âm lịch.', 'Có tuyết, hoa, lá, trái tim… rơi; dây đèn nhấp nháy; lồng đèn; hình nhỏ trên logo; lời chúc. TV chạy chậm: tắt “Hiệu ứng rơi”.'] },
+      { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><g fill="#fff"><circle cx="40" cy="30" r="4"/><circle cx="160" cy="24" r="5"/><circle cx="120" cy="90" r="4"/><circle cx="66" cy="96" r="3"/></g><path d="M30 104h140" stroke="#D7262E" stroke-width="2"/><circle cx="50" cy="104" r="5" fill="#F5C542"/><circle cx="80" cy="104" r="5" fill="#2FA84F"/><circle cx="110" cy="104" r="5" fill="#D7262E"/><circle cx="140" cy="104" r="5" fill="#4FA3FF"/><path d="M100 22l26 52H74z" fill="#2FA84F"/><rect x="95" y="74" width="10" height="12" fill="#8A5A33"/><path d="M100 14l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6-4.5-4 6-1z" fill="#F5C542"/></svg>', t: 'Chủ đề theo mùa và ngày lễ', l: ['Cài đặt → Chủ đề theo mùa và ngày lễ → Chủ đề: Tự động (đổi theo ngày), Tắt, hoặc chọn tay một chủ đề.', 'Hàng “Hôm nay chọn cho cả nhà” tự trượt sang trái mỗi 4 giây (chấm vàng cho biết đang ở phim nào). Tự dừng khi rê chuột, chạm hoặc bấm remote vào hàng; rời ra 3 giây chạy tiếp. Tắt: Cài đặt → Chủ đề theo mùa → “Hàng Hôm nay… tự chạy”.', '17 chủ đề: Tết, Valentine, Năm mới, Giáng sinh, 8/3, 20/10, 1/6, Ngày của Mẹ, Ngày của Cha, Trung thu, Halloween, Lễ Tạ Ơn, Hoa anh đào, Xuân, Hạ, Thu, Đông. Tết và Trung thu tính theo âm lịch.', 'Có tuyết, hoa, lá, trái tim… rơi; dây đèn nhấp nháy; lồng đèn; hình nhỏ trên logo; lời chúc. TV chạy chậm: tắt “Hiệu ứng rơi”.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><path d="M100 18l58 22v28c0 26-24 44-58 52-34-8-58-26-58-52V40z" fill="none" stroke="#E8B04B" stroke-width="6"/><path d="M76 66l16 16 32-32" fill="none" stroke="#4FAE8A" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>', t: 'Lọc phim theo lứa tuổi và mã PIN', l: ['Cài đặt → Lọc theo lứa tuổi → “Chỉ hiện phim phù hợp lứa tuổi”: ẩn phim có từ khóa nhạy cảm trong tên hoặc mô tả, ở mọi trang.', '“Từ khóa nhạy cảm”: thêm hoặc xóa từ khóa (gõ không dấu cũng được, “ma tuy” khớp “Ma Túy”).', 'Lọc mặc định TẮT; bật trong Cài đặt khi cần.', 'Mã PIN (mặc định 1234) cần khi: tắt lọc, sửa từ khóa, khôi phục mặc định, xóa thống kê. Trẻ nhỏ không tự tắt được.', 'Đổi mã PIN: Cài đặt → Lọc theo lứa tuổi → Mã PIN. Nhập PIN cũ, rồi PIN mới (4–8 số) hai lần. PIN mới đồng bộ sang các máy đã đăng nhập.', 'Quên PIN: người lớn mở js/config.js, điền PIN_FORCE: ‘1234’, mở lại app một lần, rồi xóa đi.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><rect x="30" y="50" width="30" height="18" rx="5" fill="#E5484D"/><rect x="66" y="50" width="30" height="18" rx="5" fill="#3DBE6B"/><rect x="102" y="50" width="30" height="18" rx="5" fill="#F2C230"/><rect x="138" y="50" width="30" height="18" rx="5" fill="#3B82F6"/></svg>', t: 'Phím màu & phím tắt khi xem (TV)', l: ['Phím màu (remote Samsung): Đỏ = thêm/bỏ phim đang chọn vào Danh sách · Xanh lá = Remote điện thoại · Vàng = Bốc thăm phim · Xanh dương = Tìm kiếm.', 'Giữ OK trên ô phim: xem Tóm tắt (3 ý từ mô tả YouTube), có nút Xem phim / Xem thử.', 'Đang xem: bấm ◀ 2 lần nhanh = xem lại đoạn vừa qua và bật phụ đề tạm (qua đoạn đó tự tắt). Giữ ◀ hoặc ▶ = dải ảnh mốc 10 phút, ◀ ▶ chọn, OK để tới.', 'Hết tập: màn hình Tập tiếp đếm 10 giây rồi tự phát; “Thôi, để mai” để dừng.', 'Remote điện thoại: giữ nút 🎤 để nói tên phim; ô Dán link YouTube có nút Mở trên TV và Xem sau (Android: Chia sẻ → Remote TV).'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><path d="M60 82a22 22 0 0 1 4-43 30 30 0 0 1 58-2 26 26 0 0 1 8 51z" fill="none" stroke="#E8B04B" stroke-width="6" stroke-linejoin="round"/><path d="M84 64l12 12 22-24" fill="none" stroke="#4FAE8A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>', t: 'Sao lưu tự động hằng tuần', l: ['Đã đăng nhập Google hoặc kết nối GitHub thì app tự sao lưu mỗi tuần và báo “Đã sao lưu lúc…”.', 'Google Drive giữ 4 bản gần nhất (thư mục Tổng Tài TV trên Drive của bạn). GitHub giữ mọi bản trong mục Revisions của Gist tongtai-sync.', 'Cài đặt → Sao lưu tự động hằng tuần: “Sao lưu ngay” hoặc “Khôi phục bản sao lưu” (gộp, không xóa dữ liệu đang có).'] },
@@ -7925,6 +7975,23 @@
     if (on) { var t = carBar.querySelector('.carsubt'), tx = (c.el.querySelector('.eptt') || c.el.querySelector('.pagehead') || {}).textContent || CARN[c.name] || CARN[S.tab] || ''; tx = String(tx).slice(0, 40); if (t.textContent !== tx) t.textContent = tx; }
   }
   function carHome() { goTab('home'); }
+  // 2.62.0: thời tiết nhỏ trên thanh Chế độ xe (dùng chung bộ nhớ tạm với hàng Hôm nay)
+  function carWx(pill) {
+    var base = String(C.STATS_URL || Settings.get('STATS_URL') || '').replace(/\/+$/, '');
+    function draw(j) {
+      if (!j || !j.ok || !j.now) return;
+      var k = swKind(j.now.c, j.now.t);
+      pill.textContent = (SW_I[k] || '⛅') + ' ' + (j.f ? Math.round(j.now.t * 9 / 5 + 32) + '°F' : Math.round(j.now.t) + '°C');
+      pill.classList.remove('hidden');
+    }
+    var ck = null; try { ck = JSON.parse(sessionStorage.getItem('tt.wx') || 'null'); } catch (e) { /* bỏ qua */ }
+    if (ck && Date.now() - ck.at < 30 * 60e3) { draw(ck.j); return; }
+    if (!base) return;
+    fetch(base + '/wx').then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.ok) { try { sessionStorage.setItem('tt.wx', JSON.stringify({ at: Date.now(), j: j })); } catch (e) { /* bỏ qua */ } }
+      draw(j);
+    }).catch(function () { /* bỏ qua */ });
+  }
   function Car() {
     var v = UI.view();
     v.classList.add('carv');
@@ -7933,19 +8000,11 @@
     var lg = el('div', 'carlg'); lg.innerHTML = '<img src="icon.png" alt="">Tổng Tài <b>TV</b>'; hd.appendChild(lg);
     hd.appendChild(el('span', 'carpill', '🚗 Chế độ xe'));
     hd.appendChild(el('span', 'carsp', ''));
-    // 2.52.4: xe Tesla — nhãn 👁 số người đang xem + nút 📻 Radio
-    var clv = el('div', 'tblive carlive f'); clv.style.display = 'none';
-    clv.innerHTML = '<span class="ldot"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><b>1</b>';
-    hd.appendChild(clv); liveInit(clv);
-    var crd = el('div', 'carico carradio f'); crd.innerHTML = '<span class="oa"></span>📻'; crd.title = 'Radio Tổng Tài'; crd._ok = crd.onclick = function () { openRadio(); }; hd.appendChild(crd);
+    // 2.62.0: thanh trên gọn: chỉ logo, thời tiết, đồng hồ to (Radio có ô riêng; Thoát xuống hàng ô dưới)
+    var cwx = el('span', 'carwx hidden'); hd.appendChild(cwx); carWx(cwx);
     var ck = el('span', 'carck', ''); hd.appendChild(ck);
     (function tick() { if (!d.body.contains(v) && ck.textContent) return; var n = new Date(), h = n.getHours(); ck.textContent = ((h % 12) || 12) + ':' + ('0' + n.getMinutes()).slice(-2) + (h < 12 ? ' AM' : ' PM'); setTimeout(tick, 20000); })();
-    var th = el('div', 'carico f', isLight() ? '🌙' : '☀️'); th._ok = function () { toggleTheme(); th.textContent = isLight() ? '🌙' : '☀️'; }; th.onclick = th._ok; hd.appendChild(th);
-    var pf = el('div', 'carav f'); try { var pr = profileOf(Store.profile()); if (pr) pf.appendChild(avatar(pr, 'caravi')); else pf.textContent = '👤'; } catch (e) { pf.textContent = '👤'; }
-    pf._ok = function () { push(Who(false)); }; pf.onclick = pf._ok; hd.appendChild(pf);
     function carExit() { try { sessionStorage.setItem('carExit', '1'); } catch (e) { /* bỏ qua */ } carSet(false); goTab('home'); UI.toast('Đã thoát chế độ xe (mở lại app sẽ vào lại). Tắt hẳn: Cài đặt → Chế độ xe hơi'); }
-    var bx = el('div', 'carexit f', '✕ Thoát chế độ xe'); bx._ok = carExit; bx.onclick = carExit;   // 2.48.0: nút thoát lên góc trên
-    hd.appendChild(bx);
     v.appendChild(hd);
     var rec = Store.recent().filter(function (r) { return !Settings.hides(r.item) && canResume(progressOf(r.vid)); })[0];
     var top = el('div', 'cartop');
@@ -7976,8 +8035,9 @@
      ['🎵', 'Nhạc', function () { goTab('music'); }],
      ['📻', 'Radio', function () { openRadio(); }],
      ['🎲', 'Bốc thăm', function () { Dice(); }],
-     ['📋', 'Lịch sử', function () { goTab('history'); }]]
-      .forEach(function (x) { var b = el('div', 'cartile f'); b.innerHTML = '<i>' + x[0] + '</i><b>' + x[1] + '</b>'; b._ok = x[2]; b.onclick = x[2]; row.appendChild(b); });
+     ['📋', 'Lịch sử', function () { goTab('history'); }],
+     ['✕', 'Thoát', carExit, 'ex']]
+      .forEach(function (x) { var b = el('div', 'cartile f' + (x[3] ? ' ' + x[3] : '')); b.innerHTML = '<i>' + x[0] + '</i><b>' + x[1] + '</b>'; b._ok = x[2]; b.onclick = x[2]; row.appendChild(b); });
     v.appendChild(row);
     setTimeout(function () { if (d.body.contains(b1) && !(Nav.cur && Nav.cur.closest && Nav.cur.closest('.carrow, .carside, .carcard'))) Nav.focus(b1); }, 60);
     return { name: 'car', el: v, focus: b1 };
