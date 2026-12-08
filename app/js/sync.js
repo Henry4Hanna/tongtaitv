@@ -151,6 +151,7 @@
     // trình duyệt: cần một lần chạm để lấy lại mã (trình duyệt chặn cửa sổ tự mở)
     a.needTap = true;
     save(a);
+    if (isWeb) loadGis().catch(function () { /* bỏ qua */ });   // 2.59.4: tải sẵn cho lần chạm kế tiếp
     return Promise.reject({ needTap: true });
   }
 
@@ -493,7 +494,7 @@
       return changed;
     }, function (e) {
       busy = null;
-      var msg = e && e.needTap ? 'Chạm “Đồng bộ ngay” để đăng nhập lại' :
+      var msg = e && e.needTap ? 'Chạm vào màn hình để đăng nhập lại' :
         e && e.net ? 'Mất mạng, sẽ thử lại' :
         e && e.status === 401 && ghToken() ? 'Token GitHub sai hoặc hết hạn' :
         e && e.status === 403 && ghToken() ? 'GitHub từ chối: token cần quyền gist' :
@@ -589,7 +590,7 @@
     };
   }
   function backupWhy(e) {
-    if (e && e.needTap) return 'Chạm “Đồng bộ ngay” để đăng nhập lại';
+    if (e && e.needTap) return 'Chạm vào màn hình để đăng nhập lại';
     if (e && e.net) return 'Mất mạng, sẽ thử lại';
     if (e && e.status === 401) return ghToken() ? 'Token GitHub sai hoặc hết hạn' : 'Hết hạn đăng nhập Google, hãy đăng nhập lại';
     if (e && e.status === 403) return ghToken() ? 'GitHub từ chối: token cần quyền gist' : driveWhy(e);
@@ -654,7 +655,24 @@
     }, function () { /* đã ghi nhật ký */ });
   }
 
+  // 2.59.4: trình duyệt: hết hạn đăng nhập Google thì lần chạm đầu tiên ở bất kỳ đâu sẽ tự đăng nhập lại (khỏi tìm nút "Đồng bộ ngay")
+  var autoTapAt = 0;
+  try { autoTapAt = +sessionStorage.getItem('tt.autoTap') || 0; } catch (e) { /* bỏ qua */ }
+  function autoTap(ev) {
+    if (!isWeb) return;
+    var a = S(); if (!a || a.kind !== 'web' || !a.needTap) return;
+    if (Date.now() - autoTapAt < 3600e3) return;   // đã thử (có thể bị hủy): 1 giờ sau mới tự thử lại
+    var pl = d.getElementById('player'); if (pl && !pl.classList.contains('hidden')) return;   // đang xem phim: không làm phiền
+    var t = ev.target; if (t && t.closest && t.closest('input, textarea, select')) return;
+    autoTapAt = Date.now(); try { sessionStorage.setItem('tt.autoTap', String(autoTapAt)); } catch (e) { /* bỏ qua */ }
+    if (w.UI) w.UI.toast('Đang đăng nhập lại để đồng bộ…');
+    webLoginTap().then(function () { if (w.UI) w.UI.toast('Đã đăng nhập lại, đồng bộ xong'); notify(); }, function () { notify(); });
+  }
   function init() {
+    if (isWeb) {
+      d.addEventListener('click', autoTap, true);
+      var a0 = S(); if (a0 && a0.kind === 'web' && a0.needTap) loadGis().catch(function () { /* bỏ qua */ });   // tải sẵn để lần chạm mở được ngay
+    }
     if (status().loggedIn) setTimeout(function () { sync('start'); }, 4000);
     setTimeout(autoBackup, 60e3);
     setInterval(function () { if (!d.hidden) { sync('timer'); setTimeout(autoBackup, 20e3); } }, 10 * 60e3);
