@@ -2379,7 +2379,7 @@ html.elder.mobile #pl-btns .plb.big.wide { min-width: 72px; padding: 0 12px; }
 html.elder #pl-ui .pl-track { margin: 0 26px; }
 html.elder.mobile #pl-ui .pl-track { margin: 0 18px; }
 /* 2.47.6: số BUILD của file giao diện (app so với config.js; khác thì tự tải lại) — đổi mỗi bản */
-:root { --tt-build: 247; }
+:root { --tt-build: 248; }
 /* 2.47.9: nút xe 🚗 kế bên Sáng/Tối */
 .mobile .mcarbtn { right: 48px !important; }
 .carbtn svg { width: 60%; height: 60%; }
@@ -3303,3 +3303,53 @@ html.light:not(.mobile) .card.focus .thumb { box-shadow: 0 0 0 3px #fff, 0 0 0 8
 html.light .ichip { background: #fff; border-color: #e3ddd2; }
 .mobile .ichips { padding: 0 12px 4px; gap: 6px; } .mobile .ichip { font-size: 11.5px; padding: 5px 10px; gap: 5px; border-width: 1px; }
 .mobile .info .ititle .gico { width: 28px; height: 28px; border-radius: 8px; font-size: 14px; margin-right: 8px; }
+
+/* ===== 2.61.0: Ai đang xem? kiểu mới ===== */
+.who { position: relative; }
+.whoback { position: absolute; left: 60px; top: 40px; width: 72px; height: 72px; border-radius: 22px; background: rgba(255,255,255,.07); display: flex; align-items: center; justify-content: center; font-size: 36px; color: var(--c-9aa0ae, #9aa0ae); z-index: 3; }
+.whoback.focus { outline: 4px solid var(--ring); outline-offset: 3px; color: #fff; }
+.whogr { font-size: 26px; font-weight: 700; color: #F5C96A; margin-bottom: 6px; }
+.wavw { position: relative; }
+.wbdg { position: absolute; right: -8px; bottom: -6px; width: 54px; height: 54px; border-radius: 50%; background: var(--c-1c2030, #1c2030); border: 4px solid var(--c-0b0d12, #0b0d12); display: flex; align-items: center; justify-content: center; font-size: 26px; z-index: 2; }
+.wcurtag { position: absolute; left: 50%; top: -14px; transform: translateX(-50%); background: #E8B04B; color: #1a1206; font-size: 18px; font-weight: 900; padding: 4px 14px; border-radius: 14px; white-space: nowrap; z-index: 2; }
+.wtile.cur .wav { box-shadow: 0 0 0 5px var(--c-0b0d12, #0b0d12), 0 0 0 10px #F5C96A, 0 0 40px rgba(245,201,106,.45) !important; }
+.wsub { margin-top: 6px; font-size: 19px; color: var(--c-9aa0ae, #9aa0ae); max-width: 230px; min-height: 54px; text-align: center; line-height: 1.3; }
+.wsub.gold { color: #F5C96A; font-weight: 700; }
+.wsub .wst { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wsub .wbar { display: block; height: 5px; border-radius: 3px; background: rgba(255,255,255,.1); margin: 7px 24px 0; overflow: hidden; }
+.wsub .wbar i { display: block; height: 100%; background: #E8B04B; border-radius: 3px; }
+.whofoot { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin: 20px 20px 10px; }
+.whofoot span { font-size: 18px; color: var(--c-9aa0ae, #9aa0ae); background: rgba(255,255,255,.05); border-radius: 16px; padding: 6px 14px; }
+.whofoot b { color: #3DAA6F; }
+html.light .whofoot span { background: #fff; color: #5b6170; box-shadow: 0 2px 8px rgba(26,29,38,.06); }
+html.light .wbdg { background: #fff; border-color: #f6f3ee; }
+.wsync.wsone { flex-wrap: wrap; max-width: 900px; padding: 18px 24px; }
+.wsync.warn { border-color: rgba(232,176,75,.6); background: linear-gradient(90deg, rgba(232,176,75,.16), rgba(255,255,255,.04)); }
+.wsync.warn .wsav i { background: #E8B04B; color: #1a1206; font-weight: 900; }
+.wswarn { color: #F5C96A; font-weight: 800; }
+html.light .wswarn { color: #A86A00; }
+.wsmore { width: 60px; height: 60px; border-radius: 18px; background: rgba(255,255,255,.08); display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 900; color: var(--c-9aa0ae, #9aa0ae); flex: none; cursor: pointer; }
+.wsmore.on { background: #E8B04B; color: #1a1206; }
+.wsmore.focus { outline: 4px solid var(--ring); outline-offset: 3px; }
+html.light .wsmore { background: #f0ece4; }
+.wsync .wsx { flex-basis: 100%; justify-content: flex-end; }
+.mobile .whoback { left: 12px; top: 12px; width: 40px; height: 40px; border-radius: 12px; font-size: 20px; }
+.mobile .whogr { font-size: 13px; margin-bottom: 2px; }
+.mobile .wbdg { width: 30px; height: 30px; font-size: 14px; border-width: 2px; right: -6px; bottom: -4px; }
+.mobile .wcurtag { font-size: 10px; padding: 2px 8px; top: -9px; }
+.mobile .wtile.cur .wav { box-shadow: 0 0 0 3px var(--c-0b0d12, #0b0d12), 0 0 0 5px #F5C96A, 0 0 24px rgba(245,201,106,.45) !important; }
+.mobile .wsub { font-size: 11px; max-width: 104px; min-height: 36px; margin-top: 3px; }
+.mobile .wsub .wbar { height: 3px; margin: 4px 12px 0; }
+.mobile .whofoot { gap: 6px; margin: 14px 12px 6px; } .mobile .whofoot span { font-size: 11px; padding: 4px 9px; border-radius: 12px; }
+.mobile .wsync.wsone { padding: 10px 12px; gap: 10px; flex-wrap: wrap; }
+.mobile .wsmore { width: 36px; height: 36px; border-radius: 11px; font-size: 18px; }
+.mobile .wsync.wsone .wsav { width: 40px; height: 40px; font-size: 18px; }
+.mobile .wsync .wsgo { font-size: 13px; padding: 8px 12px; }
+.mobile .wsync .wsx { justify-content: stretch; } .mobile .wsync .wsx .btn { flex: 1; }
+.mobile .wsync.wsone .wsmore { order: 3; } .mobile .wsync.wsone .wsgo { order: 4; flex-basis: 100%; margin: 0; } .mobile .wsync.wsone .wsx { order: 5; }
+.mobile .wsync.wsone .wsh { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+html:not(.mobile) .who .whogrid { max-width: 1840px; flex-wrap: wrap; }
+html:not(.mobile) .who .wtile { margin: 0 8px 26px; }
+html:not(.mobile) .who .wtile .wav { width: 180px; height: 180px; }
+html:not(.mobile) .who .wsub { max-width: 210px; width: 210px; }
+.mobile .wsync.wsone .wsgo { justify-content: center; text-align: center; }

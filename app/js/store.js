@@ -107,6 +107,18 @@
     },
     diaryNote: function (k, txt) { var m = Store.diary(), d = m[k] || (m[k] = { f: {} }); d.n = String(txt || '').slice(0, 200); if (!d.n) delete d.n; pset('diary', m); },
     recent: function () { return pget('recent', []); },
+    // 2.61.0: phim đang xem dở gần nhất của một hồ sơ bất kỳ (cho màn Ai đang xem)
+    lastOf: function (pid) {
+      if (!pid || pid === 'guest') return null;
+      var rec = get('recent@' + pid, []) || [], pr = get('prog@' + pid, {}) || {};
+      for (var i = 0; i < rec.length && i < 8; i++) {
+        var r = rec[i], q = r && pr[r.vid];
+        if (!q || !q.d || q.p < 20) continue;
+        var f = q.p / q.d;
+        if (f < 0.92) return { t: (r.item && r.item.title) || '', pct: Math.max(4, Math.round(f * 100)), ep: r.ep || 0 };
+      }
+      return null;
+    },
     touchRecent: function (rec) {
       var a = pget('recent', []).filter(function (r) { return r.key !== rec.key; });
       rec.t = Date.now();

@@ -4150,6 +4150,13 @@
     var v = UI.view();
     v.classList.add('who');
     v.appendChild(whoLogo());   // điện thoại: logo động (thanh tab đang ẩn)
+    if (!startup) {   // 2.61.0: Quay lại ở góc trên bên trái
+      var wb = el('div', 'whoback f', '←'); wb.title = 'Quay lại';
+      wb._ok = wb.onclick = function () { back(); };
+      v.appendChild(wb);
+    }
+    var hr0 = new Date().getHours();   // 2.61.0: lời chào theo giờ
+    v.appendChild(el('div', 'whogr', hr0 < 5 ? '🌙 Khuya rồi, cả nhà' : hr0 < 11 ? '☀️ Chào buổi sáng, cả nhà' : hr0 < 14 ? '🌤 Chào buổi trưa, cả nhà' : hr0 < 18 ? '⛅ Chào buổi chiều, cả nhà' : '🌙 Chào buổi tối, cả nhà'));
     v.appendChild(el('div', 'whot', 'Ai đang xem?'));
     var sub = el('div', 'whos', '');
     v.appendChild(sub);
@@ -4169,7 +4176,7 @@
     var go = el('div', 'btn f gold whogo');
     function paintSel() {
       sOne.classList.toggle('on', whoMode === 'one'); sTog.classList.toggle('on', whoMode === 'tog');
-      sub.textContent = whoMode === 'tog' ? 'Chọn những ai cùng ngồi xem. Phim, phim xem dở và thời gian xem ghi cho tất cả; gợi ý theo sở thích chung.' : 'Mỗi người có lịch sử xem, phim xem dở, danh sách và từ khóa tìm kiếm riêng.';
+      sub.textContent = whoMode === 'tog' ? 'Chọn những ai cùng ngồi xem. Phim, phim xem dở và thời gian xem ghi cho tất cả; gợi ý theo sở thích chung.' : 'Mỗi người có lịch sử, phim xem dở và danh sách riêng.';
       Array.prototype.forEach.call(g.querySelectorAll('.wtile[data-id]'), function (t) { t.classList.toggle('sel', whoMode === 'tog' && sel.indexOf(t.getAttribute('data-id')) >= 0); });
       var names = sel.map(function (id) { return (profileOf(id) || { name: id === 'guest' ? 'Guest' : '?' }).name; });
       go.style.display = whoMode === 'tog' ? '' : 'none';
@@ -4197,14 +4204,26 @@
     Store.profiles().forEach(function (p) {
       var t = el('div', 'wtile f');
       t.setAttribute('data-id', p.id);
-      t.appendChild(avatar(p));
-      t.appendChild(el('div', 'wname', (p.pinH ? '🔒 ' : '') + p.name));
-      if (profElder(p.id)) t.appendChild(el('div', 'wkind', '👵 Kiểu ông bà'));   // 2.45.4
-      if (p.id === 'guest' && p.tmp) t.appendChild(el('div', 'wtmp', 'KHÔNG LƯU'));
-      if (p.tmpUntil) t.appendChild(el('div', 'wkind wleft', '🧳 còn ' + Math.max(1, Math.ceil((p.tmpUntil - Date.now()) / 3600000)) + ' giờ'));   // 2.53.0
+      // 2.61.0: hình + huy hiệu nhỏ (🔒 👵 🧳), nhãn Đang xem trên hình, dòng phụ cho mọi người
+      var aw = el('div', 'wavw'), eld = profElder(p.id), gst = p.id === 'guest';
+      aw.appendChild(avatar(p));
+      var bdg = p.pinH ? '🔒' : eld ? '👵' : (gst || p.tmpUntil) ? '🧳' : '';
+      if (bdg) aw.appendChild(el('div', 'wbdg', bdg));
+      t.appendChild(aw);
+      t.appendChild(el('div', 'wname', p.name));
+      var ws = el('div', 'wsub');
+      if (p.tmpUntil) { ws.className = 'wsub gold'; ws.textContent = 'Khách · còn ' + Math.max(1, Math.ceil((p.tmpUntil - Date.now()) / 3600000)) + ' giờ'; }
+      else if (eld) { ws.className = 'wsub gold'; ws.textContent = 'Kiểu ông bà'; }
+      else if (gst) ws.textContent = p.tmp ? 'Không lưu lịch sử' : 'Khách';
+      else {
+        var lo = Store.lastOf ? Store.lastOf(p.id) : null;
+        if (lo && lo.t) { ws.appendChild(el('span', 'wst', 'Xem dở: ' + lo.t)); var bar = el('span', 'wbar'), bi = el('i'); bi.style.width = lo.pct + '%'; bar.appendChild(bi); ws.appendChild(bar); }
+        else ws.textContent = 'Chọn để xem phim';
+      }
+      t.appendChild(ws);
       ringOf(p, t.querySelector('.wav'));
       t.appendChild(el('div', 'wchk', '✓'));
-      if (p.id === Store.profile() && whoMode === 'one') { t.classList.add('cur'); t.appendChild(el('div', 'wcur', Store.together().length ? 'Đang xem chung' : 'Đang xem')); mine = t; }
+      if (p.id === Store.profile() && whoMode === 'one') { t.classList.add('cur'); aw.appendChild(el('div', 'wcurtag', 'Đang xem')); mine = t; }
       t._ok = function () {
         if (whoMode !== 'tog') { chooseProfile(p.id); return; }
         var i = sel.indexOf(p.id);
@@ -4216,9 +4235,9 @@
       g.appendChild(t);
     });
     var add = el('div', 'wtile add f');
-    add.appendChild(el('div', 'wav plus', '+'));
+    var aw2 = el('div', 'wavw'); aw2.appendChild(el('div', 'wav plus', '+')); add.appendChild(aw2);
     add.appendChild(el('div', 'wname', 'Thêm người'));
-    add.appendChild(el('div', 'wkind', 'Tạo hồ sơ mới'));
+    add.appendChild(el('div', 'wsub', 'Tạo hồ sơ mới'));
     add._ok = function () {
       if (Store.profiles().length >= 8) { UI.toast('Tối đa 8 hồ sơ. Xóa bớt hồ sơ cũ trước nhé'); return; }
       push(ProfileNew());   // 2.53.0: một màn: tên, hình, màu, kiểu, khách 1 ngày
@@ -4227,21 +4246,13 @@
     g.appendChild(add);
     v.appendChild(g);
     var gw = el('div', 'whogos'); gw.appendChild(go); gw.appendChild(gov); v.appendChild(gw);
-    if (!startup) {   // mở từ nút hồ sơ: có nút quay lại ngay trong khung
-      var bx = el('div', 'btns center');
-      bx.appendChild(UI.button('‹ Quay lại', 'small', function () { back(); }));
-      v.appendChild(bx);
-    }
+    v.appendChild(el('div', 'whoh', tv ? 'Giữ lâu nút OK trên một người để sửa tên, hình, mã PIN' : 'Giữ lâu một người để sửa tên, hình, mã PIN'));
     var syncCard = whoSync(tv);
     if (syncCard) v.appendChild(syncCard);
-    // 3 Không + tác giả
-    var k3 = el('div', 'who3');
-    var stamp = el('div', 'w3stamp'); stamp.appendChild(el('b', '', '3')); stamp.appendChild(el('span', '', 'KHÔNG')); k3.appendChild(stamp);
-    ['Không quảng cáo chèn thêm', 'Không giới hạn giờ xem', 'Không thu phí'].forEach(function (t) {
-      var c = el('div', 'w3chip'); var x = el('i', 'w3x'); x.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>'; c.appendChild(x); c.appendChild(el('span', '', t)); k3.appendChild(c);
-    });
+    // 2.61.0: "3 không" thành một dòng chữ nhỏ
+    var k3 = el('div', 'whofoot');
+    ['Không quảng cáo chèn thêm', 'Không giới hạn giờ xem', 'Miễn phí'].forEach(function (t) { var c = el('span', ''); c.appendChild(el('b', '', '✓ ')); c.appendChild(d.createTextNode(t)); k3.appendChild(c); });
     v.appendChild(k3);
-    v.appendChild(el('div', 'whoh', tv ? 'Giữ lâu nút OK trên một hồ sơ để: đặt mã PIN, đổi hình, xóa. Hồ sơ có 🔒 cần mã PIN riêng.' : 'Giữ lâu trên một hồ sơ để: đặt mã PIN, đổi hình, xóa. Hồ sơ có 🔒 cần mã PIN riêng.'));
     var view = { name: 'who', el: v, startup: !!startup };
     paintSel();
     setTimeout(function () { if (current() === view) Nav.focus(mine || (whoMode === 'tog' ? sTog : null) || g.querySelector('.wtile')); }, 0);
@@ -4272,24 +4283,32 @@
     function later() { return bt('Để sau', 'wslater', function () { Store.applyRaw('whoSyncHide', Date.now() + 30 * 864e5); stop(); if (c.parentNode) c.parentNode.removeChild(c); UI.toast('Đã ẩn. Đăng nhập Google lúc nào cũng được trong Cài đặt'); }); }
     var tx = el('div', 'wstx'), bx = el('div', 'wsbtns');
     if (s.google && !s.expired) {
-      var av = el('div', 'wsav', (s.email || 'G').charAt(0).toUpperCase()); av.appendChild(el('i', '', '✓'));
+      // 2.61.0: gọn một dòng. Ổn: xanh "✓ Đã đồng bộ". Cần đăng nhập lại: cả khung vàng, một nút. Nút phụ nằm trong ⋯
+      var bad = !!(s.error || s.needTap);
+      c.classList.add('wsone'); if (bad) c.classList.add('warn');
+      var av = el('div', 'wsav', (s.email || 'G').charAt(0).toUpperCase()); av.appendChild(el('i', '', bad ? '!' : '✓'));
       c.appendChild(av);
       tx.appendChild(el('div', 'wsh', maskMail(s.email) || 'Đã đăng nhập Google'));
       var st = el('div', 'wsp');
-      if (s.error) st.appendChild(el('span', 'wsbad', '● ' + s.error));
-      else if (s.needTap) st.appendChild(el('span', 'wsbad', '● Bấm “Đồng bộ ngay” để tiếp tục'));
-      else { st.appendChild(el('span', 'wsok', '● Đã đồng bộ')); st.appendChild(d.createTextNode(' · ' + agoText(s.lastSync) + ' · ' + Store.profiles().length + ' hồ sơ')); }
+      if (bad) st.appendChild(el('span', 'wswarn', s.needTap ? 'Phiên đăng nhập hết hạn' : s.error));
+      else st.appendChild(el('span', 'wsok', '✓ Đã đồng bộ · ' + agoText(s.lastSync)));
       tx.appendChild(st); c.appendChild(tx);
-      bx.appendChild(bt('↻ Đồng bộ ngay', '', function () {
+      function syncNow() {
         UI.toast('Đang đồng bộ…');
         var p = s.needTap && s.web ? Sy.webLogin() : Sy.sync('manual');
         p.then(function () { UI.toast(Sy.status().error || 'Đã đồng bộ'); reWho(); }, function () { UI.toast('Chưa đồng bộ được, thử lại sau'); reWho(); });
-      }));
+      }
+      if (bad) c.appendChild(bt(s.needTap ? 'Đăng nhập lại' : 'Thử lại', 'gold wsgo', syncNow));
+      var more = el('div', 'wsmore f', '⋯'); more.title = 'Thêm';
+      c.appendChild(more);
+      bx.className = 'wsbtns wsx hidden';
+      bx.appendChild(bt('↻ Đồng bộ ngay', '', syncNow));
       bx.appendChild(bt('Đổi tài khoản', '', function () {
         Sy.logout();
         if (s.web) Sy.webLogin().then(function () { after('Đã đổi tài khoản và đồng bộ'); }, function () { UI.toast('Chưa đăng nhập được Google'); reWho(); });
         else reWho();
       }));
+      more._ok = more.onclick = function (e) { if (e && e.stopPropagation) e.stopPropagation(); var on = bx.classList.toggle('hidden'); more.classList.toggle('on', !on); if (!on) Nav.focus(bx.querySelector('.f') || more); };
       c.appendChild(bx);
       return c;
     }
@@ -7603,7 +7622,7 @@
       { img: 'g_addch', t: 'Thêm kênh mới', l: ['Cài đặt → Kênh theo dõi → “+ Thêm kênh mới”. Gõ tên kênh (không cần dấu) hoặc @tên-kênh.', 'Chọn “Lưu vào Phim ngắn”, “Lưu vào Phim lẻ hay” hoặc “Lưu vào Hoạt hình”.', 'Mỗi kênh có nút đổi loại: Phim ngắn → Phim lẻ hay → Hoạt hình → Tắt.'] },
       { img: 'g_google', t: 'Đăng nhập Google (đồng bộ nhiều máy)', l: ['Cài đặt → Tài khoản Google → “Đăng nhập Google”.', 'TV: mở google.com/device trên điện thoại, đăng nhập Gmail, nhập mã hiện trên TV. Màn hình TV tự chuyển khi xong.', 'Trình duyệt / iPhone: chọn tài khoản Google trong cửa sổ hiện ra.', 'Lịch sử, phim xem dở, danh sách, phim đã bỏ, cài đặt, kênh bạn thêm giống nhau trên mọi máy cùng Gmail. API key và PLAYER_HOST giữ riêng từng máy.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><path d="M60 78a22 22 0 0 1 4-43 30 30 0 0 1 58-2 26 26 0 0 1 8 51z" fill="none" stroke="#E8B04B" stroke-width="6" stroke-linejoin="round"/><path d="M88 62l12-12 12 12M100 50v30" fill="none" stroke="#F4F1EC" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>', t: 'Đồng bộ bằng GitHub (không cần Google)', l: ['Lấy token: github.com → ảnh đại diện → Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token (classic).', 'Đặt tên bất kỳ, chọn hạn dùng, CHỈ tick ô “gist”, bấm Generate rồi sao chép token (chỉ hiện một lần).', 'Trong app: Cài đặt → Đồng bộ bằng GitHub → Token GitHub → dán token → OK. Làm lại trên mỗi máy muốn đồng bộ.', 'Dữ liệu nằm trong một Gist riêng tư tên tongtai-sync. Token chỉ lưu trên máy, giữ kín như mật khẩu, đừng gửi cho ai. Mất hoặc lộ token thì xóa nó trong GitHub Settings.', 'GitHub không nhận username và mật khẩu cho việc này, chỉ nhận token.'] },
-      { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><circle cx="70" cy="52" r="18" fill="#E8B04B"/><path d="M40 96c0-17 13-28 30-28s30 11 30 28z" fill="#E8B04B"/><circle cx="130" cy="56" r="14" fill="#4FAE8A"/><path d="M106 96c0-14 11-23 24-23s24 9 24 23z" fill="#4FAE8A"/></svg>', t: 'Hồ sơ người xem (Ai đang xem?)', l: ['Mở app sẽ hỏi “Ai đang xem?”. Chọn Guest hoặc hồ sơ của bạn. Đổi hồ sơ bất cứ lúc nào: ô tròn chữ cái góc trên bên phải, hoặc Cài đặt → Hồ sơ người xem.', 'Mỗi hồ sơ có lịch sử xem, phim xem dở, danh sách và 5 từ khóa tìm gần nhất riêng.', 'Ô “+ Thêm người” mở một màn tạo hồ sơ (tối đa 8 người): gõ tên hoặc chạm tên gợi ý (Bố, Mẹ, Ông, Bà…; TV có “⌨ Tự gõ tên…”), chọn 1 trong 25 hình thú, chọn màu riêng, kiểu Thường hay Ông bà, rồi bấm Tạo hồ sơ. Tạo xong có pháo giấy và hình bay vào ô mới.', '🧳 Khách 1 ngày: bật khi tạo hồ sơ cho người đến chơi. Hồ sơ có lịch sử riêng, ghi “còn … giờ”, sau 24 giờ tự xóa.', 'Đổi người nhanh: giữ lâu hình tròn hồ sơ ở góc trên (TV: giữ lâu OK trên hình đó), chọn tên là đổi ngay. Mỗi người có màu riêng ở viền hình và nút. Guest tự có hình gấu trúc.', 'Giữ lâu trên một hồ sơ (TV: giữ lâu OK) để mở menu: Đặt / Đổi / Bỏ mã PIN, Đổi hình, Xóa hồ sơ.', 'Bỏ mã PIN khi không cần: menu giữ lâu → 🔓 Bỏ mã PIN, hoặc Cài đặt → Hồ sơ người xem → Mã PIN của hồ sơ này → Bỏ mã PIN. Nhập mã cũ (quên thì dùng mã PIN người lớn).', 'Cài đặt riêng từng hồ sơ: các dòng có hình con thú trong Cài đặt (giao diện, đồng hồ, chủ đề, xem phim, các hàng Trang chủ, lọc lứa tuổi) là của riêng người đang xem; đổi hồ sơ là đổi theo.', 'Mã PIN riêng cho từng hồ sơ: Cài đặt → Hồ sơ người xem → Mã PIN của hồ sơ này. Hồ sơ có 🔒 phải nhập mã mới vào được; mã PIN người lớn mở được mọi hồ sơ.', 'Không muốn bị hỏi mỗi lần mở app: Cài đặt → “Hỏi Ai đang xem? khi mở app” → Tắt.', 'Chủ đề theo mùa và ngày lễ: Cài đặt → Chủ đề. Tự động đổi theo ngày (Tết, Noel, Valentine, Halloween, 4 mùa…), chọn tay một chủ đề, hoặc Tắt. TV chậm thì tắt “Hiệu ứng rơi”.', 'Thống kê xem (Lịch sử → “Thống kê xem”, hoặc Cài đặt → Hồ sơ người xem): số phút xem 7 ngày qua, kênh xem nhiều nhất, so sánh các hồ sơ. Xóa thống kê cần mã PIN.'] },
+      { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><circle cx="70" cy="52" r="18" fill="#E8B04B"/><path d="M40 96c0-17 13-28 30-28s30 11 30 28z" fill="#E8B04B"/><circle cx="130" cy="56" r="14" fill="#4FAE8A"/><path d="M106 96c0-14 11-23 24-23s24 9 24 23z" fill="#4FAE8A"/></svg>', t: 'Hồ sơ người xem (Ai đang xem?)', l: ['Mở app sẽ hỏi “Ai đang xem?”. Chọn Guest hoặc hồ sơ của bạn. Đổi hồ sơ bất cứ lúc nào: ô tròn chữ cái góc trên bên phải, hoặc Cài đặt → Hồ sơ người xem.', 'Mỗi hồ sơ có lịch sử xem, phim xem dở, danh sách và 5 từ khóa tìm gần nhất riêng.', 'Màn Ai đang xem: lời chào theo giờ; dưới tên mỗi người có phim đang xem dở và thanh tiến độ; góc hình có 🔒 (mã PIN), 👵 (kiểu ông bà), 🧳 (khách); người đang xem có nhãn “Đang xem” và vòng sáng vàng. Nút ← góc trên để quay lại.', 'Khung tài khoản Google ở cuối: xanh “✓ Đã đồng bộ” là ổn; khung vàng “Phiên đăng nhập hết hạn” thì bấm “Đăng nhập lại”. Nút ⋯ mở Đồng bộ ngay và Đổi tài khoản.', 'Ô “+ Thêm người” mở một màn tạo hồ sơ (tối đa 8 người): gõ tên hoặc chạm tên gợi ý (Bố, Mẹ, Ông, Bà…; TV có “⌨ Tự gõ tên…”), chọn 1 trong 25 hình thú, chọn màu riêng, kiểu Thường hay Ông bà, rồi bấm Tạo hồ sơ. Tạo xong có pháo giấy và hình bay vào ô mới.', '🧳 Khách 1 ngày: bật khi tạo hồ sơ cho người đến chơi. Hồ sơ có lịch sử riêng, ghi “còn … giờ”, sau 24 giờ tự xóa.', 'Đổi người nhanh: giữ lâu hình tròn hồ sơ ở góc trên (TV: giữ lâu OK trên hình đó), chọn tên là đổi ngay. Mỗi người có màu riêng ở viền hình và nút. Guest tự có hình gấu trúc.', 'Giữ lâu trên một hồ sơ (TV: giữ lâu OK) để mở menu: Đặt / Đổi / Bỏ mã PIN, Đổi hình, Xóa hồ sơ.', 'Bỏ mã PIN khi không cần: menu giữ lâu → 🔓 Bỏ mã PIN, hoặc Cài đặt → Hồ sơ người xem → Mã PIN của hồ sơ này → Bỏ mã PIN. Nhập mã cũ (quên thì dùng mã PIN người lớn).', 'Cài đặt riêng từng hồ sơ: các dòng có hình con thú trong Cài đặt (giao diện, đồng hồ, chủ đề, xem phim, các hàng Trang chủ, lọc lứa tuổi) là của riêng người đang xem; đổi hồ sơ là đổi theo.', 'Mã PIN riêng cho từng hồ sơ: Cài đặt → Hồ sơ người xem → Mã PIN của hồ sơ này. Hồ sơ có 🔒 phải nhập mã mới vào được; mã PIN người lớn mở được mọi hồ sơ.', 'Không muốn bị hỏi mỗi lần mở app: Cài đặt → “Hỏi Ai đang xem? khi mở app” → Tắt.', 'Chủ đề theo mùa và ngày lễ: Cài đặt → Chủ đề. Tự động đổi theo ngày (Tết, Noel, Valentine, Halloween, 4 mùa…), chọn tay một chủ đề, hoặc Tắt. TV chậm thì tắt “Hiệu ứng rơi”.', 'Thống kê xem (Lịch sử → “Thống kê xem”, hoặc Cài đặt → Hồ sơ người xem): số phút xem 7 ngày qua, kênh xem nhiều nhất, so sánh các hồ sơ. Xóa thống kê cần mã PIN.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><rect x="40" y="26" width="120" height="68" rx="10" fill="none" stroke="#E8B04B" stroke-width="6"/><path d="M88 46v28l22-14z" fill="#F4F1EC"/><path d="M40 104h120" stroke="#4FAE8A" stroke-width="6" stroke-linecap="round"/></svg>', t: 'Tự phát phim tiếp theo', l: ['Hết phim, màn hình hiện phim/tập tiếp theo và đếm ngược 30 giây rồi tự phát.', '“Phát ngay” để xem luôn, “Hủy” (hoặc Back) để dừng lại. Trái/phải để chọn nút.', 'Phim tiếp theo ưu tiên phim chưa xem, cùng kênh, cùng thể loại. Tắt trong Cài đặt → Xem phim → Tự phát phim tiếp theo.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><circle cx="100" cy="62" r="38" fill="none" stroke="#E8B04B" stroke-width="6"/><path d="M100 40v24l16 10" fill="none" stroke="#F4F1EC" stroke-width="6" stroke-linecap="round"/></svg>', t: 'Hẹn giờ tắt và Đã xem', l: ['Đang xem phim: bấm ▲ để hiện nút, chọn “Hẹn giờ”. Mỗi lần OK đổi: 30 phút → 60 phút → 90 phút → Hết phim này → Tắt.', 'Hết giờ, phim tạm dừng và hiện thông báo; bấm OK để xem tiếp. Còn 1 phút app nhắc trước.', 'Phim xem hết có dấu “✓ Đã xem” và không hiện lại ở Phim mới, Đang hot, Đề xuất (tắt trong Cài đặt → Trang chủ).', 'Trang chi tiết phim: nút “Đánh dấu đã xem” / “Đã xem ✓” để tự đánh dấu hoặc bỏ đánh dấu.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><defs><linearGradient id="gsv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A2A14"/><stop offset="1" stop-color="#0B0B0E"/></linearGradient></defs><rect width="200" height="120" rx="12" fill="url(#gsv)"/><circle cx="60" cy="34" r="12" fill="#E8B04B" opacity=".35"/><circle cx="120" cy="26" r="9" fill="#E8B04B" opacity=".3"/><path d="M0 120V84h18v-14h16v20h14V64h20v56z" fill="#000" opacity=".7"/><rect x="16" y="92" width="26" height="6" rx="2" fill="#E8B04B"/><rect x="16" y="102" width="60" height="7" rx="2" fill="#F4F1EC"/><text x="186" y="104" text-anchor="end" font-size="26" font-weight="300" fill="#F4F1EC" font-family="sans-serif">11:19</text></svg>', t: 'Màn hình chờ', l: ['Để app yên 10 phút: hiện ảnh bìa phim mới chạy chậm, đổi phim mỗi 12 giây, kèm tên phim và đồng hồ lớn, giống Netflix.', 'Bấm phím bất kỳ (hoặc chạm) để quay lại đúng chỗ cũ, phím đó không làm gì khác.', 'Đang chiếu phim thì không hiện. Nhạc nền tạm im. Đồng hồ đổi góc để màn TV không bị in hình.', 'Cài đặt → Giao diện → Màn hình chờ: Tắt / 5 / 10 / 15 / 30 phút, có nút Xem thử.', 'Câu thoại tổng tài: mỗi lần màn hình chờ hiện là một câu mới (500 câu, 5 chủ đề, đi hết mới lặp lại), hiện cùng tên phim. Tắt ở Cài đặt → Câu thoại tổng tài.'] },
