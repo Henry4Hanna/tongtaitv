@@ -28,9 +28,9 @@ window.APP_CONFIG = {
   THEME: 'dark',   // giao diện: 'dark' (tối), 'light' (sáng), 'auto' (theo máy). Đổi trong Cài đặt cũng được.
 
   AUTHOR: 'Ryan Nguyen',
-  VERSION: '2.59.6',
-  BUILD: 245,
-  UPDATED: '11/11/2026',
+  VERSION: '2.60.0',
+  BUILD: 246,
+  UPDATED: '08/12/2026',
   CONTACT: '',
   // Kiểm tra bản mới: địa chỉ file version.json. Để trống = tự dùng PLAYER_HOST + 'app/version.json' (TV)
   // hoặc version.json cạnh trang (bản web). Android không có PLAYER_HOST thì điền địa chỉ đầy đủ ở đây.

@@ -16,6 +16,55 @@
 
   function current() { return S.stack[S.stack.length - 1]; }
 
+  /* ---------- 2.60.0: màn trống có hình, câu tổng tài và nút làm ngay ---------- */
+  var EMPTY_SVG = {
+    hist: '<svg viewBox="0 0 150 120"><rect x="28" y="22" width="94" height="70" rx="12" fill="#232838"/><circle cx="75" cy="57" r="22" fill="#2f3549"/><path d="M75 44v14l9 6" stroke="#e8b04b" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="118" cy="24" r="10" fill="#e8b04b" opacity=".85"/></svg>',
+    search: '<svg viewBox="0 0 150 120"><circle cx="66" cy="54" r="28" fill="none" stroke="#2f3549" stroke-width="10"/><path d="M86 74l22 22" stroke="#2f3549" stroke-width="12" stroke-linecap="round"/><text x="57" y="64" font-size="28" fill="#e8b04b" font-weight="900" font-family="sans-serif">?</text></svg>',
+    list: '<svg viewBox="0 0 150 120"><rect x="38" y="18" width="74" height="86" rx="10" fill="#232838"/><rect x="50" y="34" width="50" height="7" rx="3.5" fill="#2f3549"/><rect x="50" y="50" width="38" height="7" rx="3.5" fill="#2f3549"/><rect x="50" y="66" width="44" height="7" rx="3.5" fill="#2f3549"/><circle cx="108" cy="88" r="16" fill="#e8b04b"/><path d="M108 80v16M100 88h16" stroke="#232838" stroke-width="4" stroke-linecap="round"/></svg>',
+    diary: '<svg viewBox="0 0 150 120"><rect x="30" y="24" width="90" height="74" rx="11" fill="#232838"/><rect x="30" y="24" width="90" height="18" rx="9" fill="#2f3549"/><path d="M52 18v14M98 18v14" stroke="#e8b04b" stroke-width="5" stroke-linecap="round"/><g fill="#2f3549"><rect x="44" y="52" width="12" height="10" rx="3"/><rect x="62" y="52" width="12" height="10" rx="3"/><rect x="80" y="52" width="12" height="10" rx="3"/><rect x="44" y="70" width="12" height="10" rx="3"/><rect x="62" y="70" width="12" height="10" rx="3"/></g><rect x="80" y="70" width="12" height="10" rx="3" fill="#e8b04b"/></svg>',
+    chan: '<svg viewBox="0 0 150 120"><rect x="30" y="30" width="90" height="58" rx="10" fill="#232838"/><path d="M58 20l17 12 17-12" stroke="#2f3549" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="62" y="50" width="26" height="20" rx="4" fill="#e8b04b"/><path d="M71 55v10l8-5z" fill="#232838"/></svg>'
+  };
+  // o: { kind, title, text, say: [câu, câu nhấn], btn, fn, inl (nằm ngang trong một hàng phim) }
+  function emptyBox(o) {
+    var b = el('div', 'emptx' + (o.inl ? ' inl' : ''));
+    var p = el('div', 'emptpic'); p.innerHTML = EMPTY_SVG[o.kind] || EMPTY_SVG.hist; b.appendChild(p);
+    var t = el('div', 'empttx');
+    t.appendChild(el('div', 'emptt', o.title));
+    if (o.text) { var pp = el('div', 'emptp'); if (o.html) pp.innerHTML = o.text; else pp.textContent = o.text; t.appendChild(pp); }
+    if (o.say) { var sy = el('div', 'emptsay'); sy.appendChild(d.createTextNode('👑 ' + o.say[0] + ' ')); sy.appendChild(el('i', '', o.say[1])); t.appendChild(sy); }
+    if (o.btn) { var bx = el('div', 'btns'); bx.appendChild(UI.button(o.btn, 'gold small', o.fn)); t.appendChild(bx); }
+    b.appendChild(t);
+    return b;
+  }
+  // "Có phải ý bạn là…?": so từ khóa (bỏ dấu) với các từ hay tìm, tên thể loại, tên kênh, từng tìm
+  var DYM = ['tổng tài', 'ngọt sủng', 'báo thù', 'trọng sinh', 'trùng sinh', 'xuyên không', 'hoạt hình', 'phim lẻ', 'hành động', 'cổ trang', 'hào môn', 'ngôn tình', 'thiên kim', 'phản công', 'sủng thê', 'chiến thần', 'cô vợ', 'mẹ đơn thân', 'thần y', 'nữ phụ'];
+  function lev(a, b) {
+    var m = a.length, n = b.length, i, j, prev = [], cur;
+    for (j = 0; j <= n; j++) prev[j] = j;
+    for (i = 1; i <= m; i++) {
+      cur = [i];
+      for (j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+      prev = cur;
+    }
+    return prev[n];
+  }
+  function didYouMean(text) {
+    var f = Api.fold ? Api.fold(text) : String(text).toLowerCase();
+    if (!f || f.length < 3) return '';
+    var cands = DYM.concat((C.CATEGORIES || []).map(function (c) { return c.name; }));
+    try { (Api.channels() || []).forEach(function (c) { if (c && c.name) cands.push(c.name); }); } catch (e) { /* bỏ qua */ }
+    try { (Store.searches() || []).forEach(function (x) { cands.push(typeof x === 'string' ? x : x && x.q); }); } catch (e) { /* bỏ qua */ }
+    var best = '', bd = 99;
+    cands.forEach(function (c) {
+      if (!c) return;
+      var cf = Api.fold ? Api.fold(c) : String(c).toLowerCase();
+      if (cf === f || Math.abs(cf.length - f.length) > 3) return;
+      var dd = lev(f, cf);
+      if (dd < bd) { bd = dd; best = c; }
+    });
+    return bd <= (f.length <= 6 ? 1 : f.length <= 12 ? 2 : 3) ? best : '';
+  }
+
   function setActiveTab(id) {
     S.tab = id;
     TABS.forEach(function (t) { S.tabEls[t.id].classList.toggle('active', t.id === id); });
@@ -30,7 +79,17 @@
     if (cur) { cur.focusEl = Nav.cur; cur.el.style.display = 'none'; }
     S.stack.push(view);
     d.getElementById('views').appendChild(view.el);
+    if (cur) slideIn(view.el, 'vsl-in');   // 2.60.0: trang con trượt vào
     Nav.focusFirst();
+  }
+  // 2.60.0: hiệu ứng chuyển trang (trượt + mờ dần); gỡ lớp khi xong để không ảnh hưởng khung cố định bên trong
+  function slideIn(e, cls) {
+    if (!e || !e.classList || (w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    e.classList.remove('vsl-in', 'vsl-back', 'vsl-tab');
+    void e.offsetWidth;
+    e.classList.add(cls);
+    clearTimeout(e._slT);
+    e._slT = setTimeout(function () { e.classList.remove(cls); }, 420);
   }
 
   function goTab(id) {
@@ -45,6 +104,7 @@
     if (id === 'home' && elderOn()) { mount(ElderHome()); if (carActive) push(Car()); return; }
     var b = { home: Home, chans: Chans, cats: Cats, music: function () { return w.MusicPage.open(); }, search: function () { return Search(); }, history: History, guide: Guide, info: Info, settings: SettingsScreen }[id];
     mount(b());
+    if (S.stack[0]) slideIn(S.stack[0].el, 'vsl-tab');   // 2.60.0: đổi tab: mờ dần nhẹ
     if (carActive && id === 'home') push(Car());   // 2.51.2: chế độ xe: Trang chủ = trang xe
   }
 
@@ -106,6 +166,7 @@
       v.el.parentNode.removeChild(v.el);
       var p = current();
       p.el.style.display = '';
+      slideIn(p.el, 'vsl-back');   // 2.60.0
       if (p.refresh) p.refresh();
       if (p.focusEl && d.body.contains(p.focusEl)) Nav.focus(p.focusEl); else Nav.focusFirst();
       return;
@@ -2031,7 +2092,12 @@
         h.appendChild(el('span', 'rh', list.length + ' phim'));
         pane.appendChild(h);
         if (!list.length) {
-          pane.appendChild(el('div', 'rowmsg', errs.length ? Api.explain(errs[0]) : 'Không tìm thấy phim phù hợp. Thử từ khóa khác nhé.'));
+          if (errs.length) { pane.appendChild(el('div', 'rowmsg', Api.explain(errs[0]))); return; }
+          var dym = didYouMean(text);   // 2.60.0
+          var eb = emptyBox(dym ? { kind: 'search', title: 'Không tìm thấy “' + text + '”', html: true, text: 'Có phải ý bạn là <b>' + escR(dym) + '</b>?', say: ['Tìm không thấy cũng không sao,', 'anh tìm giúp em.'], btn: '🔍 Tìm “' + dym + '”', fn: function () { setQ(dym); if (mIn) mIn.value = q; run(); } }
+            : { kind: 'search', title: 'Không tìm thấy “' + text + '”', text: 'Thử từ khóa ngắn hơn, hoặc gõ tên kênh.', say: ['Không sao,', 'anh chọn giúp em một phim.'], btn: '🎲 Bốc thăm phim', fn: function () { Dice(); } });
+          pane.appendChild(eb);
+          if (Nav.cur === go) { var fb = eb.querySelector('.f'); if (fb) Nav.focus(fb); }
           return;
         }
         var g = el('div', 'grid3');
@@ -2099,7 +2165,14 @@
         h.appendChild(el('span', 'rh', gs.length + ' phim'));
         pane.appendChild(h);
         if (!ytOk) pane.appendChild(el('div', 'rowmsg sctip', 'Đang tìm trong phim đã tải từ các kênh (tên phim và mô tả từng tập). Tìm phim mới trên YouTube đang tắt, người quản lý bật trong trang quản trị.'));
-        if (!gs.length) { pane.appendChild(el('div', 'rowmsg', ytOk ? 'Chưa thấy tập nào có cảnh này trong các kênh đã tải. Thử từ khác, hoặc chuyển sang Tìm theo tên phim.' : 'Chưa thấy phim nào khớp trong các kênh đã tải. Thử từ khác (không cần dấu).')); return; }
+        if (!gs.length) {   // 2.60.0: màn trống + "Có phải ý bạn là…?"
+          var dym2 = didYouMean(text);
+          var eb2 = emptyBox(dym2 ? { kind: 'search', title: 'Không tìm thấy “' + text + '”', html: true, text: 'Có phải ý bạn là <b>' + escR(dym2) + '</b>?', say: ['Tìm không thấy cũng không sao,', 'anh tìm giúp em.'], btn: '🔍 Tìm “' + dym2 + '”', fn: function () { setQ(dym2); if (mIn) mIn.value = q; run(); } }
+            : { kind: 'search', title: 'Không tìm thấy “' + text + '”', text: ytOk ? 'Chưa thấy tập nào có cảnh này. Thử từ khác, hoặc chuyển sang Tìm theo tên phim.' : 'Chưa thấy phim nào khớp trong các kênh đã tải. Thử từ khác (không cần dấu).', say: ['Không sao,', 'anh chọn giúp em một phim.'], btn: '🎲 Bốc thăm phim', fn: function () { Dice(); } });
+          pane.appendChild(eb2);
+          if (Nav.cur === go) { var fb2 = eb2.querySelector('.f'); if (fb2) Nav.focus(fb2); }
+          return;
+        }
         var box2 = el('div', 'scres');
         gs.forEach(function (g) {
           // 2.57.1: bỏ đoạn trùng nhau (cùng câu), và đoạn chỉ lặp lại tên phim
@@ -2694,7 +2767,7 @@
       })(dk(ym.y, ym.m, i), i);
       L.appendChild(cal);
       if (st.cur || st.best) { var sk = el('div', 'dystreak'); sk.innerHTML = '🔥 <span>Chuỗi <b>' + st.cur + ' ngày</b> liên tiếp có xem phim · kỷ lục của bạn <b>' + st.best + ' ngày</b></span>'; L.appendChild(sk); }
-      if (!st.days.length) L.appendChild(el('div', 'dyempty', 'Nhật ký bắt đầu ghi từ hôm nay. Xem phim xong, phim sẽ hiện trên lịch.'));
+      if (!st.days.length) L.appendChild(emptyBox({ kind: 'diary', inl: true, title: 'Nhật ký còn trống', text: 'Nhật ký bắt đầu ghi từ hôm nay. Xem phim xong, phim sẽ hiện trên lịch.', say: ['Xem một phim thôi,', 'trang đầu tiên để anh ghi.'] }));   // 2.60.0
       day(R, M, sel);
     }
     function day(R, M, k) {
@@ -2877,7 +2950,11 @@
         var p = progressOf(r.vid), res = p && canResume(p);
         return hf === 'cont' ? res : !res && p && p.d && p.p / p.d > 0.5;
       });
-      if (!rec.length) { hlist.appendChild(el('div', 'hempty', nAll ? 'Không có phim nào trong mục này.' : 'Bạn chưa xem phim nào.')); return; }
+      if (!rec.length) {   // 2.60.0
+        hlist.appendChild(nAll ? emptyBox({ kind: 'hist', title: hf === 'cont' ? 'Không có phim đang xem dở' : 'Chưa xem hết phim nào', text: 'Mục này đang trống.', say: ['Phim còn đó,', 'chọn mục khác xem nhé.'], btn: 'Xem tất cả', fn: function () { hf = 'all'; paintHist(); } })
+          : emptyBox({ kind: 'hist', title: 'Chưa có lịch sử', text: 'Phim bạn xem sẽ hiện ở đây, gom theo ngày.', say: ['Chưa xem phim nào?', 'Để anh chọn cho em một phim.'], btn: '🎲 Bốc thăm phim', fn: function () { Dice(); } }));
+        return;
+      }
       var groups = {}, order = [];
       rec.forEach(function (r) { var k = dayKey(r.t); if (!groups[k[0]]) { groups[k[0]] = { t: k[1], l: [] }; order.push(k[0]); } groups[k[0]].l.push(r); });
       order.sort();
@@ -2893,7 +2970,7 @@
     function render() {
       paintHist();
       var fav = Store.favs().filter(function (it) { return !Settings.hides(it); });
-      if (!fav.length) r2.msg('Chưa có phim nào. Vào chi tiết phim và chọn “Danh sách”.');
+      if (!fav.length) { r2.track.innerHTML = ''; r2.track.appendChild(emptyBox({ kind: 'list', inl: true, title: 'Danh sách đang trống', text: 'Vào chi tiết phim, chọn “＋ Danh sách” để lưu xem sau.', say: ['Thấy phim hay cứ lưu,', 'anh giữ giúp em.'] })); }   // 2.60.0
       else r2.cards(fav, function (it) {
         return removable(UI.card(it, { onSelect: openItem }), r2, function () { Store.removeFav(it.id); }, it.title);
       });
@@ -5645,7 +5722,9 @@
     abT.appendChild(el('div', 'abname', 'Tổng Tài TV'));
     abT.appendChild(el('div', 'abtag', 'Phim ngắn tổng tài · ngọt sủng · báo thù, gom về một nơi, xem trên mọi màn hình.'));
     abT.appendChild(el('div', 'abintro', 'Tổng Tài TV tuyển chọn phim ngắn mới nhất từ các kênh YouTube bạn theo dõi, sắp xếp gọn gàng theo thể loại và phát mượt trên TV Samsung, Android TV, điện thoại và máy tính. Mỗi thành viên trong gia đình có hồ sơ, lịch sử và gợi ý của riêng mình.'));
-    abT.appendChild(el('div', 'abver', 'Phiên bản ' + C.VERSION + ' (build ' + C.BUILD + ') · cập nhật ' + C.UPDATED));
+    var abv = el('div', 'abver', 'Phiên bản ' + C.VERSION + ' (build ' + C.BUILD + ') · cập nhật ' + C.UPDATED + ' ');
+    abv.appendChild(verPill());   // 2.60.0
+    abT.appendChild(abv);
     abT.appendChild(el('div', 'abauth', 'Tác giả: ' + C.AUTHOR + (C.CONTACT ? ' · ' + C.CONTACT : '')));
     var upd = el('div', 'abupd', '');
     abT.appendChild(upd);
@@ -7365,11 +7444,48 @@
 
   /* ---------- Hướng dẫn sử dụng (có hình) ---------- */
 
+  // 2.60.0: thẻ bản app ở đầu Hướng dẫn / Thông tin: tự kiểm tra bản mới (1 lần mỗi phiên)
+  var verState = null;
+  function verCard(onOk) {
+    var c = el('div', 'vercard' + (onOk ? ' f' : ''));
+    var lg = el('div', 'vclogo');
+    var logo = d.querySelector('#topbar .brand svg');
+    if (logo) lg.innerHTML = logo.outerHTML.replace(/id="bg"/, 'id="bgv"').replace(/url\(#bg\)/, 'url(#bgv)');
+    c.appendChild(lg);
+    var t = el('div', 'vctx');
+    var nm = el('div', 'vcname', 'Tổng Tài TV '); nm.appendChild(el('span', 'vcver', C.VERSION));
+    t.appendChild(nm);
+    t.appendChild(el('div', 'vcsub', 'Build ' + C.BUILD + ' · ' + (C.UPDATED || '') + ' · ' + (C.AUTHOR || 'Ryan Nguyen')));
+    c.appendChild(t);
+    c.appendChild(verPill());
+    if (onOk) c._ok = c.onclick = onOk;
+    return c;
+  }
+  var verPills = [], verBusy = false;
+  function verPaint(pill) {
+    if (!verState) { pill.className = 'vcpill'; pill.textContent = 'Đang kiểm tra…'; return; }
+    if (verState.newer) { pill.className = 'vcpill new'; pill.textContent = '⬆ Có bản ' + verState.version; }
+    else if (verState.ok) { pill.className = 'vcpill ok'; pill.textContent = '✓ Mới nhất'; }
+    else { pill.className = 'vcpill off'; pill.textContent = ''; pill.style.display = 'none'; }
+  }
+  function verPill() {
+    var pill = el('div', 'vcpill', '…');
+    verPills.push(pill); if (verPills.length > 8) verPills.shift();
+    verPaint(pill);
+    if (!verState && !verBusy && Api.checkUpdate) {
+      verBusy = true;
+      var done = function (st) { verState = st; verBusy = false; verPills.forEach(verPaint); };
+      Api.checkUpdate().then(function (r) { done(r.newer ? { newer: true, version: r.version } : { ok: true }); }, function () { done({ fail: true }); });
+    }
+    return pill;
+  }
+
   function Guide() {
     var v = UI.view();
     var h = el('div', 'pagehead', 'Hướng dẫn');
-    h.appendChild(el('span', 'rh', 'Bấm mũi tên lên/xuống để xem từng mục'));
+    h.appendChild(el('span', 'rh', w.tizen || w.AndroidApp ? 'Bấm mũi tên lên/xuống để xem từng mục' : 'Chọn nhóm hoặc gõ chữ để tìm nhanh'));
     v.appendChild(h);
+    v.appendChild(verCard(function () { goTab('info'); }));   // 2.60.0: thẻ bản app + ✓ Mới nhất
     var REMOTE = '<svg viewBox="0 0 720 405" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">' +
       '<rect width="720" height="405" rx="18" fill="#151922"/>' +
       '<rect x="50" y="28" width="170" height="350" rx="70" fill="#2A3042" stroke="#3A4258" stroke-width="3"/>' +
@@ -7400,7 +7516,7 @@
       { img: 'g_home', t: 'Trang chủ', l: ['Ảnh lớn đầu trang là phim mới nhất. “Xem ngay” để phát, “Chi tiết” để xem thông tin.', 'Các hàng: Tiếp tục xem, Từ kênh yêu thích (mặc định ẩn), Phim mới cập nhật, Đang hot, Đề xuất cho <tên hồ sơ> (theo 2 thể loại người đó hay xem), Top 10 phim trong tuần, Phim lẻ hay, Hoạt hình.', 'Mỗi hồ sơ tự sắp xếp thứ tự các hàng: Cài đặt → Trang chủ → Sắp xếp các hàng.', 'Dòng vàng cạnh “Phim mới cập nhật” cho biết còn bao lâu app tự lấy phim mới.', 'Hàng theo mùa (🎄 Giáng sinh, 🧧 Tết, 💝 Valentine, 🥮 Trung thu, 👩 Ngày của Mẹ, 🎃 Halloween…) nằm trên cùng Trang chủ, khoảng 1–3 tuần trước dịp. App chọn trong phim ngắn (không lấy phim lẻ, hoạt hình) những phim gần giống không khí dịp lễ (chữ trong tên và mô tả, thể loại, màu ảnh bìa); dấu nhỏ trên ảnh cho biết vì sao phim được chọn. Ảnh đầu hàng và bộ phim đổi mỗi ngày. Trong mùa lễ, hàng “Đề xuất cho bạn” tạm ẩn; hết mùa thì hiện lại. Góc trái khung có thời tiết hôm nay (sau 5 giờ chiều là ngày mai). Câu tổng tài đổi mỗi tiếng, xen kẽ câu theo mùa lễ và câu theo thời tiết, có lời chào theo giờ (sáng, trưa, tối, khuya). Tắt trong Cài đặt → Trang chủ.', 'Cài đặt chia thẻ: Tất cả · Giao diện · Xem phim · Gia đình · Nâng cao. Ô 🔍 trên cùng để tìm nhanh một cài đặt (gõ không dấu cũng được, ví dụ: pin, phu de).'] },
       { img: 'g_play', t: 'Xem phim', l: ['OK: tạm dừng / phát. Trái / phải: tua 10 giây (bấm liên tục để tua nhanh).', 'Mũi tên lên: chọn các nút −10s, +10s, Danh sách, Bỏ phim, Phụ đề, Hẹn giờ, Chất lượng. Bấm ▲ 2 lần nhanh: bật/tắt phụ đề tiếng Việt.', 'Thanh điều khiển tự ẩn sau 5 giây. Back để thoát phim, app nhớ chỗ đang xem.'] },
       { img: 'g_quality', t: 'Phụ đề và chất lượng', l: ['Nút Phụ đề: bật/tắt phụ đề tiếng Việt (YouTube tự dịch nếu phim chỉ có phụ đề khác).', 'Nút Chất lượng: Tự động, 4K, 1080p, 720p… app đổi kích thước khung phát để YouTube chọn mức tương ứng, mất vài giây mới đổi. YouTube vẫn có thể tự hạ khi mạng yếu hoặc video không có mức đó.', 'Bỏ phim: ẩn phim lỗi. Hiện lại trong Lịch sử hoặc Cài đặt.'] },
-      { img: 'g_detail', t: 'Tiếp tục xem', l: ['Phim xem dở có thanh tiến độ và thời gian còn lại.', '“Tiếp tục xem” để xem tiếp, “Xem từ đầu” để xem lại.', '“+ Danh sách” để lưu phim, xem lại trong tab Lịch sử.', 'Tìm kiếm: gõ 2 chữ là có gợi ý phim (không cần dấu, không tốn đơn vị YouTube), chọn phim để mở ngay hoặc “Tìm tất cả kết quả”. Có 🔥 Đang hot (từ khóa cả nhà hay tìm) và ô Chọn nhanh thể loại.', 'Lịch sử → “Phim đã bỏ”: bấm 2 lần để hiện lại các phim đã bỏ.', 'Phụ đề: phim có sẵn chữ in trên hình thì bấm nút Phụ đề để tắt. App nhớ theo kênh: lần sau xem phim kênh đó tự tắt sẵn; bấm lại để bật.', 'Trang Kênh: mỗi kênh có ảnh bìa (phim mới nhất), logo, nhãn đỏ “+N mới”, 3 phim mới và nút ☆ Yêu thích. Thẻ lọc: Tất cả · Yêu thích · Phim ngắn · Hoạt hình · Phim lẻ. Giữ lâu trên kênh để xóa kênh.', 'Tab Lịch sử gom phim theo Hôm nay · Hôm qua · Tuần này · Tháng này · Trước đó, mỗi phim có thanh tiến độ và “Còn … phút”. Ô lọc: Tất cả · Đang xem dở · Đã xem hết. Xóa một phim: điện thoại vuốt sang trái; máy tính rê chuột rồi bấm ✕; TV giữ lâu OK.', '“Bình luận”: đọc bình luận của phim trên YouTube (Hay nhất / Mới nhất). OK để mở rộng bình luận dài. Cần API key, tốn 1 đơn vị hạn mức mỗi lần tải.'] },
+      { img: 'g_detail', t: 'Tiếp tục xem', l: ['Phim xem dở có thanh tiến độ và thời gian còn lại.', '“Tiếp tục xem” để xem tiếp, “Xem từ đầu” để xem lại.', '“+ Danh sách” để lưu phim, xem lại trong tab Lịch sử.', 'Tìm kiếm: gõ 2 chữ là có gợi ý phim (không cần dấu, không tốn đơn vị YouTube), chọn phim để mở ngay hoặc “Tìm tất cả kết quả”. Có 🔥 Đang hot (từ khóa cả nhà hay tìm) và ô Chọn nhanh thể loại.', 'Lịch sử → “Phim đã bỏ”: bấm 2 lần để hiện lại các phim đã bỏ.', 'Tìm không ra phim: app hỏi “Có phải ý bạn là …?” (ví dụ gõ “tong tia” → tổng tài), bấm nút để tìm lại ngay. Trang trống (Lịch sử, Danh sách, Nhật ký) có hình và nút làm ngay, ví dụ 🎲 Bốc thăm phim.', 'Phụ đề: phim có sẵn chữ in trên hình thì bấm nút Phụ đề để tắt. App nhớ theo kênh: lần sau xem phim kênh đó tự tắt sẵn; bấm lại để bật.', 'Trang Kênh: mỗi kênh có ảnh bìa (phim mới nhất), logo, nhãn đỏ “+N mới”, 3 phim mới và nút ☆ Yêu thích. Thẻ lọc: Tất cả · Yêu thích · Phim ngắn · Hoạt hình · Phim lẻ. Giữ lâu trên kênh để xóa kênh.', 'Tab Lịch sử gom phim theo Hôm nay · Hôm qua · Tuần này · Tháng này · Trước đó, mỗi phim có thanh tiến độ và “Còn … phút”. Ô lọc: Tất cả · Đang xem dở · Đã xem hết. Xóa một phim: điện thoại vuốt sang trái; máy tính rê chuột rồi bấm ✕; TV giữ lâu OK.', '“Bình luận”: đọc bình luận của phim trên YouTube (Hay nhất / Mới nhất). OK để mở rộng bình luận dài. Cần API key, tốn 1 đơn vị hạn mức mỗi lần tải.'] },
       { img: 'g_anime', t: 'Hoạt hình nhiều tập', l: ['Các tập cùng một bộ được gộp thành 1 phim, thẻ phim ghi số tập.', 'Vào phim: “Xem từ tập 1” hoặc chọn tập trong Danh sách tập bên dưới.', 'Xem hết một tập, app tự chuyển sang tập sau. Xem dở thì nút ghi “Tiếp tục xem tập …”.'] },
       { img: 'g_chans', t: 'Kênh', l: ['Tất cả kênh bạn theo dõi. Chữ vàng là kênh có phim mới hôm nay. Kênh yêu thích có ★ và nằm đầu danh sách.', 'Kênh yêu thích (riêng từng hồ sơ): mở một kênh → “☆ Yêu thích”, hoặc trang chi tiết phim → “☆ Thích kênh này”, hoặc Cài đặt → Kênh yêu thích. Phim mới của các kênh này hiện ở hàng “Từ kênh yêu thích” đầu Trang chủ và trong ảnh lớn.', 'OK để xem phim mới nhất của kênh. Kênh hoạt hình ghi “Hoạt hình”, kênh phim lẻ ghi “Phim lẻ hay”.', 'Dấu “?” là kênh chưa tìm được (thường do hết hạn mức), app tự thử lại.'] },
       { img: 'g_cats', t: 'Danh mục và Tìm kiếm', l: ['16 thể loại, mỗi ô dùng ảnh của phim nổi bật trong thể loại đó.', 'Tìm kiếm: chọn chữ trên bàn phím màn hình, không cần gõ dấu.', '“Tìm gần đây”: 5 từ khóa vừa tìm (riêng từng hồ sơ), chọn để tìm lại ngay, khỏi gõ lại. “Xóa lịch sử tìm” để xóa.'] },
@@ -7439,7 +7555,7 @@
       { img: 'g_set_update', t: 'Cài đặt: Cập nhật phim mới', l: ['Tự cập nhật phim mới: Bật thì app tự lấy phim mới khi đang mở.', 'Cập nhật mỗi: 1, 2, 3, 6 hoặc 12 giờ. Càng thưa càng tiết kiệm hạn mức.', 'Tạm dừng khi TV để không: không ai bấm remote sau 1, 3 hoặc 6 giờ thì ngừng cập nhật.', 'Số video lấy mỗi kênh: 10, 25 hoặc 50 (gồm hết video mới + video cũ chọn ngẫu nhiên).'] },
       { img: 'g_set_home', t: 'Cài đặt: Trang chủ, danh mục, phim', l: ['Ẩn phim đã xem hết: Bật thì phim xem xong không hiện lại ở Phim mới, Đang hot, Đề xuất, Phim lẻ hay.', 'Sắp xếp các hàng: chọn một hàng, OK để nhấc lên, ▲ ▼ để di chuyển, OK để đặt xuống (điện thoại/máy tính bấm ▲ ▼). Bấm “Xem trước” để xem Trang chủ mới, rồi “Lưu”. Chưa lưu mà quay lại thì app hỏi trước. Riêng từng hồ sơ.', 'Ẩn/Hiện từng hàng, theo đúng thứ tự đã sắp xếp. “Từ kênh yêu thích” mặc định Ẩn.', 'Danh mục ít phim thì tìm thêm trên YouTube: Tắt để tiết kiệm (~100 đơn vị mỗi lần tìm).', 'Phim lẻ dài tối thiểu, Hoạt hình dài tối thiểu, Phim quay dọc Hiện/Ẩn. Đổi xong app tải lại danh sách.'] },
       { img: 'g_set_more', t: 'Cài đặt: Xem phim, kênh, nút cuối trang', l: ['Tự phát phim tiếp theo (Bật/Tắt), Phụ đề tiếng Việt khi mở phim, Chất lượng mặc định.', 'Hồ sơ người xem: đổi hồ sơ, hình đại diện, thống kê, hỏi “Ai đang xem?”. Hỗ trợ: Nhật ký lỗi, Giới thiệu.', 'Kênh theo dõi: “+ Thêm kênh mới”; mỗi kênh đổi Phim ngắn → Phim lẻ hay → Hoạt hình → Tắt.', 'Ước tính hạn mức hiện ngay theo cài đặt bạn chọn.', 'Cập nhật ngay · Hiện lại phim đã bỏ · Khôi phục mặc định (vẫn giữ kênh, API key, PLAYER_HOST).'] },
-      { img: 'g_info', t: 'Thông tin, giới thiệu và hạn mức', l: ['Khung “Giới thiệu”: giới thiệu ứng dụng, phiên bản, tác giả, bản quyền và miễn trừ trách nhiệm. Bên dưới: Kho phim, Dành cho cả gia đình, Quyền riêng tư và an toàn, Khuyến cáo nội dung. Nút “Kiểm tra bản mới” so với bản trên GitHub Pages (version.json).', 'Hạn mức YouTube đã dùng hôm nay trên TV này, còn bao lâu làm mới hạn mức.', 'Ước tính theo Cài đặt và còn bao nhiêu phút cập nhật phim mới.', 'Xem phim không tốn hạn mức. Hạn mức làm mới lúc 0 giờ giờ California (3 giờ chiều VN).'] },
+      { img: 'g_info', t: 'Thông tin, giới thiệu và hạn mức', l: ['Khung “Giới thiệu”: giới thiệu ứng dụng, phiên bản, tác giả, bản quyền và miễn trừ trách nhiệm. Bên dưới: Kho phim, Dành cho cả gia đình, Quyền riêng tư và an toàn, Khuyến cáo nội dung. Nút “Kiểm tra bản mới” so với bản trên GitHub Pages (version.json).', 'Hạn mức YouTube đã dùng hôm nay trên TV này, còn bao lâu làm mới hạn mức.', 'Ước tính theo Cài đặt và còn bao nhiêu phút cập nhật phim mới.', 'Xem phim không tốn hạn mức. Hạn mức làm mới lúc 0 giờ giờ California (3 giờ chiều VN).', 'Tab Hướng dẫn: thẻ đầu ghi bản app và “✓ Mới nhất” (hoặc “⬆ Có bản …”), bấm vào để mở Thông tin. Ô tìm (không cần dấu) và thẻ nhóm: Bắt đầu · Xem phim · Gia đình · Nhạc & Radio.', 'TV: phim đang chọn nổi lên, có viền sáng vàng; mở trang con thì trang trượt vào, Quay lại thì trượt về.'] },
       { img: 'g_web', t: 'Xem trên trình duyệt (máy tính, điện thoại)', l: ['Mở địa chỉ bản web (dạng tên-của-bạn.github.io/tongtaitv/app/) bằng Chrome hoặc Safari.', 'Bấm chuột / chạm vào phim để mở. Lăn chuột hoặc vuốt để di chuyển. Phím mũi tên, Enter, Esc cũng dùng được.', 'Xóa phim ở Lịch sử, xóa kênh, xóa hồ sơ: GIỮ LÂU (chạm giữ hoặc giữ chuột) để hiện dấu ✕, rồi bấm ✕. Bấm ra chỗ khác để ẩn.', 'Nút “‹ Quay lại” ở góc dưới bên trái. Khi xem phim: bấm vào video để tạm dừng, bấm các nút để tua.', 'iPhone: giao diện điện thoại riêng, cuộn bằng tay. Safari → nút Chia sẻ → “Thêm vào MH chính” để có biểu tượng như app.', 'Lần đầu: Cài đặt → YouTube API key, dán key (key chỉ lưu trong trình duyệt của bạn).'] },
     ];
     var REALIMG = {
@@ -7452,8 +7568,60 @@
       'Huy hiệu thành tích': 'g_badges', 'Đoán tên bài hát': 'g_songquiz', 'Lời nhắn gia đình': 'g_msg',
       'Xem chung từ xa': 'g_remote', 'Radio Tổng Tài và trang Nhạc Tổng Tài': 'g_radio', 'Nhật ký xem phim': 'g_diary'
     };
+    // 2.60.0: thẻ nhóm, ô tìm, biểu tượng màu cho từng mục
+    var GGR = [['all', 'Tất cả'], ['start', '🚀 Bắt đầu'], ['watch', '🎬 Xem phim'], ['family', '👨‍👩‍👧 Gia đình'], ['music', '🎵 Nhạc & Radio']];
+    var GIC = { start: ['🚀', '#3D7BD9'], watch: ['🎬', '#D9693D'], family: ['👨‍👩‍👧', '#3DAA6F'], music: ['🎵', '#9B5DE5'] };
+    function grpOf(t) {
+      if (/Quản trị|Remote|khởi động|Đăng nhập|GitHub|API key|PLAYER_HOST|trình duyệt|Thêm kênh|^Cài đặt|^Thông tin|Giữ hồ sơ|Sao lưu|Nhật ký lỗi|Tiết kiệm|^Trang chủ$/.test(t)) return 'start';
+      if (/Nhạc|Radio|bài hát/.test(t)) return 'music';
+      if (/Hồ sơ|Giới hạn|ông bà|Ông bà|Xem chung|đang xem và|Lời nhắn|Huy hiệu|Câu đố|ngủ|Thống kê|Lọc phim/.test(t)) return 'family';
+      return 'watch';
+    }
+    var gsel = 'all', gq = '', tvk = !!(w.tizen || w.AndroidApp), ginp = null, gbtn = null, GPH = 'Tìm hướng dẫn: phụ đề, mã PIN, nhạc…';
+    var gbar = el('div', 'setbar gbar');
+    var gsb = el('div', 'setsearch' + (tvk ? ' f' : ''));
+    gsb.appendChild(el('span', 'ssic', '🔍'));
+    if (tvk) {
+      gbtn = el('span', 'sstx', GPH); gsb.appendChild(gbtn);
+      gsb._ok = function () { push(TextEdit('Tìm hướng dẫn', gq, function (val) { gq = String(val || '').trim(); gbtn.textContent = gq ? '“' + gq + '”' : GPH; gApply(); }, { hint: 'Gõ vài chữ, ví dụ: phu de, pin, radio. Không cần dấu. Bấm Hủy để quay lại.' })); };
+    } else {
+      ginp = d.createElement('input'); ginp.className = 'ssinp'; ginp.placeholder = GPH;
+      ginp.setAttribute('autocorrect', 'off'); ginp.setAttribute('autocapitalize', 'off');
+      ginp.oninput = function () { gq = ginp.value.trim(); gApply(); };
+      gsb.appendChild(ginp);
+    }
+    var gsx = el('span', 'ssx f', '✕'); gsx.title = 'Xóa chữ tìm';
+    gsx._ok = function () { gq = ''; if (ginp) ginp.value = ''; if (gbtn) gbtn.textContent = GPH; gApply(); };
+    gsb.appendChild(gsx); gbar.appendChild(gsb);
+    var gtabs = el('div', 'settabs');
+    GGR.forEach(function (t) {
+      var b = el('div', 'settab f', t[1]); b._k = t[0];
+      b._ok = b.onclick = function () { gsel = t[0]; gApply(); try { v.scrollTop = 0; } catch (e) { /* bỏ qua */ } };
+      gtabs.appendChild(b);
+    });
+    gbar.appendChild(gtabs);
+    v.appendChild(gbar);
+    var gnone = el('div', 'gnone hidden');
+    v.appendChild(gnone);
+    var gcards = [];
+    function gfold(x) { return Api.fold ? Api.fold(x) : String(x || '').toLowerCase(); }
+    function gApply() {
+      var fq = gq ? gfold(gq) : '', n = 0;
+      [].forEach.call(gtabs.children, function (b) { b.classList.toggle('on', !fq && b._k === gsel); });
+      gsx.style.display = gq ? '' : 'none';
+      gcards.forEach(function (c) {
+        var ok = fq ? c._fold.indexOf(fq) >= 0 : gsel === 'all' || c._grp === gsel;
+        c.style.display = ok ? '' : 'none';
+        if (ok) n++;
+      });
+      gnone.innerHTML = '';
+      gnone.classList.toggle('hidden', n > 0);
+      if (!n) gnone.appendChild(emptyBox({ kind: 'search', inl: true, title: 'Không có mục nào khớp “' + gq + '”', text: 'Thử chữ ngắn hơn, ví dụ: phụ đề, PIN, radio.', say: ['Chưa thấy thì hỏi,', 'anh chỉ cho em.'], btn: 'Xem tất cả', fn: function () { gsx._ok(); gsel = 'all'; gApply(); } }));
+    }
     SECTIONS.forEach(function (s) {
       var c = el('div', 'gcard f rowwrap');
+      c._grp = grpOf(s.t); c._fold = gfold(s.t + ' ' + s.l.join(' '));
+      gcards.push(c);
       var pic = el('div', 'gpic');
       if (REALIMG[s.t]) s = { img: REALIMG[s.t], t: s.t, l: s.l };   // 2.32.6: ảnh chụp thật của app
       if (s.svg) pic.innerHTML = s.svg;   // hình vẽ tĩnh của app
@@ -7465,7 +7633,10 @@
       }
       c.appendChild(pic);
       var tx = el('div', 'gtext');
-      tx.appendChild(el('div', 'gtitle', s.t));
+      var gt = el('div', 'gtitle'), gic = el('span', 'gico', GIC[c._grp][0]);
+      gic.style.background = GIC[c._grp][1];
+      gt.appendChild(gic); gt.appendChild(d.createTextNode(s.t));
+      tx.appendChild(gt);
       s.l.forEach(function (t) {
         var r = el('div', 'iline');
         r.appendChild(el('span', 'dot'));
@@ -7475,6 +7646,7 @@
       c.appendChild(tx);
       v.appendChild(c);
     });
+    gApply();
     return { name: 'guide', el: v };
   }
 
