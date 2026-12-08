@@ -2379,7 +2379,7 @@ html.elder.mobile #pl-btns .plb.big.wide { min-width: 72px; padding: 0 12px; }
 html.elder #pl-ui .pl-track { margin: 0 26px; }
 html.elder.mobile #pl-ui .pl-track { margin: 0 18px; }
 /* 2.47.6: số BUILD của file giao diện (app so với config.js; khác thì tự tải lại) — đổi mỗi bản */
-:root { --tt-build: 248; }
+:root { --tt-build: 249; }
 /* 2.47.9: nút xe 🚗 kế bên Sáng/Tối */
 .mobile .mcarbtn { right: 48px !important; }
 .carbtn svg { width: 60%; height: 60%; }
@@ -3353,3 +3353,28 @@ html:not(.mobile) .who .wtile { margin: 0 8px 26px; }
 html:not(.mobile) .who .wtile .wav { width: 180px; height: 180px; }
 html:not(.mobile) .who .wsub { max-width: 210px; width: 210px; }
 .mobile .wsync.wsone .wsgo { justify-content: center; text-align: center; }
+/* ===== 2.61.1: Ai đang xem theo mẫu: vòng màu riêng có khe tối, nền ánh vàng, đầu trang một hàng ===== */
+.view.who { background: radial-gradient(120% 55% at 50% 0%, rgba(232,176,75,.16) 0%, rgba(13,15,21,0) 60%); }
+html.light .view.who { background: radial-gradient(120% 55% at 50% 0%, rgba(232,176,75,.18) 0%, rgba(255,255,255,0) 60%); }
+.who .wav.pic, .who .wav { border-radius: 50%; }
+.who .wav.ringc { box-shadow: 0 0 0 6px var(--c-0b0d12, #0b0d12), 0 0 0 12px var(--ring) !important; }
+.who .wtile.cur .wav.ringc, .who .wtile.cur .wav { box-shadow: 0 0 0 6px var(--c-0b0d12, #0b0d12), 0 0 0 12px #F5C96A, 0 0 0 16px var(--c-0b0d12, #0b0d12), 0 0 0 19px rgba(245,201,106,.7), 0 0 50px rgba(245,201,106,.4) !important; }
+html.light .who .wav.ringc { box-shadow: 0 0 0 6px #fff, 0 0 0 12px var(--ring) !important; }
+.who .wav.plus { border-radius: 50%; }
+.wcurln { color: #F5C96A; font-weight: 800; margin-bottom: 2px; }
+html.light .wcurln { color: #A86A00; }
+.who .wcurtag { display: none; }
+.who .wname { margin-top: 26px; }
+html.mobile .who .wlogo { margin: 14px auto 18px; gap: 10px; }
+html.mobile .who .wlic, html.mobile .who .wlic .wlbase { width: 40px; height: 40px; }
+html.mobile .who .wlic .wlcrown { left: 9.2px; top: 6.7px; width: 21.7px; height: 13.3px; }
+html.mobile .who .wltx { font-size: 22px; }
+html.mobile .who .whoback { top: 12px; }
+.mobile .who .wav.ringc { box-shadow: 0 0 0 3px var(--c-0b0d12, #0b0d12), 0 0 0 6px var(--ring) !important; }
+.mobile .who .wtile.cur .wav.ringc, .mobile .who .wtile.cur .wav { box-shadow: 0 0 0 3px var(--c-0b0d12, #0b0d12), 0 0 0 7px #F5C96A, 0 0 0 9px var(--c-0b0d12, #0b0d12), 0 0 0 11px rgba(245,201,106,.7), 0 0 26px rgba(245,201,106,.45) !important; }
+html.light .mobile .who .wav.ringc { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--ring) !important; }
+.mobile .who .wname { margin-top: 12px; }
+.mobile .who .wsub { min-height: 44px; }
+.mobile .wsync.wsone { align-self: stretch; max-width: none; width: auto; } .mobile .wsync.wsone .wsh { font-size: 16px; }
+.wsync.wsone:not(.warn) .wsav i { width: 20px; height: 20px; font-size: 0; right: -1px; bottom: -1px; border: 3px solid var(--c-151922, #151922); }
+.mobile .wsync.wsone:not(.warn) .wsav i { width: 14px; height: 14px; border-width: 2px; }
