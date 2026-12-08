@@ -58,16 +58,21 @@
 
   // Chọn phụ đề: ưu tiên tiếng Việt do người làm phim gắn, rồi tiếng Việt tự tạo,
   // không có thì lấy phụ đề khác để YouTube dịch tự động sang tiếng Việt
+  // 2.59.6: ưu tiên phụ đề do người đăng làm (hiện từng câu rồi mất), phụ đề tự động của YouTube chạy cuộn lên từng chữ
   function pickTrack(list) {
-    var viMan = null, viAuto = null, other = null;
+    var viMan = null, viAuto = null, oMan = null, oAuto = null;
+    function better(a, t) { return !a || (/^zh/i.test(t.languageCode) && !/^zh/i.test(a.languageCode)); }
     (list || []).forEach(function (t) {
       if (!t || !t.languageCode) return;
       var auto = t.kind === 'asr' || /tự động|auto/i.test(t.displayName || '');
-      if (/^vi/i.test(t.languageCode)) { if (!auto && !viMan) viMan = t; else if (!viAuto) viAuto = t; }
-      else if (!other || (/^zh/i.test(t.languageCode) && !/^zh/i.test(other.languageCode))) other = t;
+      if (/^vi/i.test(t.languageCode)) { if (!auto) { if (!viMan) viMan = t; } else if (!viAuto) viAuto = t; }
+      else if (!auto) { if (better(oMan, t)) oMan = t; }
+      else if (better(oAuto, t)) oAuto = t;
     });
-    if (viMan || viAuto) return { track: viMan || viAuto, translate: false };
-    if (other) return { track: other, translate: true };
+    if (viMan) return { track: viMan, translate: false };
+    if (oMan) return { track: oMan, translate: true };   // phụ đề gốc người làm, dịch sang tiếng Việt: hiện từng câu
+    if (viAuto) return { track: viAuto, translate: false };
+    if (oAuto) return { track: oAuto, translate: true };
     return null;
   }
 
