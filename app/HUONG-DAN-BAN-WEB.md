@@ -347,6 +347,7 @@ Lỗi Google “Access blocked … has not completed the Google verification pro
 - **Bản 2.38.1:** điện thoại có **phim thu nhỏ**: đang xem bấm nút **⌄** (cạnh ✕ Đóng) hoặc vuốt xuống. Phim thu vào góc, vẫn chạy khi lướt app. Chạm để phóng to, kéo để dời góc, ✕ để tắt.
 - **Bản 2.38.3:** trang Nhạc kiểu karaoke: câu đang hát ở giữa màn hình giờ **màu vàng** như logo (trước là chữ trắng).
 - **Bản 2.38.4:** màn hình chờ nét hơn (ảnh bìa lớn nhất), sửa chiếc lá trên logo có lúc hiện to, bỏ báo lỗi webapis.js. Bản Samsung đổi mã gói thành **TongTaiTV2** (`config.xml`).
+- **Bản 2.59.5:** Phụ đề: tắt ở một phim thì app nhớ cho cả kênh đó (kênh có sẵn chữ in trên phim không bị phụ đề đè lên). Nút ▶ khi tạm dừng nằm ngay giữa, to hơn.
 - **Bản 2.59.4:** Trình duyệt / iPhone: khi hết hạn đăng nhập Google, chạm vào bất kỳ đâu trên màn hình là app tự đăng nhập lại và đồng bộ (không cần tìm nút “Đồng bộ ngay”; không làm phiền khi đang xem phim).
 - **Bản 2.59.3:** Tạm dừng phim: hiện ảnh phim mờ với nút ▶ để che logo kênh và các nút của YouTube; bấm ▶ để xem tiếp.
 - **Bản 2.59.2:** Khung phim theo mùa: câu tổng tài đổi mỗi tiếng, xen kẽ câu theo mùa lễ và theo thời tiết, có lời chào theo giờ.

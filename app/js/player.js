@@ -26,7 +26,22 @@
   ];
   var Q_NAMES = { hd2160: '4K', hd1440: '1440p', hd1080: '1080p', hd720: '720p', large: '480p', medium: '360p', small: '240p', tiny: '144p' };
 
-  function ccOn() { return !!w.Store.pref('cc', true); }   // mặc định bật phụ đề tiếng Việt
+  // 2.59.5: nhớ tắt phụ đề theo từng kênh (kênh có sẵn phụ đề in trên phim thì không cần phụ đề YouTube đè lên)
+  function chKey() { var it = q && cur(); return it ? String(it.chId || it.ch || '') : ''; }
+  function ccOffCh() { var m = w.Store.pref('ccOffCh', null); return m && typeof m === 'object' ? m : {}; }
+  function ccOn() { var k = chKey(); if (k && ccOffCh()[k]) return false; return !!w.Store.pref('cc', true); }   // mặc định bật phụ đề tiếng Việt
+  function toggleCC() {
+    var k = chKey(), m = ccOffCh(), it = q && cur();
+    if (ccOn()) {
+      if (k) { m[k] = 1; w.Store.setPref('ccOffCh', m); } else w.Store.setPref('cc', false);
+      applyCaptions(false);
+      w.UI.toast(k && it && it.ch ? 'Đã tắt phụ đề cho kênh “' + it.ch + '”. Lần sau xem phim kênh này cũng tắt sẵn' : 'Đã tắt phụ đề');
+    } else {
+      if (k && m[k]) { delete m[k]; w.Store.setPref('ccOffCh', m); }
+      w.Store.setPref('cc', true);
+      applyCaptions(true);
+    }
+  }
   // TV 4K: mặc định xin YouTube phát 4K (video nào có 4K mới được)
   var qManual = false;   // 2.38: người xem tự chọn chất lượng cho phim này thì không tiết kiệm dữ liệu nữa
   function qPref() {
@@ -543,7 +558,7 @@
     clearTimeout(pcT);
     if (!pcov) {
       pcov = d.createElement('div'); pcov.id = 'pl-pause';
-      pcov.innerHTML = '<div class="ppbg"></div><div class="ppplay"><svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></div>';
+      pcov.innerHTML = '<div class="ppbg"></div><div class="ppplay"><svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M8.6 4.8v14.4l11.6-7.2z" fill="currentColor"/></svg></div>';
       pcov.onclick = function (ev) { ev.stopPropagation(); try { yt.playVideo(); } catch (x) { /* bỏ qua */ } };
       var host = $('yt-host'); host.parentNode.insertBefore(pcov, host.nextSibling);
     }
@@ -1248,7 +1263,7 @@
     else if (id === 'fwd') seek(1);
     else if (id === 'prev') { if (q.index > 0) play(q.index - 1); }
     else if (id === 'next') { if (q.index < q.items.length - 1) play(q.index + 1); }
-    else if (id === 'cc') { w.Store.setPref('cc', !ccOn()); applyCaptions(true); }
+    else if (id === 'cc') { toggleCC(); }
     else if (id === 'quality') { openMenu(); }
     else if (id === 'rotate') { setRot((rotOf() + 90) % 360); }
     else if (id === 'skip') { skipVideo(); }
@@ -1291,7 +1306,7 @@
     if (k === 'play') { toggle(); return true; }
     if (k === 'b10') { seek(-1); return true; }
     if (k === 'f10') { seek(1); return true; }
-    if (k === 'cc') { w.Store.setPref('cc', !ccOn()); applyCaptions(true); renderBtns(); return true; }
+    if (k === 'cc') { toggleCC(); renderBtns(); return true; }
     if (k === 'next') { if (q.index < q.items.length - 1) play(q.index + 1); else w.UI.toast('Phim này không có tập sau'); return true; }
     if (k === 'close') { close(); return true; }
     return false;
@@ -1501,9 +1516,7 @@
       case 38:   // lên: hiện nút điều khiển. Bấm ▲ 2 lần liên tục (dưới 0,5 giây): bật/tắt phụ đề tiếng Việt
         if (Date.now() - upAt < 500) {
           upAt = 0;
-          w.Store.setPref('cc', !ccOn());
-          if (yt && yt.loadModule) applyCaptions(true);
-          else w.UI.toast(ccOn() ? 'Phụ đề tiếng Việt: Bật' : 'Đã tắt phụ đề');
+          toggleCC();
           mode = 'seek'; renderBtns(); showUi();
           return true;
         }

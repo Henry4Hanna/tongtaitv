@@ -2379,7 +2379,7 @@ html.elder.mobile #pl-btns .plb.big.wide { min-width: 72px; padding: 0 12px; }
 html.elder #pl-ui .pl-track { margin: 0 26px; }
 html.elder.mobile #pl-ui .pl-track { margin: 0 18px; }
 /* 2.47.6: số BUILD của file giao diện (app so với config.js; khác thì tự tải lại) — đổi mỗi bản */
-:root { --tt-build: 243; }
+:root { --tt-build: 244; }
 /* 2.47.9: nút xe 🚗 kế bên Sáng/Tối */
 .mobile .mcarbtn { right: 48px !important; }
 .carbtn svg { width: 60%; height: 60%; }
@@ -3229,6 +3229,7 @@ html.light .chc { background: #fff; border-color: #e6e1d8; } html.light .chfb { 
 #pl-pause { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; opacity: 0; pointer-events: none; transition: opacity .25s; background: #000; }
 #pl-pause.on { opacity: 1; pointer-events: auto; }
 #pl-pause .ppbg { position: absolute; left: -4%; top: -4%; right: -4%; bottom: -4%; background: #111 center/cover no-repeat; filter: blur(8px) brightness(.42); }
-#pl-pause .ppplay { position: absolute; left: 50%; top: 50%; width: 180px; height: 180px; margin: -90px 0 0 -90px; border-radius: 50%; background: rgba(0,0,0,.45); border: 3px solid rgba(255,255,255,.75); color: #fff; padding: 46px 40px 46px 52px; box-sizing: border-box; cursor: pointer; }
-html.mobile #pl-pause .ppplay { width: 84px; height: 84px; margin: -42px 0 0 -42px; padding: 22px 18px 22px 25px; border-width: 2px; }
-#player.mini #pl-pause .ppplay { width: 64px; height: 64px; margin: -32px 0 0 -32px; padding: 16px 13px 16px 19px; }
+#pl-pause .ppplay { position: absolute; left: 50%; top: 50%; width: 180px; height: 180px; margin: -90px 0 0 -90px; border-radius: 50%; background: rgba(0,0,0,.45); border: 3px solid rgba(255,255,255,.75); color: #fff; padding: 44px; box-sizing: border-box; cursor: pointer; }
+html.mobile #pl-pause .ppplay { width: 84px; height: 84px; margin: -42px 0 0 -42px; padding: 21px; border-width: 2px; }
+#player.mini #pl-pause .ppplay { width: 64px; height: 64px; margin: -32px 0 0 -32px; padding: 16px; }
+#pl-pause .ppplay svg { display: block; width: 100%; height: 100%; }
