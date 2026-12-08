@@ -5898,7 +5898,87 @@
       'Nhân vật, hình ảnh và giọng nói trong phim AI không phải người thật. Nội dung phim thể hiện quan điểm của chủ kênh, không phải của Tổng Tài TV.'
     ]);
     v.appendChild(grid);
+    infoDress(v);   // 2.60.1
     return { name: 'info', el: v };
+  }
+
+  // 2.60.1: Thông tin: thẻ trên cùng (bản, người làm, máy, mạng), ô tìm, thẻ nhóm, biểu tượng màu
+  function infoDress(v) {
+    var top = el('div', 'infotop');
+    top.appendChild(verCard(null));
+    var chips = el('div', 'ichips');
+    function chip(ic, t, ok) { var c = el('div', 'ichip' + (ok === false ? ' bad' : ok ? ' ok' : '')); c.appendChild(el('span', 'icic', ic)); c.appendChild(el('span', '', t)); chips.appendChild(c); return c; }
+    var dv = (w.tizen ? 'TV Samsung' : w.AndroidApp ? 'Android TV' : UI.isMobile() ? 'Điện thoại' : 'Máy tính') + (w.DEVICE && w.DEVICE.label ? ' · ' + w.DEVICE.label : '');
+    chip(w.tizen || w.AndroidApp ? '📺' : UI.isMobile() ? '📱' : '💻', dv);
+    var net = chip('📶', '');
+    function paintNet() {
+      var on = navigator.onLine !== false, cn = navigator.connection && navigator.connection.effectiveType;
+      net.className = 'ichip ' + (on ? 'ok' : 'bad');
+      net.lastChild.textContent = on ? 'Có mạng' + (cn ? ' · ' + String(cn).toUpperCase() : '') : 'Mất mạng';
+    }
+    paintNet();
+    try { w.addEventListener('online', paintNet); w.addEventListener('offline', paintNet); } catch (e) { /* bỏ qua */ }
+    if (Player.playMode) chip('▶', 'Trình phát: ' + Player.playMode());
+    chip('🔑', Api.hasKey() ? 'YouTube API đã kết nối' : 'Chưa có API key', Api.hasKey());
+    top.appendChild(chips);
+
+    var IG = [
+      [/Quản trị/, '🛡️', '#9B5DE5', 'adm'], [/Hạn mức/, '📊', '#D9693D', 'quota'], [/Kho phim/, '🎬', '#D9693D', 'about'],
+      [/gia đình/, '👨‍👩‍👧', '#3DAA6F', 'family'], [/riêng tư/, '🔒', '#3DAA6F', 'family'], [/Khuyến cáo/, '⚠️', '#C9862A', 'family'],
+      [/kỹ thuật/, '⚙️', '#6B7280', 'tech'], [/Bản quyền/, '©️', '#3D7BD9', 'about']
+    ];
+    var panels = [].slice.call(v.querySelectorAll('.ipanel'));
+    [].forEach.call(v.querySelectorAll('.ititle'), function (t) {
+      for (var i = 0; i < IG.length; i++) if (IG[i][0].test(t.textContent)) {
+        var ic = el('span', 'gico', IG[i][1]); ic.style.background = IG[i][2]; t.insertBefore(ic, t.firstChild); break;
+      }
+    });
+    panels.forEach(function (p) {
+      p._grp = 'about';
+      if (!p.classList.contains('about')) { var t = p.querySelector('.ititle'); if (t) for (var i = 0; i < IG.length; i++) if (IG[i][0].test(t.textContent)) { p._grp = IG[i][3]; break; } }
+      p._fold = Api.fold ? Api.fold(p.textContent) : p.textContent.toLowerCase();
+    });
+    var TB = [['all', 'Tất cả'], ['about', 'ℹ️ Giới thiệu'], ['quota', '📊 Hạn mức'], ['family', '👨‍👩‍👧 Gia đình & an toàn'], ['tech', '⚙️ Kỹ thuật']];
+    if (panels.some(function (p) { return p._grp === 'adm'; })) TB.push(['adm', '🛡️ Quản trị']);
+    var sel = 'all', q = '', tvk = !!(w.tizen || w.AndroidApp), inp = null, btn = null, PH = 'Tìm: hạn mức, PIN, quyền riêng tư…';
+    var bar = el('div', 'setbar gbar');
+    var sb = el('div', 'setsearch' + (tvk ? ' f' : ''));
+    sb.appendChild(el('span', 'ssic', '🔍'));
+    if (tvk) {
+      btn = el('span', 'sstx', PH); sb.appendChild(btn);
+      sb._ok = function () { push(TextEdit('Tìm trong Thông tin', q, function (val) { q = String(val || '').trim(); btn.textContent = q ? '“' + q + '”' : PH; apply(); }, { hint: 'Gõ vài chữ, ví dụ: han muc, pin. Không cần dấu. Bấm Hủy để quay lại.' })); };
+    } else {
+      inp = d.createElement('input'); inp.className = 'ssinp'; inp.placeholder = PH;
+      inp.setAttribute('autocorrect', 'off'); inp.setAttribute('autocapitalize', 'off');
+      inp.oninput = function () { q = inp.value.trim(); apply(); };
+      sb.appendChild(inp);
+    }
+    var sx = el('span', 'ssx f', '✕');
+    sx._ok = sx.onclick = function () { q = ''; if (inp) inp.value = ''; if (btn) btn.textContent = PH; apply(); };
+    sb.appendChild(sx); bar.appendChild(sb);
+    var tabs = el('div', 'settabs');
+    TB.forEach(function (t) {
+      var b = el('div', 'settab f', t[1]); b._k = t[0];
+      b._ok = b.onclick = function () { sel = t[0]; apply(); try { v.scrollTop = 0; } catch (e) { /* bỏ qua */ } };
+      tabs.appendChild(b);
+    });
+    bar.appendChild(tabs);
+    var none = el('div', 'gnone hidden');
+    function apply() {
+      var fq = q ? (Api.fold ? Api.fold(q) : q.toLowerCase()) : '', n = 0;
+      [].forEach.call(tabs.children, function (b) { b.classList.toggle('on', !fq && b._k === sel); });
+      sx.style.display = q ? '' : 'none';
+      panels.forEach(function (p) {
+        var ok = fq ? p._fold.indexOf(fq) >= 0 : sel === 'all' || p._grp === sel;
+        p.style.display = ok ? '' : 'none'; if (ok) n++;
+      });
+      none.innerHTML = ''; none.classList.toggle('hidden', n > 0);
+      if (!n) none.appendChild(emptyBox({ kind: 'search', inl: true, title: 'Không có mục nào khớp “' + q + '”', text: 'Thử chữ ngắn hơn, ví dụ: hạn mức, PIN.', say: ['Chưa thấy thì hỏi,', 'anh chỉ cho em.'], btn: 'Xem tất cả', fn: function () { sx._ok(); sel = 'all'; apply(); } }));
+    }
+    v.insertBefore(none, v.firstChild);
+    v.insertBefore(bar, v.firstChild);
+    v.insertBefore(top, v.firstChild);
+    apply();
   }
 
   /* ---------- Giới hạn giờ xem theo hồ sơ (cài trong Cài đặt, cần mã PIN người lớn) ---------- */
@@ -7555,7 +7635,7 @@
       { img: 'g_set_update', t: 'Cài đặt: Cập nhật phim mới', l: ['Tự cập nhật phim mới: Bật thì app tự lấy phim mới khi đang mở.', 'Cập nhật mỗi: 1, 2, 3, 6 hoặc 12 giờ. Càng thưa càng tiết kiệm hạn mức.', 'Tạm dừng khi TV để không: không ai bấm remote sau 1, 3 hoặc 6 giờ thì ngừng cập nhật.', 'Số video lấy mỗi kênh: 10, 25 hoặc 50 (gồm hết video mới + video cũ chọn ngẫu nhiên).'] },
       { img: 'g_set_home', t: 'Cài đặt: Trang chủ, danh mục, phim', l: ['Ẩn phim đã xem hết: Bật thì phim xem xong không hiện lại ở Phim mới, Đang hot, Đề xuất, Phim lẻ hay.', 'Sắp xếp các hàng: chọn một hàng, OK để nhấc lên, ▲ ▼ để di chuyển, OK để đặt xuống (điện thoại/máy tính bấm ▲ ▼). Bấm “Xem trước” để xem Trang chủ mới, rồi “Lưu”. Chưa lưu mà quay lại thì app hỏi trước. Riêng từng hồ sơ.', 'Ẩn/Hiện từng hàng, theo đúng thứ tự đã sắp xếp. “Từ kênh yêu thích” mặc định Ẩn.', 'Danh mục ít phim thì tìm thêm trên YouTube: Tắt để tiết kiệm (~100 đơn vị mỗi lần tìm).', 'Phim lẻ dài tối thiểu, Hoạt hình dài tối thiểu, Phim quay dọc Hiện/Ẩn. Đổi xong app tải lại danh sách.'] },
       { img: 'g_set_more', t: 'Cài đặt: Xem phim, kênh, nút cuối trang', l: ['Tự phát phim tiếp theo (Bật/Tắt), Phụ đề tiếng Việt khi mở phim, Chất lượng mặc định.', 'Hồ sơ người xem: đổi hồ sơ, hình đại diện, thống kê, hỏi “Ai đang xem?”. Hỗ trợ: Nhật ký lỗi, Giới thiệu.', 'Kênh theo dõi: “+ Thêm kênh mới”; mỗi kênh đổi Phim ngắn → Phim lẻ hay → Hoạt hình → Tắt.', 'Ước tính hạn mức hiện ngay theo cài đặt bạn chọn.', 'Cập nhật ngay · Hiện lại phim đã bỏ · Khôi phục mặc định (vẫn giữ kênh, API key, PLAYER_HOST).'] },
-      { img: 'g_info', t: 'Thông tin, giới thiệu và hạn mức', l: ['Khung “Giới thiệu”: giới thiệu ứng dụng, phiên bản, tác giả, bản quyền và miễn trừ trách nhiệm. Bên dưới: Kho phim, Dành cho cả gia đình, Quyền riêng tư và an toàn, Khuyến cáo nội dung. Nút “Kiểm tra bản mới” so với bản trên GitHub Pages (version.json).', 'Hạn mức YouTube đã dùng hôm nay trên TV này, còn bao lâu làm mới hạn mức.', 'Ước tính theo Cài đặt và còn bao nhiêu phút cập nhật phim mới.', 'Xem phim không tốn hạn mức. Hạn mức làm mới lúc 0 giờ giờ California (3 giờ chiều VN).', 'Tab Hướng dẫn: thẻ đầu ghi bản app và “✓ Mới nhất” (hoặc “⬆ Có bản …”), bấm vào để mở Thông tin. Ô tìm (không cần dấu) và thẻ nhóm: Bắt đầu · Xem phim · Gia đình · Nhạc & Radio.', 'TV: phim đang chọn nổi lên, có viền sáng vàng; mở trang con thì trang trượt vào, Quay lại thì trượt về.'] },
+      { img: 'g_info', t: 'Thông tin, giới thiệu và hạn mức', l: ['Khung “Giới thiệu”: giới thiệu ứng dụng, phiên bản, tác giả, bản quyền và miễn trừ trách nhiệm. Bên dưới: Kho phim, Dành cho cả gia đình, Quyền riêng tư và an toàn, Khuyến cáo nội dung. Nút “Kiểm tra bản mới” so với bản trên GitHub Pages (version.json).', 'Hạn mức YouTube đã dùng hôm nay trên TV này, còn bao lâu làm mới hạn mức.', 'Ước tính theo Cài đặt và còn bao nhiêu phút cập nhật phim mới.', 'Xem phim không tốn hạn mức. Hạn mức làm mới lúc 0 giờ giờ California (3 giờ chiều VN).', 'Tab Thông tin: thẻ đầu ghi bản app, “✓ Mới nhất”, máy đang dùng, mạng, trình phát và API key; ô tìm và thẻ nhóm Giới thiệu · Hạn mức · Gia đình & an toàn · Kỹ thuật (· Quản trị).', 'Tab Hướng dẫn: thẻ đầu ghi bản app và “✓ Mới nhất” (hoặc “⬆ Có bản …”), bấm vào để mở Thông tin. Ô tìm (không cần dấu) và thẻ nhóm: Bắt đầu · Xem phim · Gia đình · Nhạc & Radio.', 'TV: phim đang chọn nổi lên, có viền sáng vàng; mở trang con thì trang trượt vào, Quay lại thì trượt về.'] },
       { img: 'g_web', t: 'Xem trên trình duyệt (máy tính, điện thoại)', l: ['Mở địa chỉ bản web (dạng tên-của-bạn.github.io/tongtaitv/app/) bằng Chrome hoặc Safari.', 'Bấm chuột / chạm vào phim để mở. Lăn chuột hoặc vuốt để di chuyển. Phím mũi tên, Enter, Esc cũng dùng được.', 'Xóa phim ở Lịch sử, xóa kênh, xóa hồ sơ: GIỮ LÂU (chạm giữ hoặc giữ chuột) để hiện dấu ✕, rồi bấm ✕. Bấm ra chỗ khác để ẩn.', 'Nút “‹ Quay lại” ở góc dưới bên trái. Khi xem phim: bấm vào video để tạm dừng, bấm các nút để tua.', 'iPhone: giao diện điện thoại riêng, cuộn bằng tay. Safari → nút Chia sẻ → “Thêm vào MH chính” để có biểu tượng như app.', 'Lần đầu: Cài đặt → YouTube API key, dán key (key chỉ lưu trong trình duyệt của bạn).'] },
     ];
     var REALIMG = {
