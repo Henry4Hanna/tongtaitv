@@ -668,7 +668,9 @@
     var on = { season: C.SHOW_SEASON !== false, quiz: C.SHOW_QUIZ !== false, cont: C.SHOW_CONT !== false, favch: C.SHOW_FAVCH === true, fresh: C.SHOW_FRESH !== false, hot: C.SHOW_HOT !== false, movie: C.SHOW_MOVIE !== false, rec: C.SHOW_REC !== false, anime: C.SHOW_ANIME !== false };
     Object.keys(on).forEach(function (k) { if (!on[k]) rows[k].hide(); });
 
+    var qzPainted = '';
     function renderCont() {
+      try { var qk = JSON.stringify(quizRec()) + Store.profile(); if (qzPainted && qk !== qzPainted && rows.quiz.refresh) rows.quiz.refresh(); qzPainted = qk; } catch (e) { /* bỏ qua */ }   // 2.64.0: chơi xong quay về: thẻ đổi sang kết quả
       var list = Store.recent().filter(function (r) { return !Settings.hides(r.item); }).filter(function (r) {
         var p = progressOf(r.vid);
         return canResume(p);
@@ -6403,50 +6405,121 @@
     var s = quizDay().s;
     return Object.keys(s).map(function (id) { return { p: profileOf(id) || { id: id, name: 'Guest' }, n: s[id] }; }).filter(function (x) { return x.n > 0; }).sort(function (a, b) { return b.n - a.n; });
   }
+  // 2.64.0: kết quả câu đố mỗi ngày theo hồ sơ + chuỗi ngày + điểm cao nhất + đáp án để xem lại
+  function quizRec(pid) { var m = Store.pref('qzRec', {}) || {}; return m[pid || Store.profile()] || {}; }
+  function quizSave(pid, kind, score, marks, review) {
+    var m = Store.pref('qzRec', {}) || {}, r = m[pid] || {}, today = Store.dayKey(), yest = Store.dayKey(Date.now() - 864e5);
+    if (r.last !== today) r.streak = r.last === yest ? (r.streak || 0) + 1 : 1;
+    r.last = today; r.best = Math.max(r.best || 0, score);
+    r.day = r.day && r.day.d === today ? r.day : { d: today };
+    r.day[kind] = { s: score, m: marks.slice(), rv: review.slice(0, 10) };
+    m[pid] = r; Store.setPref('qzRec', m);
+  }
+  function quizStreak(r) { var today = Store.dayKey(), yest = Store.dayKey(Date.now() - 864e5); return r && (r.last === today || r.last === yest) ? r.streak || 0 : 0; }
+  function quizToday(kind) { var r = quizRec(); return r.day && r.day.d === Store.dayKey() ? r.day[kind] : null; }
+  function QuizReview(kind) {
+    var v = UI.view(); v.classList.add('scroller');
+    var t = quizToday(kind), h = el('div', 'pagehead', 'Đáp án hôm nay');
+    h.appendChild(el('span', 'rh', (kind === 'song' ? 'Đoán tên bài hát' : 'Câu thoại') + (t ? ' · ' + t.s + ' điểm' : '')));
+    v.appendChild(h);
+    var L = el('div', 'qzrv');
+    ((t && t.rv) || []).forEach(function (x, i) {
+      var r = el('div', 'qzrvi f' + (x.ok ? ' ok' : ' no'));
+      r.appendChild(el('div', 'qzrvn', x.ok ? '✓' : '✗'));
+      var tx = el('div', 'qzrvt');
+      tx.appendChild(el('div', 'qzrvq', (i + 1) + '. ' + x.q));
+      tx.appendChild(el('div', 'qzrva', 'Đáp án: ' + x.a + (x.ok ? '' : x.p ? ' · bạn chọn: ' + x.p : ' · hết giờ')));
+      r.appendChild(tx); L.appendChild(r);
+    });
+    if (!L.children.length) L.appendChild(el('div', 'rowmsg', 'Chưa có đáp án để xem lại.'));
+    v.appendChild(L);
+    return { name: 'qzreview', el: v };
+  }
+  var QZ_SAY = [[90, 'Xuất sắc.', 'Cả nhà này không ai qua được em.'], [70, 'Giỏi lắm.', 'Ngày mai anh ra câu khó hơn.'], [40, 'Cũng được.', 'Mai chơi lại, anh chờ.'], [0, 'Không sao.', 'Thua hôm nay, thắng ngày mai.']];
   function quizStrip() {
-    var wrap = el('div', 'rowwrap quizstrip');
+    var wrap = el('div', 'rowwrap quizstrip qz2'), cdT = 0;
     function songsOk() { return !!(w.Music && w.Music.S && w.Music.S.all().length >= 4); }
     function kind() { var k = (Store.pref('qzKind', {}) || {})[Store.profile()]; return k === 'song' && songsOk() ? 'song' : 'quote'; }
     function setKind(k) { var m = Store.pref('qzKind', {}) || {}; m[Store.profile()] = k; Store.setPref('qzKind', m); paint(k); }
+    function dots(marks) { var dd = el('div', 'qzdots'); for (var i = 0; i < 10; i++) dd.appendChild(el('i', marks && i < marks.length ? (marks[i] ? 'ok' : 'no') : '')); return dd; }
     function paint(focusTab) {
-      wrap.innerHTML = '';
+      wrap.innerHTML = ''; clearInterval(cdT);
       if (!w.Quotes || !w.Quotes.quiz) return;
-      var K = kind(), SONG = K === 'song';
-      wrap.classList.toggle('qssong', SONG);
-      wrap.appendChild(el('div', 'qsic', SONG ? '🎵' : '🎯'));
-      var t = el('div', 'qst');
-      var top = el('div', 'qstop');
-      top.appendChild(el('div', 'qsk', 'CÂU ĐỐ TỔNG TÀI · HÔM NAY'));
+      var K = kind(), SONG = K === 'song', tv = !!(w.tizen || w.AndroidApp), res = quizToday(K), rec = quizRec(), stk = quizStreak(rec);
+      wrap.classList.toggle('qssong', SONG); wrap.classList.toggle('qzdone', !!res);
+      // đầu thẻ
+      var hd = el('div', 'qzh2');
+      hd.appendChild(el('div', 'qsic', SONG ? '🎵' : '🎯'));
+      var ht = el('div', 'qzht');
+      ht.appendChild(el('div', 'qsk', 'CÂU ĐỐ TỔNG TÀI'));
+      ht.appendChild(el('div', 'qsh', res ? 'Đã chơi xong 🎉' : SONG ? 'Đoán tên bài hát' : 'Điền chữ còn thiếu'));
+      hd.appendChild(ht);
+      if (stk) hd.appendChild(el('div', 'qzstk', '🔥 ' + stk + ' ngày'));
+      wrap.appendChild(hd);
       var tabs = el('div', 'qstabs'), tq = el('div', 'qstab f' + (SONG ? '' : ' on'), '💬 Câu thoại'), ts = el('div', 'qstab f' + (SONG ? ' on' : '') + (songsOk() ? '' : ' off'), '♪ Bài hát');
       tq._ok = function () { if (kind() !== 'quote') setKind('quote'); }; tq.onclick = tq._ok;
       ts._ok = function () { if (!songsOk()) { UI.toast('Cần ít nhất 4 bài trong Nhạc của tôi'); return; } if (kind() !== 'song') setKind('song'); }; ts.onclick = ts._ok;
       tq.dataset.k = 'quote'; ts.dataset.k = 'song';
-      tabs.appendChild(tq); tabs.appendChild(ts); top.appendChild(tabs); t.appendChild(top);
-      if (SONG) {
-        t.appendChild(el('div', 'qsh', 'Nghe đoạn nhạc, đoán tên bài hát'));
-        t.appendChild(el('div', 'qsq', '10 câu · mỗi câu 20 giây · ' + w.Music.S.all().length + ' bài trong Nhạc của tôi'));
+      tabs.appendChild(tq); tabs.appendChild(ts); wrap.appendChild(tabs);
+      if (res) {
+        // đã chơi hôm nay: kết quả, chuỗi, cao nhất, đếm ngược câu mới
+        var right = res.m.filter(Boolean).length, say = QZ_SAY.filter(function (x) { return res.s >= x[0]; })[0];
+        var box = el('div', 'qzres');
+        var sc = el('div', 'qzsc2'); sc.appendChild(d.createTextNode(String(res.s))); sc.appendChild(el('small', '', ' điểm')); box.appendChild(sc);
+        var p = el('div', 'qzsay'); p.appendChild(d.createTextNode('Đúng ' + right + '/10 câu. 👑 ' + say[1] + ' ')); p.appendChild(el('b', '', say[2])); box.appendChild(p);
+        wrap.appendChild(box);
+        wrap.appendChild(dots(res.m));
+        var mini = el('div', 'qzmini');
+        function mi(v1, l) { var x = el('div', ''); var bb = el('b', '', v1); x.appendChild(bb); x.appendChild(d.createTextNode(l)); mini.appendChild(x); return bb; }
+        mi(stk + ' ngày', 'Chuỗi'); mi(String(rec.best || res.s), 'Cao nhất');
+        var cd = mi('', 'Câu mới sau');
+        function tickCd() { var n = new Date(), m2 = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n, hh = Math.floor(m2 / 36e5), mm = Math.floor(m2 % 36e5 / 6e4), ss = Math.floor(m2 % 6e4 / 1e3); cd.textContent = hh + ':' + (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss; }
+        tickCd(); cdT = setInterval(function () { if (!d.body.contains(wrap)) { clearInterval(cdT); return; } if (!wrap.offsetParent) return; tickCd(); if (!quizToday(K)) paint(); }, 1000);
+        wrap.appendChild(mini);
+        var bx = el('div', 'qzacts');
+        bx.appendChild(UI.button('Xem lại đáp án', '', function () { push(QuizReview(K)); }));
+        var other = SONG ? 'quote' : 'song';
+        if (!quizToday(other) && (other === 'quote' || songsOk())) bx.appendChild(UI.button(other === 'song' ? '♪ Thử Bài hát' : '💬 Thử Câu thoại', 'gold', function () { setKind(other); }));
+        else bx.appendChild(UI.button('↻ Chơi lại', 'gold', function () { push(Quiz(K)); }));
+        wrap.appendChild(bx);
       } else {
-        var z = w.Quotes.quiz(Math.floor(Math.random() * w.Quotes.count));
-        t.appendChild(el('div', 'qsh', 'Điền chữ còn thiếu trong câu thoại'));
-        var pv = el('div', 'qsq'); pv.appendChild(d.createTextNode('“' + z.before)); pv.appendChild(el('b', '', '___')); pv.appendChild(d.createTextNode(z.after + '”'));
-        t.appendChild(pv);
+        // chưa chơi: câu đố thật, đáp án mờ (TV: chọn đáp án ngay tại đây)
+        var z = SONG ? null : w.Quotes.quiz(Math.floor(Math.random() * w.Quotes.count));
+        var qq = el('div', 'qzqq');
+        if (SONG) { qq.appendChild(el('p', '', '♪ Nghe đoạn nhạc 10 giây rồi đoán tên bài hát')); var eq = el('div', 'qzeq2'); for (var e6 = 0; e6 < 5; e6++) eq.appendChild(el('i')); qq.appendChild(eq); qq.appendChild(el('div', 'qzsrc', w.Music.S.all().length + ' bài trong Nhạc của tôi')); }
+        else { var pp = el('p', ''); pp.appendChild(d.createTextNode('“' + z.before)); pp.appendChild(el('span', 'qzbl')); pp.appendChild(d.createTextNode(z.after + '”')); qq.appendChild(pp); qq.appendChild(el('div', 'qzsrc', 'Chủ đề: ' + z.cat)); }
+        wrap.appendChild(qq);
+        if (z) {
+          var op = el('div', 'qzops' + (tv ? ' live' : ''));
+          z.options.forEach(function (o, k) {
+            var b = el('div', 'qzop' + (tv ? ' f' : ''));
+            b.appendChild(el('i', '', 'ABCD'.charAt(k))); b.appendChild(d.createTextNode(o));
+            if (tv) b._ok = function () { push(Quiz(K, z, o)); };
+            else b.onclick = function () { push(Quiz(K, z)); };
+            op.appendChild(b);
+          });
+          wrap.appendChild(op);
+        }
+        var ft = el('div', 'qzft');
+        ft.appendChild(dots(null));
+        ft.appendChild(el('span', 'qzcnt', '10 câu · ' + (SONG ? 20 : 15) + ' giây'));
+        ft.appendChild(UI.button('▶ Chơi ngay', 'gold qsplay', function () { push(SONG ? Quiz('song') : Quiz(K, z)); }));
+        wrap.appendChild(ft);
       }
-      wrap.appendChild(t);
       var ld = quizLeaders();
       if (ld.length) {
         var lb = el('div', 'qsld'), avs = el('div', 'qsavs');
         ld.slice(0, 3).forEach(function (x) { avs.appendChild(avatar(x.p, 'sm')); });
-        lb.appendChild(avs); lb.appendChild(el('div', 'qsl', ld[0].p.name + ' dẫn đầu · ' + ld[0].n + ' điểm'));
+        lb.appendChild(avs); lb.appendChild(el('div', 'qsl', ld[0].p.name + ' dẫn đầu hôm nay · ' + ld[0].n + ' điểm'));
         wrap.appendChild(lb);
       }
-      wrap.appendChild(UI.button('▶ Chơi ngay', 'gold qsplay', function () { push(SONG ? Quiz('song') : Quiz()); }));
-      if (Store.together().length >= 2) wrap.appendChild(UI.button('🗳 Cả nhà chọn phim', '', function () { push(VoteTV()); }));
+      if (Store.together().length >= 2) { var vb = el('div', 'qzacts'); vb.appendChild(UI.button('🗳 Cả nhà chọn phim', '', function () { push(VoteTV()); })); wrap.appendChild(vb); }
       if (focusTab) Nav.focus(focusTab === 'song' ? ts : tq, true);
     }
     paint();
     return { wrap: wrap, hide: function () { wrap.classList.add('hidden'); }, show: function () { wrap.classList.remove('hidden'); }, refresh: function () { paint(); } };
   }
-  function Quiz(kind) {
+  function Quiz(kind, z0, pre0) {
     var SONG = kind === 'song', MS = w.Music && w.Music.S, songUsed = {}, snipT = 0;
     var v = UI.view(); v.classList.add('quizv'); if (SONG) v.classList.add('songquiz');
     var me = profileOf(Store.profile()) || { id: 'guest', name: 'Guest' };
@@ -6466,6 +6539,7 @@
       clearInterval(tmr);
       if (round >= ROUNDS) { finish(); return; }
       if (SONG) { z = songQ(); left = 20; }
+      else if (z0 && round === 0) { z = z0; z0 = null; left = 15; }   // 2.64.0: câu đầu = câu đang hiện ở Trang chủ
       else { var i; do { i = Math.floor(Math.random() * w.Quotes.count); } while (used[i]); used[i] = 1; z = w.Quotes.quiz(i); left = 15; }
       done = false;
       paintHead();
@@ -6494,10 +6568,13 @@
       tick();
       tmr = setInterval(function () { if (!d.body.contains(v)) { clearInterval(tmr); return; } left--; if (left <= 0) { answer(null, null); return; } tick(); }, 1000);
       setTimeout(function () { if (current() === view) Nav.focus(first, true); }, 30);
+      if (pre0 != null) { var po = pre0; pre0 = null; setTimeout(function () { var pb = [].filter.call(grid.children, function (b) { return b.querySelector('.qzw').textContent === po; })[0]; answer(po, pb || null); }, 60); }   // 2.64.0: TV đã chọn đáp án ở Trang chủ
     }
+    var review = [];
     function answer(o, btn) {
       if (done) return; done = true; clearInterval(tmr);
       var ok = o === z.answer;
+      review.push({ q: SONG ? '“' + z.line + '”' : '“' + z.before + '___' + z.after + '”', a: z.answer, p: o || '', ok: ok });
       marks.push(ok); if (ok) { score += 10; quizAdd(me.id, 10); if (w.Badges) w.Badges.add(SONG ? 'songok' : 'qpts', SONG ? 1 : 10, me.id); }
       Array.prototype.forEach.call(grid.children, function (b) {
         var wv = b.querySelector('.qzw').textContent;
@@ -6522,6 +6599,7 @@
       card.appendChild(el('div', 'qzk', 'KẾT QUẢ'));
       card.appendChild(el('div', 'qzq', SONG ? (score >= 80 ? 'Tai nghe tổng tài! ' + score + ' điểm' : score >= 50 ? 'Khá lắm! ' + score + ' điểm' : 'Nghe thêm rồi chơi lại nhé! ' + score + ' điểm') : score >= 80 ? 'Đúng chất tổng tài! ' + score + ' điểm' : score >= 50 ? 'Khá lắm! ' + score + ' điểm' : 'Cố lên lần sau! ' + score + ' điểm'));
       var right = marks.filter(Boolean).length;
+      try { quizSave(me.id, SONG ? 'song' : 'quote', score, marks, review); } catch (e) { /* bỏ qua */ }   // 2.64.0
       if (SONG && right >= ROUNDS && w.Badges) w.Badges.add('sp', 1, me.id);
       setTimeout(showBadges, 1500);
       card.appendChild(el('div', 'qzst ok', right + ' / ' + ROUNDS + ' câu đúng · đã cộng vào bảng điểm hôm nay'));
@@ -6529,7 +6607,7 @@
       var ld = quizLeaders();
       if (ld.length) foot.appendChild(el('div', 'qzlb', 'Bảng điểm hôm nay: ' + ld.map(function (x) { return x.p.name + ' ' + x.n; }).join(' · ')));
       var bx = el('div', 'btns center');
-      var b1 = UI.button('Chơi lại', 'gold', function () { round = 0; score = 0; marks = []; next(); });
+      var b1 = UI.button('Chơi lại', 'gold', function () { round = 0; score = 0; marks = []; review = []; next(); });
       bx.appendChild(b1); bx.appendChild(UI.button('Về Trang chủ', '', function () { back(); }));
       foot.appendChild(bx);
       Nav.focus(b1, true);
@@ -7835,7 +7913,7 @@
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><g fill="#262a35"><rect x="30" y="30" width="20" height="24" rx="4"/><rect x="54" y="30" width="20" height="24" rx="4"/><rect x="126" y="30" width="20" height="24" rx="4"/><rect x="150" y="30" width="20" height="24" rx="4"/><rect x="30" y="60" width="20" height="24" rx="4"/><rect x="54" y="60" width="20" height="24" rx="4"/><rect x="78" y="60" width="20" height="24" rx="4"/><rect x="102" y="60" width="20" height="24" rx="4"/></g><rect x="78" y="30" width="20" height="24" rx="4" fill="#7a4a6a"/><rect x="102" y="30" width="20" height="24" rx="4" fill="#3a5a7a" stroke="#FFB547" stroke-width="2"/><text x="100" y="104" text-anchor="middle" font-size="12" fill="#FFD38A" font-family="sans-serif">🔥 5 ngày liên tiếp</text></svg>', t: 'Nhật ký xem phim', l: ['Lịch sử → 📔 Nhật ký (điện thoại: menu ☰ → 📔 Nhật ký xem phim).', 'Lịch tháng: mỗi ngày là ảnh phim xem lâu nhất hôm đó, có số phim. Bấm một ngày để xem danh sách phim, giờ xem, đã xem hết hay đang dở; bấm phim để xem tiếp.', 'Ghi chú một dòng cho mỗi ngày (điện thoại, máy tính). Có chuỗi ngày liên tiếp, kỷ lục, và “Ngày này năm trước”.', 'Mỗi hồ sơ có nhật ký riêng, chỉ lưu trên máy đó. Quá 60 ngày thì mỗi ngày chỉ giữ phim xem lâu nhất.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><circle cx="100" cy="56" r="26" fill="#E0314B"/><rect x="93" y="40" width="14" height="24" rx="7" fill="#fff"/><path d="M86 58a14 14 0 0 0 28 0M100 72v8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><text x="100" y="106" text-anchor="middle" font-size="13" fill="#F4F1EC" font-family="sans-serif">“tổng tài giả nghèo”</text></svg>', t: 'Tìm bằng giọng nói', l: ['Trang Tìm kiếm có nút micro đỏ (điện thoại, máy tính, Android TV). Bấm rồi nói tên phim, app tự tìm.', 'Android TV: hộp giọng nói của Google hiện ra. Remote có nút Tìm kiếm thì bấm nút đó cũng được.', 'Lần đầu trình duyệt hỏi quyền dùng micro: chọn Cho phép.', 'TV Samsung không cho app dùng micro nên không có nút này.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><rect x="18" y="20" width="80" height="12" rx="6" fill="#E8B04B"/><rect x="18" y="42" width="120" height="14" rx="4" fill="#F4F1EC"/><rect x="18" y="66" width="140" height="8" rx="4" fill="#2A3042"/><rect x="18" y="66" width="100" height="8" rx="4" fill="#E8B04B"/><rect x="18" y="86" width="60" height="20" rx="10" fill="#E8B04B"/><circle cx="170" cy="30" r="12" fill="#E0314B"/><text x="170" y="35" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" font-family="sans-serif">3</text></svg>', t: 'Xem tiếp và phim mới của kênh yêu thích', l: ['Phim xem dở gần nhất (trong 4 ngày) lên banner Trang chủ: “còn 12 phút”, nút Xem tiếp hoặc Xem từ đầu.', 'Tab Kênh có chấm đỏ: tổng số phim mới của các kênh yêu thích từ lần bạn mở kênh đó gần nhất.', 'Trong trang Kênh, kênh yêu thích có số đỏ và dòng “3 phim mới”. Mở kênh là số được đặt lại.'] },
-      { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#2a1f3a"/><text x="20" y="50" font-size="15" font-style="italic" fill="#FBF6EC" font-family="Georgia,serif">“…giữ luôn cả</text><rect x="122" y="56" width="50" height="4" rx="2" fill="#E8B04B"/><rect x="18" y="74" width="40" height="30" rx="7" fill="#151922"/><rect x="62" y="74" width="40" height="30" rx="7" fill="#2B8A3E"/><rect x="106" y="74" width="40" height="30" rx="7" fill="#151922"/><rect x="150" y="74" width="40" height="30" rx="7" fill="#151922"/><text x="82" y="94" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" font-family="sans-serif">đời</text></svg>', t: 'Câu đố tổng tài', l: ['Trang chủ có dải “Câu đố tổng tài” (đổi chỗ hoặc tắt trong Cài đặt → Các hàng Trang chủ). Bấm “Chơi ngay”.', 'Mỗi câu che một chữ trong câu thoại; chọn 1 trong 4 chữ bằng mũi tên rồi OK. 15 giây mỗi câu, 10 câu mỗi lượt.', 'Đúng +10 điểm. Điểm cộng vào bảng điểm hôm nay theo hồ sơ; người dẫn đầu hiện ngay trên Trang chủ.'] },
+      { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#2a1f3a"/><text x="20" y="50" font-size="15" font-style="italic" fill="#FBF6EC" font-family="Georgia,serif">“…giữ luôn cả</text><rect x="122" y="56" width="50" height="4" rx="2" fill="#E8B04B"/><rect x="18" y="74" width="40" height="30" rx="7" fill="#151922"/><rect x="62" y="74" width="40" height="30" rx="7" fill="#2B8A3E"/><rect x="106" y="74" width="40" height="30" rx="7" fill="#151922"/><rect x="150" y="74" width="40" height="30" rx="7" fill="#151922"/><text x="82" y="94" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" font-family="sans-serif">đời</text></svg>', t: 'Câu đố tổng tài', l: ['Thẻ Câu đố kiểu mới: hiện luôn câu đố hôm nay (chỗ trống nhấp nháy, 4 đáp án mờ). TV: chọn đáp án ngay tại Trang chủ bằng ▲ ▼ và OK. 🔥 chuỗi ngày chơi liên tiếp. Chơi xong thẻ hiện điểm, thanh 10 vạch đúng/sai, điểm cao nhất, đếm ngược tới câu mới, nút “Xem lại đáp án” và “Thử Bài hát”.', 'Trang chủ có dải “Câu đố tổng tài” (đổi chỗ hoặc tắt trong Cài đặt → Các hàng Trang chủ). Bấm “Chơi ngay”.', 'Mỗi câu che một chữ trong câu thoại; chọn 1 trong 4 chữ bằng mũi tên rồi OK. 15 giây mỗi câu, 10 câu mỗi lượt.', 'Đúng +10 điểm. Điểm cộng vào bảng điểm hôm nay theo hồ sơ; người dẫn đầu hiện ngay trên Trang chủ.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><text x="100" y="58" text-anchor="middle" font-size="40" font-family="sans-serif">❤ 👎</text><text x="100" y="98" text-anchor="middle" font-size="14" fill="#F4F1EC" font-family="sans-serif">Bạn thấy phim này thế nào?</text></svg>', t: 'Đánh giá phim', l: ['Hết phim: phía trên thẻ “Phim tiếp theo” có ❤ Thích / 😐 Bình thường / 👎 Không thích. Bấm ▲ để chọn.', 'Trang chi tiết phim cũng có nút ♡ Thích và 👎 Không thích (bấm lại để bỏ).', 'Đề xuất theo hồ sơ học từ đánh giá: thể loại bạn thích lên trước, phim bạn không thích không hiện lại trong hàng Đề xuất.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><rect x="20" y="22" width="76" height="76" rx="8" fill="#fff"/><rect x="30" y="32" width="20" height="20" fill="#111"/><rect x="66" y="32" width="20" height="20" fill="#111"/><rect x="30" y="68" width="20" height="20" fill="#111"/><rect x="58" y="60" width="10" height="10" fill="#111"/><rect x="128" y="20" width="44" height="80" rx="8" fill="#2A3042" stroke="#E8B04B" stroke-width="3"/></svg>', t: 'Gửi phim sang điện thoại', l: ['Đang xem: bấm ▲ hiện nút → “Gửi sang điện thoại”. Phim tạm dừng, TV hiện mã QR.', 'Quét bằng camera điện thoại: phim mở đúng chỗ đang xem, cùng hồ sơ. Không cần đăng nhập.', 'Điện thoại chưa có hồ sơ đó thì app tự tạo hồ sơ cùng tên và hình.', 'Bên cạnh có mã QR thứ hai: mở phim bằng ứng dụng YouTube, đúng chỗ đang xem (để thích, bình luận, đăng ký kênh).'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#14162a"/><text x="100" y="66" text-anchor="middle" font-size="44" font-family="sans-serif">🌙</text><text x="100" y="102" text-anchor="middle" font-size="14" fill="#DCE3FF" font-family="sans-serif">22:00 · Chúc ngủ ngon</text></svg>', t: 'Chế độ ngủ, sinh nhật, báo cáo tuần', l: ['Chế độ ngủ (Cài đặt → Giao diện): tới giờ, màn hình tối dần, âm lượng nhỏ lại, hết phim không tự phát tiếp; 30 giây sau app tắt (TV) hoặc màn hình tối (trình duyệt). Có nút “Xem thêm 15 phút”.', 'Ngày sinh của hồ sơ (Cài đặt → Hồ sơ người xem): hôm đó app chúc mừng, pháo bông, nhạc sinh nhật và thêm 30 phút xem phim nếu có giới hạn.', 'Hồ sơ xem báo cáo tuần (Cài đặt → Hồ sơ người xem, cần PIN): thứ Hai đến thứ Tư, Trang chủ hiện báo cáo tuần trước của cả nhà.', 'Tổng tài của tuần: ảnh lớn đầu Trang chủ là phim cả nhà xem nhiều nhất 7 ngày qua, kèm một câu thoại. Có tập mới: hàng riêng khi phim bộ đang theo dõi ra tập mới.'] },
