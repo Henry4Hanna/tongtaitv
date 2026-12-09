@@ -2379,7 +2379,7 @@ html.elder.mobile #pl-btns .plb.big.wide { min-width: 72px; padding: 0 12px; }
 html.elder #pl-ui .pl-track { margin: 0 26px; }
 html.elder.mobile #pl-ui .pl-track { margin: 0 18px; }
 /* 2.47.6: số BUILD của file giao diện (app so với config.js; khác thì tự tải lại) — đổi mỗi bản */
-:root { --tt-build: 252; }
+:root { --tt-build: 253; }
 /* 2.47.9: nút xe 🚗 kế bên Sáng/Tối */
 .mobile .mcarbtn { right: 48px !important; }
 .carbtn svg { width: 60%; height: 60%; }
@@ -3514,3 +3514,9 @@ html.light .qzrvi { background: #fff; } html.light .qzrva { color: #A86A00; }
 .qzmini b { white-space: nowrap; }
 .mobile .qzmini b { font-size: 16px; }
 .mobile .qzrvi.focus { outline: none; } .mobile .qzrv { padding-top: 14px; padding-bottom: 90px; }
+/* ===== 2.64.1: dải chip thể loại trên hàng Phim lẻ hay / Hoạt hình ===== */
+.genstrip { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 4px 80px 4px; margin: 2px 0 6px; scroll-behavior: smooth; }
+.genstrip::-webkit-scrollbar { display: none; }
+.genstrip .genchip { flex: none; font-size: 21px; padding: 10px 18px; }
+.mobile .genstrip { padding: 2px 14px 2px; margin: 0 0 4px; }
+.mobile .genstrip .genchip { font-size: 13px; padding: 8px 12px; }

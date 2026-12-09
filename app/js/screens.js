@@ -617,7 +617,7 @@
       segB.classList.toggle('on', which === 'anime');
       v.classList.toggle('showanime', which === 'anime');
       v.classList.toggle('showmovie', which === 'movie');
-      mgenShow(which === 'movie' || which === 'anime' ? which : '');   // 2.63.0
+      mgenShow('');   // 2.64.1: đã có dải chip thể loại ngay trên hàng, bỏ thẻ vàng cho gọn
     }
     segA.onclick = function () { pick('fresh'); };
     segM.onclick = function () { pick('movie'); };
@@ -904,6 +904,7 @@
         return;
       }
       rows.movie.cards(unseen(list).slice(0, 40), function (it) { return UI.card(it, cardOpts({})); });
+      genStrip('movie', list, rows.movie);   // 2.64.1
     }).catch(function (e) { fail(rows.movie, e); });
 
     // 2.51.10: điện thoại, nút "Phim lẻ": Đề xuất + Top 10 chỉ có phim lẻ
@@ -949,6 +950,7 @@
         return;
       }
       rows.anime.cards(list.slice(0, 40), function (it) { return UI.card(it, cardOpts({})); });
+      genStrip('anime', list, rows.anime);   // 2.64.1
     }).catch(function (e) { fail(rows.anime, e); });
 
     if (rows.season && rows.season.wrap.parentNode === v) v.insertBefore(rows.season.wrap, hero.nextSibling);   // 2.58.0: hàng theo mùa nằm trên cùng
@@ -1272,7 +1274,27 @@
     if (/[^a-z]ai[^a-z]/.test(t) || f.tag === 'AI') return 'ai';
     return '';
   }
-  function GenrePage(kind) {
+  // 2.64.1: dải chip thể loại trên hàng Phim lẻ hay / Hoạt hình ở Trang chủ (chạm là mở thẳng thể loại)
+  function genStrip(kind, list, row) {
+    if (!row || !row.track || !list || list.length < 5) return;
+    var old = row.wrap.querySelector('.genstrip'); if (old) old.parentNode.removeChild(old);
+    var all = list.slice().sort(function (a, b) { return (b.views || 0) - (a.views || 0); });
+    var st = el('div', 'genchips genstrip');
+    function chip(txt, n, cls, fn) { var c = el('div', 'genchip f' + (cls ? ' ' + cls : '')); c.appendChild(d.createTextNode(txt)); if (n != null) c.appendChild(el('em', '', String(n))); c._ok = c.onclick = fn; st.appendChild(c); }
+    chip('📂 Tất cả thể loại', null, 'on', function () { push(GenrePage(kind)); });
+    if (kind === 'anime') [['ai', '🤖 AI'], ['2d', '🎨 2D'], ['3d', '🧊 3D']].forEach(function (x) {
+      var n = all.filter(function (f) { return styleOf(f) === x[0]; }).length;
+      if (n >= 3) chip(x[1], n, '', function () { push(GenrePage(kind, x[0])); });
+    });
+    var kid = Settings.get('AGE_FILTER') === true && kind === 'anime';
+    GEN[kind].forEach(function (g) {
+      if (kid && g[0] !== 'be') return;
+      var L = all.filter(function (f) { return genOf(kind, f).indexOf(g[0]) >= 0; });
+      if (L.length >= 5) chip(g[1] + ' ' + g[2].split(' · ')[0], L.length, '', function () { push(GenreList(kind, g, L, 'all')); });
+    });
+    row.track.parentNode.insertBefore(st, row.track);
+  }
+  function GenrePage(kind, sty0) {
     var v = UI.view(); v.classList.add('scroller', 'genv');
     var h = el('div', 'pagehead', kind === 'anime' ? '✨ Hoạt hình' : '🍿 Phim lẻ');
     var hs = el('span', 'rh', 'Đang tải…'); h.appendChild(hs);
@@ -1280,7 +1302,7 @@
     var bar = el('div', 'genbar'); v.appendChild(bar);
     var body = el('div', 'genbody'); v.appendChild(body);
     body.appendChild(el('div', 'rowmsg', 'Đang tải…'));
-    var all = [], sty = Store.keep ? Store.keep('genSty_' + kind) || 'all' : 'all';
+    var all = [], sty = sty0 || (Store.keep ? Store.keep('genSty_' + kind) || 'all' : 'all');
     var kid = Settings.get('AGE_FILTER') === true && kind === 'anime';   // lọc lứa tuổi: hoạt hình chỉ hiện hàng Cho bé
     function pool() { return sty === 'all' ? all : all.filter(function (f) { return styleOf(f) === sty; }); }
     function groups() {
@@ -7906,7 +7928,7 @@
       { img: 'g_elder2', t: 'Ông bà thích và Nghe nhạc', l: ['Mục lục bên trái (TV: ▲ ▼ chọn mục, ▶ vào trong, ◀ về mục lục). “Ông bà thích” gom sẵn phim Sinh đôi, Trẻ em, Hài, Ông bà, Làng quê, Gia đình; chọn ô ở trên để lọc.', 'Nghe nhạc: bài kế tiếp ở trên, bài đang phát và lời hát chữ to ở dưới, nút Dừng · Hẹn tắt · Bài sau. Rời mục Nhạc là nhạc tự tắt.', 'Cài đặt của ông bà (⚙ trên thanh trên): Màn hình, Cỡ chữ, Phụ đề, Tự phát phim tiếp, Âm lượng nhạc, Giờ đi ngủ, loại phim ông bà thích, thống kê xem và nghe nhạc. Về giao diện thường cần mã PIN người lớn.'] },
       { img: 'g_car', t: 'Chế độ xe Tesla', l: ['Bản web: bấm nút hình xe hơi cạnh nút Sáng/Tối. Trên trình duyệt xe Tesla app tự bật (Cài đặt → Xe Tesla: Tự động · Bật · Tắt).', 'Thanh trên gọn: logo, thời tiết và đồng hồ to. Ô lớn: Xem tiếp, Chỉ nghe tiếng (cột nút cao bằng khung ảnh), Phim mới, Top 10, Nhạc, Radio, Bốc thăm, Lịch sử và ✕ Thoát (ô đỏ cuối hàng).', 'Chỉ nghe tiếng: tắt hình khi đang lái, ghi đã nghe bao lâu và còn bao nhiêu phút. Đang xem: nút vàng “✕ Về trang xe” ở góc trên.'] },
       { img: 'g_mini', t: 'Khung phim nhỏ (điện thoại)', l: ['Đang xem phim: vuốt xuống hoặc bấm nút thu nhỏ. Phim chạy trong khung nhỏ ở góc, vẫn lướt app bình thường.', 'Khung theo chiều của phim: phim quay dọc thì khung dọc, phim ngang thì khung ngang (cầm điện thoại dọc hay ngang đều vậy). Bấm vào khung để phóng to lại, ✕ để đóng.', 'Xem dở trên iPhone, mở TV hoặc máy tính thấy ô “Xem dở trên iPhone” để xem tiếp.'] },
-      { img: 'g_cats', t: 'Phim lẻ, Hành động, Hoạt hình', l: ['Phim lẻ và Hoạt hình tự chia theo thể loại (Thể loại → Phim lẻ hay / Hoạt hình; điện thoại: chọn 🎬 Phim lẻ hoặc ✨ Hoạt hình rồi bấm “Xem … theo thể loại”). Phim lẻ: Hành động, Hài, Tình cảm, Cổ trang, Kinh dị, Hình sự, Viễn tưởng, Gia đình. Hoạt hình: lọc kiểu vẽ AI · 2D · 3D và thể loại Tu tiên, Huyền huyễn, Trọng sinh, Tình cảm, Hài, Cho bé. Mỗi hàng 25 phim xem nhiều nhất; chạm một thể loại để xem lưới 25 phim và “Xem thêm 25 phim”. Hồ sơ bật lọc lứa tuổi chỉ thấy hàng Cho bé.', 'Trang chủ có hàng Phim lẻ hay và Hoạt hình. Điện thoại có nút 🔥 Mới · 🎬 Phim lẻ · ✨ Hoạt hình: chọn Phim lẻ hay Hoạt hình thì chỉ còn Top 10, Đề xuất và tới 40 phim của loại đó. Máy tính, TV: Trang chủ có sẵn Top 10, Đề xuất và tới 40 phim riêng cho Phim lẻ và cho Hoạt hình.', 'Danh mục → Hành động: phim lẻ võ thuật, xã hội đen, báo thù (không phải phim tổng tài).', 'Phim lẻ có nhãn thể loại trên ảnh: Hành động, Kinh dị, Hài, Tình cảm…', 'Nhãn AI: app tự gắn khi người đăng khai báo phim do AI tạo. YouTube có chữ AI mà app chưa gắn thì vào trang phim, bấm 🤖 Gắn AI. Gắn 2 phim cùng kênh thì cả kênh tự gắn AI. Bấm lại để bỏ.'] },
+      { img: 'g_cats', t: 'Phim lẻ, Hành động, Hoạt hình', l: ['Trang chủ: ngay dưới tên hàng Phim lẻ hay và Hoạt hình có dải chip thể loại kèm số phim (📂 Tất cả thể loại · 🥊 Hành động · 😂 Hài…; Hoạt hình có thêm 🤖 AI · 🎨 2D · 🧊 3D). Chạm chip là mở thẳng thể loại đó.', 'Phim lẻ và Hoạt hình tự chia theo thể loại (Thể loại → Phim lẻ hay / Hoạt hình; hoặc dải chip ngay trên hàng ở Trang chủ). Phim lẻ: Hành động, Hài, Tình cảm, Cổ trang, Kinh dị, Hình sự, Viễn tưởng, Gia đình. Hoạt hình: lọc kiểu vẽ AI · 2D · 3D và thể loại Tu tiên, Huyền huyễn, Trọng sinh, Tình cảm, Hài, Cho bé. Mỗi hàng 25 phim xem nhiều nhất; chạm một thể loại để xem lưới 25 phim và “Xem thêm 25 phim”. Hồ sơ bật lọc lứa tuổi chỉ thấy hàng Cho bé.', 'Trang chủ có hàng Phim lẻ hay và Hoạt hình. Điện thoại có nút 🔥 Mới · 🎬 Phim lẻ · ✨ Hoạt hình: chọn Phim lẻ hay Hoạt hình thì chỉ còn Top 10, Đề xuất và tới 40 phim của loại đó. Máy tính, TV: Trang chủ có sẵn Top 10, Đề xuất và tới 40 phim riêng cho Phim lẻ và cho Hoạt hình.', 'Danh mục → Hành động: phim lẻ võ thuật, xã hội đen, báo thù (không phải phim tổng tài).', 'Phim lẻ có nhãn thể loại trên ảnh: Hành động, Kinh dị, Hài, Tình cảm…', 'Nhãn AI: app tự gắn khi người đăng khai báo phim do AI tạo. YouTube có chữ AI mà app chưa gắn thì vào trang phim, bấm 🤖 Gắn AI. Gắn 2 phim cùng kênh thì cả kênh tự gắn AI. Bấm lại để bỏ.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><circle cx="62" cy="58" r="22" fill="#DDEBFF"/><circle cx="138" cy="58" r="22" fill="#FFE4EE"/><path d="M88 58h24" stroke="#3ddc84" stroke-width="4" stroke-dasharray="4 4"/><path d="M86 40a20 20 0 0 1 28 0M80 32a30 30 0 0 1 40 0" stroke="#E8B04B" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="58" y="90" width="84" height="18" rx="9" fill="#E8B04B"/><text x="100" y="103" text-anchor="middle" font-size="11" font-weight="800" fill="#1a1206" font-family="sans-serif">4 8 2 7</text></svg>', t: 'Xem chung từ xa', l: ['Hai nhà ở hai nơi cùng xem một phim, chạy cùng lúc từng giây. Cần máy chủ thống kê (STATS_URL), giống trang quản trị.', 'Tạo phòng: mở trang phim → 📡 Xem chung từ xa (điện thoại là ô “Xem chung”). App hiện mã phòng 4 số và mã QR, dùng được 6 tiếng.', 'Mời: bấm 💬 Gửi link để gửi qua tin nhắn, Zalo, Messenger. Người nhận bấm link → “📡 Vào xem chung”. Trên TV: vào Tìm kiếm, gõ 4 số mã phòng.', 'Đang xem: ai bấm chạy, dừng hay tua thì máy kia làm theo, có thông báo nhỏ (“Mẹ đã tạm dừng · 42:15”). Thanh trên cùng có hình những người trong phòng, nút ➕ Mời và Rời.', 'Thả emoji ❤️😂😭😡🔥 hoặc câu nhanh (Hay quá!, Chờ chút, Tua lại đi…) thì hiện trên màn hình mọi người. Tối đa 6 người một phòng.', 'Lỡ đóng phim: nút xanh “📡 Phòng … · Xem tiếp” ở dưới để quay lại (bấm ✕ trên nút để rời phòng). Mở lại app trong 6 tiếng thì tự vào lại phòng cũ.', 'Trên TV (remote): bấm ▲ lên thanh trên cùng, có nút 📡 mã phòng (bấm OK để xem tiếp) và nút ✕ kế bên: chọn ✕ rồi bấm OK để rời phòng xem chung.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><circle cx="70" cy="62" r="38" fill="#111"/><circle cx="70" cy="62" r="13" fill="#E8B04B"/><rect x="120" y="24" width="60" height="18" rx="5" fill="none" stroke="#ff3b3b" stroke-width="2"/><text x="150" y="37" text-anchor="middle" font-size="10" font-weight="900" fill="#ff5a5a" font-family="sans-serif">ON AIR</text><g fill="#FFB547"><rect x="122" y="62" width="5" height="20" rx="2"/><rect x="131" y="54" width="5" height="36" rx="2"/><rect x="140" y="58" width="5" height="28" rx="2"/><rect x="149" y="50" width="5" height="44" rx="2"/><rect x="158" y="60" width="5" height="24" rx="2"/><rect x="167" y="66" width="5" height="12" rx="2"/></g></svg>', t: 'Radio Tổng Tài và trang Nhạc Tổng Tài', l: ['Trang Nhạc Tổng Tài: nhac.tongtaitv.com (góc trên có nút “Tổng Tài TV · Về trang chính”). Điện thoại: nút 🎵 bên trái logo mở trang này, nút 📻 mở thẳng Radio. Máy tính, Tesla, TV: nút 📻 tròn trên thanh trên cùng.', 'Xe Tesla (chế độ xe): nút 📻 trên đầu trang và ô 📻 Radio ở hàng nút to; nhãn 👁 số người đang xem cạnh đồng hồ.', 'TV: Radio chạy ngay trong app. Remote: ◀ ▶ đổi đài, OK dừng / phát, ▲ ▼ bài trước / sau, Back thoát. Cứ 2 bài có một chuyện vui tổng tài.', 'Radio phát nhạc liên tục. Vuốt thanh tần số để dò đài theo tâm trạng: 💕 Ngọt ngào · 😤 Hả giận · 👑 Tổng Tài FM (tất cả) · 😭 Muốn khóc · 🌙 Đêm khuya.', 'Đĩa than hoặc cassette quay theo nhạc, câu nói tổng tài cho mỗi bài. Cứ 2 bài có một chuyện vui tổng tài dạng tin nhắn. Thanh thời tiết luôn hiện dưới dòng ON AIR (nhiệt độ, 3 ngày tới); chạm vào để mở câu tổng tài hợp thời tiết.', 'Khóa máy vẫn nghe được; màn hình khóa ghi tên đài. Nút ⏭ trên tai nghe, màn hình khóa hay trên xe qua bài trong cùng đài.', 'iPhone không cho trang web tự phát nhạc lúc mới mở: thấy nút ▶ cam “Chạm để nghe Radio” thì chạm một lần.', 'Nút 📺 cạnh nút bài sau: quay về Tổng Tài TV. Trang Nhạc và Radio hiện số người đang nghe; bấm nhãn xanh để xem bài nào đang được nghe nhiều.'] },
       { img: 'g_live', t: 'Người đang xem và thống kê cả nhà', l: ['Nhãn xanh 👁 là số người đang mở Tổng Tài TV (cần máy chủ thống kê). Điện thoại: cạnh nút 🎲. Máy tính, Tesla, TV: trên thanh trên cùng, sau mục Cài đặt.', 'Bấm nhãn: người đang xem phim và nghe nhạc, xem bằng TV, điện thoại, Tesla hay máy tính; số người hôm nay, hôm qua, 7 ngày, 30 ngày; biểu đồ 14 ngày; giờ đông người xem; phim đang được xem; kỷ lục.', 'Chỉ đếm số, không hiện tên hay vị trí. Mỗi hồ sơ trên mỗi máy tính là 1 người.'] },
