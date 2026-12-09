@@ -1384,6 +1384,253 @@
     return { name: 'genlist', el: v };
   }
 
+  /* ---------- 2.65.0: Ảnh câu thoại — chọn câu phụ đề, làm ảnh 4 kiểu khung, 2 cỡ, lưu / gửi; TV: mã QR lấy ảnh về điện thoại ---------- */
+  var QS_T = [['film', '🎬 Phim'], ['min', '✨ Tối giản'], ['gold', '👑 Thư vàng'], ['sub', '💬 Phụ đề']];
+  var QS_Z = [['sq', '⬛ Vuông (Facebook, Zalo)'], ['st', '▯ Dọc (Story)']];
+  function qsList() { var m = Store.pref('qshots', {}) || {}; return m[Store.profile()] || []; }
+  function qsSave(o) {
+    var m = Store.pref('qshots', {}) || {}, L = m[Store.profile()] || [];
+    L = L.filter(function (x) { return !(x.v === o.v && x.s === o.s); });
+    L.unshift({ v: o.v, t: Math.round(o.t || 0), s: o.s, k: o.k, z: o.z, ti: o.ti || '', at: Date.now() });
+    m[Store.profile()] = L.slice(0, 40); Store.setPref('qshots', m);
+  }
+  var qsImgCache = {};
+  function qsImg(v) {
+    if (qsImgCache[v] !== undefined) return Promise.resolve(qsImgCache[v]);
+    return new Promise(function (res) {
+      var names = ['maxresdefault', 'hqdefault'], i = 0;
+      function nx() {
+        if (i >= names.length) { qsImgCache[v] = null; res(null); return; }
+        var im = new Image(); im.crossOrigin = 'anonymous';
+        im.onload = function () { if (im.naturalWidth < 300 && i < names.length) { nx(); return; } qsImgCache[v] = im; res(im); };
+        im.onerror = function () { nx(); };
+        im.src = 'https://i.ytimg.com/vi/' + v + '/' + names[i++] + '.jpg';
+      }
+      nx();
+    });
+  }
+  function qsWrap(ctx, text, maxW) {
+    var words = String(text || '').split(/\s+/), lines = [], ln = '';
+    words.forEach(function (wd) { var tt = ln ? ln + ' ' + wd : wd; if (ctx.measureText(tt).width > maxW && ln) { lines.push(ln); ln = wd; } else ln = tt; });
+    if (ln) lines.push(ln);
+    return lines;
+  }
+  function qsRR(ctx, x, y, w2, h2, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w2, y, x + w2, y + h2, r); ctx.arcTo(x + w2, y + h2, x, y + h2, r); ctx.arcTo(x, y + h2, x, y, r); ctx.arcTo(x, y, x + w2, y, r); ctx.closePath(); }
+  // vẽ ảnh lên canvas; o = { v, s, k, z, ti }; scale: 1 = 1080 điểm ảnh bề ngang
+  function qsDraw(cv, o, img, scale) {
+    var S = scale || 1, W = 1080, H = o.z === 'st' ? 1920 : 1080, K = o.k || 'film';
+    cv.width = Math.round(W * S); cv.height = Math.round(H * S);
+    var ctx = cv.getContext('2d'); ctx.setTransform(S, 0, 0, S, 0, 0);
+    function cover(alpha, blur) {
+      if (!img) { var g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#5a3a2a'); g.addColorStop(1, '#1a2a40'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); return; }
+      var r = Math.max(W / img.naturalWidth, H / img.naturalHeight) * (blur ? 1.15 : 1), iw = img.naturalWidth * r, ih = img.naturalHeight * r;
+      ctx.save(); ctx.globalAlpha = alpha == null ? 1 : alpha;
+      if (blur) { try { ctx.filter = 'blur(' + Math.round(36) + 'px) brightness(.6)'; } catch (e) { /* bỏ qua */ } }
+      ctx.drawImage(img, (W - iw) / 2, (H - ih) / 2, iw, ih);
+      ctx.restore();
+    }
+    var serif = '"Noto Serif", Georgia, "Times New Roman", serif', sans = '"Be Vietnam Pro", "Noto Sans", Arial, sans-serif';
+    var text = String(o.s || '').trim(), x0 = 86, maxW = W - 172, lh, lines, y;
+    if (K === 'film') {
+      cover(1);
+      var g1 = ctx.createLinearGradient(0, H * .3, 0, H); g1.addColorStop(0, 'rgba(0,0,0,0)'); g1.addColorStop(1, 'rgba(0,0,0,.88)'); ctx.fillStyle = g1; ctx.fillRect(0, 0, W, H);
+      ctx.font = 'italic 700 ' + (o.z === 'st' ? 70 : 66) + 'px ' + serif; lines = qsWrap(ctx, text, maxW); lh = (o.z === 'st' ? 70 : 66) * 1.38;
+      y = H - 190 - lines.length * lh;
+      ctx.fillStyle = '#F5C96A'; ctx.font = '700 150px ' + serif; ctx.fillText('“', x0 - 6, y + 40);
+      ctx.font = 'italic 700 ' + (o.z === 'st' ? 70 : 66) + 'px ' + serif; ctx.fillStyle = '#fff'; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 18;
+      lines.forEach(function (l, i) { ctx.fillText(l, x0, y + 90 + i * lh); }); ctx.shadowBlur = 0;
+    } else if (K === 'min') {
+      ctx.fillStyle = '#0b0c10'; ctx.fillRect(0, 0, W, H); cover(1, true);
+      ctx.fillStyle = 'rgba(10,10,14,.38)'; ctx.fillRect(0, 0, W, H);
+      ctx.font = '800 70px ' + sans; ctx.textAlign = 'center'; lines = qsWrap(ctx, text, maxW); lh = 70 * 1.42;
+      y = H / 2 - (lines.length * lh) / 2 + 50;
+      ctx.fillStyle = '#fff'; lines.forEach(function (l, i) { ctx.fillText(l, W / 2, y + i * lh); });
+      ctx.fillStyle = '#F5C96A'; qsRR(ctx, W / 2 - 60, y + lines.length * lh - 20, 120, 8, 4); ctx.fill(); ctx.textAlign = 'left';
+    } else if (K === 'gold') {
+      ctx.fillStyle = '#120d06'; ctx.fillRect(0, 0, W, H); cover(.28);
+      var g2 = ctx.createLinearGradient(0, 0, W, H); g2.addColorStop(0, 'rgba(42,29,12,.75)'); g2.addColorStop(1, 'rgba(18,13,6,.92)'); ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(245,201,106,.55)'; ctx.lineWidth = 4; qsRR(ctx, 34, 34, W - 68, H - 68, 36); ctx.stroke();
+      ctx.font = 'italic 700 ' + (o.z === 'st' ? 92 : 84) + 'px ' + serif; lines = qsWrap(ctx, text, maxW); lh = (o.z === 'st' ? 92 : 84) * 1.32;
+      ctx.fillStyle = '#F5C96A'; lines.forEach(function (l, i) { ctx.fillText(l, x0, 210 + i * lh); });
+      ctx.font = '120px ' + sans; ctx.textAlign = 'right'; ctx.fillText('👑', W - 86, H - 190); ctx.textAlign = 'left';
+    } else {
+      cover(1);
+      var g3 = ctx.createLinearGradient(0, H * .55, 0, H); g3.addColorStop(0, 'rgba(0,0,0,0)'); g3.addColorStop(1, 'rgba(0,0,0,.6)'); ctx.fillStyle = g3; ctx.fillRect(0, 0, W, H);
+      ctx.font = '800 58px ' + sans; ctx.textAlign = 'center'; lines = qsWrap(ctx, text, maxW); lh = 58 * 1.4;
+      y = H - 200 - (lines.length - 1) * lh;
+      ctx.lineJoin = 'round'; ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.fillStyle = '#fff8c6';
+      lines.forEach(function (l, i) { ctx.strokeText(l, W / 2, y + i * lh); ctx.fillText(l, W / 2, y + i * lh); }); ctx.textAlign = 'left';
+    }
+    // chân ảnh: logo + tên phim
+    var by = H - 82;
+    var g4 = ctx.createLinearGradient(x0, by - 22, x0 + 44, by + 22); g4.addColorStop(0, '#F5C96A'); g4.addColorStop(1, '#B8801F');
+    ctx.fillStyle = g4; qsRR(ctx, x0, by - 22, 44, 44, 11); ctx.fill();
+    ctx.fillStyle = '#1a1206'; ctx.beginPath(); ctx.moveTo(x0 + 16, by - 11); ctx.lineTo(x0 + 16, by + 11); ctx.lineTo(x0 + 33, by); ctx.closePath(); ctx.fill();
+    ctx.font = '800 30px ' + sans; ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillText('Tổng Tài TV', x0 + 60, by + 11);
+    var tw = ctx.measureText('Tổng Tài TV').width;
+    if (o.ti) {
+      ctx.font = '600 26px ' + sans; ctx.fillStyle = 'rgba(255,255,255,.7)';
+      var tt = ' · ' + o.ti, mw = W - x0 - (x0 + 60 + tw) ;
+      while (tt.length > 4 && ctx.measureText(tt).width > mw) tt = tt.slice(0, -2);
+      if (tt !== ' · ' + o.ti) tt = tt.replace(/\s*\S?$/, '') + '…';
+      ctx.fillText(tt, x0 + 60 + tw, by + 10);
+    }
+  }
+  function qsRender(o, scale) {   // → Promise<canvas>; ảnh bìa không đọc được (CORS) thì vẽ lại bằng nền màu
+    return qsImg(o.v).then(function (img) {
+      var cv = d.createElement('canvas');
+      qsDraw(cv, o, img, scale);
+      try { cv.toDataURL('image/png').slice(0, 10); } catch (e) { qsImgCache[o.v] = null; qsDraw(cv, o, null, scale); }
+      return cv;
+    });
+  }
+  function qsLink(o) {
+    var pay = JSON.stringify({ v: o.v, t: Math.round(o.t || 0), s: o.s, k: o.k, z: o.z, ti: String(o.ti || '').slice(0, 80) });
+    var b = btoa(unescape(encodeURIComponent(pay))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    var base = (w.Together && w.Together.appUrl) ? w.Together.appUrl() : 'https://tongtaitv.com/app/';
+    return base + '#qt=' + b;
+  }
+  function QuoteShot(item, t, pre) {
+    pre = pre || {};
+    var tv = !!(w.tizen || w.AndroidApp);
+    var o = { v: String(item.id || ''), t: t || 0, s: pre.s || '', k: pre.k || Store.keep('qsK') || 'film', z: pre.z || Store.keep('qsZ') || 'sq', ti: item.title || pre.ti || '' };
+    var v = UI.view(); v.classList.add('scroller', 'qsv');
+    var h = el('div', 'pagehead', '📸 Ảnh câu thoại'); h.appendChild(el('span', 'rh', o.ti)); v.appendChild(h);
+    var lay = el('div', 'qslay'); v.appendChild(lay);
+    var pv = el('div', 'qsprev'); lay.appendChild(pv);
+    var side = el('div', 'qsside'); lay.appendChild(side);
+    var paintT = 0, my = 0;
+    function paint() {
+      clearTimeout(paintT);
+      paintT = setTimeout(function () {
+        var id = ++my;
+        if (!o.s) { pv.innerHTML = ''; pv.appendChild(el('div', 'qsph', 'Chọn hoặc gõ một câu để xem ảnh')); return; }
+        qsRender(o, tv ? .45 : .5).then(function (cv) { if (id !== my) return; cv.className = 'qscv ' + o.z; pv.innerHTML = ''; pv.appendChild(cv); });
+      }, 60);
+    }
+    // chọn câu
+    var lb = el('div', 'qslbl', 'CHỌN CÂU MUỐN LÀM ẢNH'); side.appendChild(lb);
+    var lines = el('div', 'qslines'); side.appendChild(lines);
+    var inp = null, edb = null;
+    function setS(sv, fromInput) {
+      o.s = String(sv || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+      [].forEach.call(lines.querySelectorAll('.qsln'), function (b) { b.classList.toggle('on', b._s === o.s); });
+      if (inp && !fromInput) inp.value = o.s;
+      if (edb) edb.lastChild.textContent = o.s ? 'Sửa chữ: “' + o.s.slice(0, 40) + (o.s.length > 40 ? '…' : '') + '”' : 'Tự gõ câu';
+      paint();
+    }
+    function addLine(tx, tm) {
+      var b = el('div', 'qsln f'); b._s = tx;
+      if (tm != null) b.appendChild(el('small', '', UI.fmtDur(Math.round(tm))));
+      b.appendChild(el('span', '', tx));
+      b._ok = b.onclick = function () { setS(tx); };
+      lines.appendChild(b); return b;
+    }
+    if (pre.s) addLine(pre.s, null);
+    else {
+      var ld = el('div', 'qsload', 'Đang lấy phụ đề quanh giây ' + UI.fmtDur(Math.round(o.t)) + '…'); lines.appendChild(ld);
+      var base = String(C.STATS_URL || Settings.get('STATS_URL') || '').replace(/\/+$/, '');
+      var done = function (L) {
+        if (ld.parentNode) ld.parentNode.removeChild(ld);
+        if (!L || !L.length) { lines.appendChild(el('div', 'qsload', 'Chưa lấy được phụ đề của phim này. Bạn gõ câu muốn làm ảnh bên dưới nhé.')); return; }
+        var last = null; L.forEach(function (x) { last = addLine(x.s, x.t); });
+        if (last) { setS(last._s); if (tv) Nav.focus(last); }
+      };
+      if (!base || !/^[\w-]{11}$/.test(o.v)) done([]);
+      else {
+        var to = setTimeout(function () { done([]); done = function () {}; }, 6000);
+        fetch(base + '/cc?v=' + o.v + '&t=' + Math.round(o.t)).then(function (r) { return r.json(); }).then(function (j) { clearTimeout(to); done(j && j.lines); }, function () { clearTimeout(to); done([]); });
+      }
+    }
+    if (tv) {
+      edb = el('div', 'qsln qsedit f'); edb.appendChild(el('small', '', '✏️')); edb.appendChild(el('span', '', 'Tự gõ câu'));
+      edb._ok = function () { push(TextEdit('Câu muốn làm ảnh', o.s, function (val) { setS(val); }, { hint: 'Gõ câu thoại bạn thích. Bấm Hủy để quay lại.' })); };
+      side.appendChild(edb);
+    } else {
+      side.appendChild(el('div', 'qslbl', 'SỬA CHỮ'));
+      inp = d.createElement('textarea'); inp.className = 'qstx'; inp.rows = 2; inp.placeholder = 'Gõ câu thoại bạn thích…'; inp.maxLength = 160;
+      inp.oninput = function () { setS(inp.value, true); };
+      side.appendChild(inp);
+    }
+    // kiểu khung + cỡ
+    function chips(lbl, list, key, prop) {
+      side.appendChild(el('div', 'qslbl', lbl));
+      var r = el('div', 'genchips qschips');
+      list.forEach(function (x) {
+        var c = el('div', 'genchip f' + (o[prop] === x[0] ? ' on' : ''), x[1]);
+        c._ok = c.onclick = function () { o[prop] = x[0]; Store.keep(key, x[0]); [].forEach.call(r.children, function (y) { y.classList.toggle('on', y === c); }); paint(); };
+        r.appendChild(c);
+      });
+      side.appendChild(r);
+    }
+    chips('KIỂU KHUNG', QS_T, 'qsK', 'k');
+    chips('CỠ ẢNH', QS_Z, 'qsZ', 'z');
+    // nút
+    var bx = el('div', 'btns qsacts'); side.appendChild(bx);
+    function need() { if (!o.s) { UI.toast('Chọn hoặc gõ một câu trước đã'); return false; } return true; }
+    function fileName() { return 'TongTaiTV-' + Api.fold(o.s).replace(/[^a-z0-9]+/g, '-').slice(0, 40) + '.png'; }
+    function blob() { return qsRender(o, 1).then(function (cv) { return new Promise(function (res) { cv.toBlob(function (b) { res(b); }, 'image/png'); }); }); }
+    function download(b) { var a = d.createElement('a'); a.href = URL.createObjectURL(b); a.download = fileName(); d.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+    if (tv) {
+      bx.appendChild(UI.button('📱 Lấy ảnh về điện thoại', 'gold', function () { if (!need()) return; qsSave(o); push(QuoteQR(o)); }));
+    } else {
+      bx.appendChild(UI.button('💾 Lưu ảnh', '', function () {
+        if (!need()) return; qsSave(o);
+        blob().then(function (b) {
+          if (!b) { UI.toast('Chưa tạo được ảnh'); return; }
+          var f = null; try { f = new File([b], fileName(), { type: 'image/png' }); } catch (e) { /* bỏ qua */ }
+          if (UI.isMobile() && f && navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f] }).catch(function () { /* đóng bảng */ });
+          else { download(b); UI.toast('Đã lưu ảnh vào thư mục Tải về'); }
+        });
+      }));
+      bx.appendChild(UI.button('📤 Gửi', 'gold', function () {
+        if (!need()) return; qsSave(o);
+        blob().then(function (b) {
+          var f = null; try { f = new File([b], fileName(), { type: 'image/png' }); } catch (e) { /* bỏ qua */ }
+          var txt = '“' + o.s + '” — ' + o.ti;
+          if (f && navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], text: txt }).catch(function () { /* đóng bảng */ });
+          else { download(b); UI.toast('Đã lưu ảnh. Máy này chưa gửi thẳng được, bạn mở thư mục Tải về để gửi'); }
+        });
+      }));
+    }
+    var bx2 = el('div', 'btns qsacts'); side.appendChild(bx2);
+    bx2.appendChild(UI.button('▶ Xem tiếp phim', '', function () { if (o.t > 15) Store.setProgress(o.v, o.t, o.t + 600); openItem(item); }));
+    bx2.appendChild(UI.button('🖼 Ảnh đã lưu', '', function () { push(QuoteAlbum()); }));
+    if (pre.s) setS(pre.s); else paint();
+    return { name: 'quoteshot', el: v };
+  }
+  function QuoteQR(o) {
+    var v = UI.view(); v.classList.add('glogin');
+    var box = el('div', 'gbox shbox');
+    box.appendChild(el('div', 'gt', '📱 Lấy ảnh về điện thoại'));
+    box.appendChild(el('div', 'gs', 'Quét mã bằng camera điện thoại. Ảnh mở ra trên điện thoại, bấm Lưu ảnh hoặc Gửi qua Zalo, Messenger…'));
+    var qr = el('div', 'shqr'); qr.innerHTML = (w.QR && w.QR.svg(qsLink(o), 320)) || '<div class="rowmsg">Câu dài quá, làm mã QR không được. Bớt chữ rồi thử lại.</div>'; box.appendChild(qr);
+    box.appendChild(el('div', 'shtx', '“' + o.s + '”'));
+    var bx = el('div', 'btns'); bx.appendChild(UI.button('Xong', 'gold', function () { back(); })); box.appendChild(bx);
+    v.appendChild(box);
+    return { name: 'quoteqr', el: v };
+  }
+  function QuoteAlbum() {
+    var v = UI.view(); v.classList.add('scroller', 'qsalb');
+    var L = qsList(), h = el('div', 'pagehead', '📸 Ảnh câu thoại của tôi');
+    h.appendChild(el('span', 'rh', L.length ? L.length + ' ảnh · mới nhất trước' : '')); v.appendChild(h);
+    if (!L.length) {
+      v.appendChild(emptyBox({ kind: 'list', inl: true, title: 'Chưa có ảnh câu thoại', text: 'Đang xem phim, bấm nút 📸 Câu này trên thanh điều khiển để làm ảnh từ câu thoại bạn thích.', say: ['Câu nào hay,', 'em cứ chụp lại.'] }));
+      return { name: 'qsalbum', el: v };
+    }
+    var g = el('div', 'qsgrid'); v.appendChild(g);
+    L.forEach(function (x) {
+      var c = el('div', 'qsitem f');
+      var ph = el('div', 'qsthumb ' + (x.z || 'sq')); c.appendChild(ph);
+      qsRender(x, .3).then(function (cv) { ph.appendChild(cv); });
+      c.appendChild(el('div', 'qsit', x.ti || ''));
+      var it = { id: x.v, kind: 'film', title: x.ti, thumb: 'https://i.ytimg.com/vi/' + x.v + '/hqdefault.jpg', hero: 'https://i.ytimg.com/vi/' + x.v + '/maxresdefault.jpg' };
+      c._ok = c.onclick = function () { push(QuoteShot(it, x.t, x)); };
+      g.appendChild(c);
+    });
+    return { name: 'qsalbum', el: v };
+  }
+
   function CatList(cat) {
     if ((cat.kind === 'movie' && !cat.mkw) || cat.kind === 'anime') return GenrePage(cat.kind);   // 2.63.0
     var v = UI.view();
@@ -3055,6 +3302,9 @@
       b._ok = function () { hf = x[0]; Store.keep('histF', hf); render(); };
       fbar.appendChild(b);
     });
+    var qsb = el('div', 'hfb f hfbq', '📸 Ảnh câu thoại');   // 2.65.0
+    qsb._ok = qsb.onclick = function () { push(QuoteAlbum()); };
+    fbar.appendChild(qsb);
     var hint = el('div', 'histhint', tvx ? 'Xóa một phim: chọn phim rồi GIỮ LÂU nút OK (hoặc nút vàng 2 lần).' : (UI.isMobile() ? '← Vuốt phim sang trái để xóa' : 'Rê chuột vào phim rồi bấm ✕ để xóa'));
     fbar.appendChild(hint);
     v.appendChild(fbar);
@@ -7935,6 +8185,7 @@
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><g fill="#262a35"><rect x="30" y="30" width="20" height="24" rx="4"/><rect x="54" y="30" width="20" height="24" rx="4"/><rect x="126" y="30" width="20" height="24" rx="4"/><rect x="150" y="30" width="20" height="24" rx="4"/><rect x="30" y="60" width="20" height="24" rx="4"/><rect x="54" y="60" width="20" height="24" rx="4"/><rect x="78" y="60" width="20" height="24" rx="4"/><rect x="102" y="60" width="20" height="24" rx="4"/></g><rect x="78" y="30" width="20" height="24" rx="4" fill="#7a4a6a"/><rect x="102" y="30" width="20" height="24" rx="4" fill="#3a5a7a" stroke="#FFB547" stroke-width="2"/><text x="100" y="104" text-anchor="middle" font-size="12" fill="#FFD38A" font-family="sans-serif">🔥 5 ngày liên tiếp</text></svg>', t: 'Nhật ký xem phim', l: ['Lịch sử → 📔 Nhật ký (điện thoại: menu ☰ → 📔 Nhật ký xem phim).', 'Lịch tháng: mỗi ngày là ảnh phim xem lâu nhất hôm đó, có số phim. Bấm một ngày để xem danh sách phim, giờ xem, đã xem hết hay đang dở; bấm phim để xem tiếp.', 'Ghi chú một dòng cho mỗi ngày (điện thoại, máy tính). Có chuỗi ngày liên tiếp, kỷ lục, và “Ngày này năm trước”.', 'Mỗi hồ sơ có nhật ký riêng, chỉ lưu trên máy đó. Quá 60 ngày thì mỗi ngày chỉ giữ phim xem lâu nhất.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><circle cx="100" cy="56" r="26" fill="#E0314B"/><rect x="93" y="40" width="14" height="24" rx="7" fill="#fff"/><path d="M86 58a14 14 0 0 0 28 0M100 72v8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><text x="100" y="106" text-anchor="middle" font-size="13" fill="#F4F1EC" font-family="sans-serif">“tổng tài giả nghèo”</text></svg>', t: 'Tìm bằng giọng nói', l: ['Trang Tìm kiếm có nút micro đỏ (điện thoại, máy tính, Android TV). Bấm rồi nói tên phim, app tự tìm.', 'Android TV: hộp giọng nói của Google hiện ra. Remote có nút Tìm kiếm thì bấm nút đó cũng được.', 'Lần đầu trình duyệt hỏi quyền dùng micro: chọn Cho phép.', 'TV Samsung không cho app dùng micro nên không có nút này.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><rect x="18" y="20" width="80" height="12" rx="6" fill="#E8B04B"/><rect x="18" y="42" width="120" height="14" rx="4" fill="#F4F1EC"/><rect x="18" y="66" width="140" height="8" rx="4" fill="#2A3042"/><rect x="18" y="66" width="100" height="8" rx="4" fill="#E8B04B"/><rect x="18" y="86" width="60" height="20" rx="10" fill="#E8B04B"/><circle cx="170" cy="30" r="12" fill="#E0314B"/><text x="170" y="35" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" font-family="sans-serif">3</text></svg>', t: 'Xem tiếp và phim mới của kênh yêu thích', l: ['Phim xem dở gần nhất (trong 4 ngày) lên banner Trang chủ: “còn 12 phút”, nút Xem tiếp hoặc Xem từ đầu.', 'Tab Kênh có chấm đỏ: tổng số phim mới của các kênh yêu thích từ lần bạn mở kênh đó gần nhất.', 'Trong trang Kênh, kênh yêu thích có số đỏ và dòng “3 phim mới”. Mở kênh là số được đặt lại.'] },
+      { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="14" fill="#1a1610"/><rect x="20" y="16" width="88" height="88" rx="10" fill="#2a1d0c" stroke="#E8B04B" stroke-opacity=".6"/><text x="30" y="46" font-size="13" fill="#F5C96A" font-style="italic" font-family="serif">Hợp đồng</text><text x="30" y="62" font-size="13" fill="#F5C96A" font-style="italic" font-family="serif">ba năm…</text><text x="84" y="96" font-size="16">👑</text><rect x="122" y="30" width="60" height="12" rx="6" fill="#E8B04B"/><rect x="122" y="52" width="50" height="10" rx="5" fill="#2f3549"/><rect x="122" y="70" width="56" height="10" rx="5" fill="#2f3549"/></svg>', t: 'Ảnh câu thoại', l: ['Đang xem gặp câu hay: bấm nút 📸 Ảnh câu thoại (điện thoại: “Câu này”) trên thanh điều khiển. Phim dừng, app hiện vài câu phụ đề ngay trước đó để chọn; không lấy được phụ đề thì tự gõ câu.', 'Chọn kiểu khung: 🎬 Phim, ✨ Tối giản, 👑 Thư vàng, 💬 Phụ đề; cỡ Vuông (Facebook, Zalo) hoặc Dọc (Story). Sửa chữ được. Nền ảnh là ảnh bìa phim, góc dưới có logo Tổng Tài TV và tên phim.', 'Điện thoại, máy tính: 💾 Lưu ảnh hoặc 📤 Gửi (mở Zalo, Messenger…). TV: 📱 Lấy ảnh về điện thoại, quét mã QR là ảnh mở trên điện thoại.', 'Ảnh đã làm nằm trong Lịch sử → 📸 Ảnh câu thoại. Chạm ảnh để sửa, gửi lại hoặc ▶ Xem tiếp phim đúng chỗ đó.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#2a1f3a"/><text x="20" y="50" font-size="15" font-style="italic" fill="#FBF6EC" font-family="Georgia,serif">“…giữ luôn cả</text><rect x="122" y="56" width="50" height="4" rx="2" fill="#E8B04B"/><rect x="18" y="74" width="40" height="30" rx="7" fill="#151922"/><rect x="62" y="74" width="40" height="30" rx="7" fill="#2B8A3E"/><rect x="106" y="74" width="40" height="30" rx="7" fill="#151922"/><rect x="150" y="74" width="40" height="30" rx="7" fill="#151922"/><text x="82" y="94" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" font-family="sans-serif">đời</text></svg>', t: 'Câu đố tổng tài', l: ['Thẻ Câu đố kiểu mới: hiện luôn câu đố hôm nay (chỗ trống nhấp nháy, 4 đáp án mờ). TV: chọn đáp án ngay tại Trang chủ bằng ▲ ▼ và OK. 🔥 chuỗi ngày chơi liên tiếp. Chơi xong thẻ hiện điểm, thanh 10 vạch đúng/sai, điểm cao nhất, đếm ngược tới câu mới, nút “Xem lại đáp án” và “Thử Bài hát”.', 'Trang chủ có dải “Câu đố tổng tài” (đổi chỗ hoặc tắt trong Cài đặt → Các hàng Trang chủ). Bấm “Chơi ngay”.', 'Mỗi câu che một chữ trong câu thoại; chọn 1 trong 4 chữ bằng mũi tên rồi OK. 15 giây mỗi câu, 10 câu mỗi lượt.', 'Đúng +10 điểm. Điểm cộng vào bảng điểm hôm nay theo hồ sơ; người dẫn đầu hiện ngay trên Trang chủ.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><text x="100" y="58" text-anchor="middle" font-size="40" font-family="sans-serif">❤ 👎</text><text x="100" y="98" text-anchor="middle" font-size="14" fill="#F4F1EC" font-family="sans-serif">Bạn thấy phim này thế nào?</text></svg>', t: 'Đánh giá phim', l: ['Hết phim: phía trên thẻ “Phim tiếp theo” có ❤ Thích / 😐 Bình thường / 👎 Không thích. Bấm ▲ để chọn.', 'Trang chi tiết phim cũng có nút ♡ Thích và 👎 Không thích (bấm lại để bỏ).', 'Đề xuất theo hồ sơ học từ đánh giá: thể loại bạn thích lên trước, phim bạn không thích không hiện lại trong hàng Đề xuất.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><rect x="20" y="22" width="76" height="76" rx="8" fill="#fff"/><rect x="30" y="32" width="20" height="20" fill="#111"/><rect x="66" y="32" width="20" height="20" fill="#111"/><rect x="30" y="68" width="20" height="20" fill="#111"/><rect x="58" y="60" width="10" height="10" fill="#111"/><rect x="128" y="20" width="44" height="80" rx="8" fill="#2A3042" stroke="#E8B04B" stroke-width="3"/></svg>', t: 'Gửi phim sang điện thoại', l: ['Đang xem: bấm ▲ hiện nút → “Gửi sang điện thoại”. Phim tạm dừng, TV hiện mã QR.', 'Quét bằng camera điện thoại: phim mở đúng chỗ đang xem, cùng hồ sơ. Không cần đăng nhập.', 'Điện thoại chưa có hồ sơ đó thì app tự tạo hồ sơ cùng tên và hình.', 'Bên cạnh có mã QR thứ hai: mở phim bằng ứng dụng YouTube, đúng chỗ đang xem (để thích, bình luận, đăng ký kênh).'] },
@@ -8383,7 +8634,7 @@
     dice: Dice,
     liveInit: liveInit,
     diary: function () { push(Diary()); },
-    addLater: addLater, laterList: laterList, share: shareFilm, fileBkNag: fileBkNag, carMaybe: carMaybe, genre: function (k) { push(GenrePage(k)); }, carOn: carOn,
+    addLater: addLater, laterList: laterList, share: shareFilm, fileBkNag: fileBkNag, carMaybe: carMaybe, genre: function (k) { push(GenrePage(k)); }, quoteShot: function (it, t, pre) { push(QuoteShot(it, t, pre)); }, quoteAlbum: function () { push(QuoteAlbum()); }, carOn: carOn,
     folNew: folNew, isFol: isFol,
     sheet: SummarySheet,
     summary: function (it, onPlay, onPreview) { push(Summary(it, onPlay || function (x) { if (x.kind === 'anime') openItem(x); else playFilm(x); }, onPreview)); },

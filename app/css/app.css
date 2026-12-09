@@ -2379,7 +2379,7 @@ html.elder.mobile #pl-btns .plb.big.wide { min-width: 72px; padding: 0 12px; }
 html.elder #pl-ui .pl-track { margin: 0 26px; }
 html.elder.mobile #pl-ui .pl-track { margin: 0 18px; }
 /* 2.47.6: số BUILD của file giao diện (app so với config.js; khác thì tự tải lại) — đổi mỗi bản */
-:root { --tt-build: 253; }
+:root { --tt-build: 254; }
 /* 2.47.9: nút xe 🚗 kế bên Sáng/Tối */
 .mobile .mcarbtn { right: 48px !important; }
 .carbtn svg { width: 60%; height: 60%; }
@@ -3520,3 +3520,43 @@ html.light .qzrvi { background: #fff; } html.light .qzrva { color: #A86A00; }
 .genstrip .genchip { flex: none; font-size: 21px; padding: 10px 18px; }
 .mobile .genstrip { padding: 2px 14px 2px; margin: 0 0 4px; }
 .mobile .genstrip .genchip { font-size: 13px; padding: 8px 12px; }
+
+/* ===== 2.65.0: Ảnh câu thoại ===== */
+.qslay { display: flex; gap: 50px; padding: 0 80px 40px; align-items: flex-start; }
+.qsprev { flex: none; width: 520px; display: flex; justify-content: center; position: sticky; top: 0; }
+.qscv { display: block; border-radius: 22px; box-shadow: 0 20px 50px rgba(0,0,0,.5); max-width: 100%; }
+.qscv.sq { width: 520px; height: 520px; } .qscv.st { width: 320px; height: 569px; }
+.qsph { width: 520px; height: 520px; border-radius: 22px; border: 3px dashed rgba(255,255,255,.15); display: flex; align-items: center; justify-content: center; color: var(--c-9aa0ae, #9aa0ae); font-size: 22px; text-align: center; padding: 30px; }
+.qsside { flex: 1; min-width: 0; }
+.qslbl { font-size: 17px; font-weight: 800; letter-spacing: .08em; color: var(--c-9aa0ae, #9aa0ae); margin: 18px 0 10px; }
+.qslbl:first-child { margin-top: 0; }
+.qslines { display: flex; flex-direction: column; gap: 10px; }
+.qsln { display: flex; gap: 14px; align-items: center; padding: 14px 18px; border-radius: 18px; background: var(--c-151922, #151922); border: 3px solid transparent; font-size: 22px; line-height: 1.4; cursor: pointer; }
+.qsln small { flex: none; width: 70px; font-size: 17px; color: var(--c-9aa0ae, #9aa0ae); }
+.qsln.on { border-color: #E8B04B; background: rgba(232,176,75,.1); }
+.qsln.focus { outline: 4px solid var(--ring); outline-offset: 2px; }
+.qsedit { margin-top: 10px; }
+.qsload { font-size: 19px; color: var(--c-9aa0ae, #9aa0ae); padding: 10px 2px; line-height: 1.5; }
+.qstx { width: 100%; background: var(--c-151922, #151922); border: 1px solid var(--c-262b3a, #262b3a); border-radius: 14px; color: inherit; font: inherit; font-size: 20px; padding: 12px 14px; resize: none; }
+.qschips { margin: 0; }
+.qsacts { margin-top: 18px; justify-content: flex-start; flex-wrap: wrap; }
+html.light .qsln { background: #fff; } html.light .qstx { background: #fff; border-color: #e3ddd2; }
+.hfbq { margin-left: auto; background: rgba(232,176,75,.14); color: #F5C96A; }
+html.light .hfbq { color: #A86A00; }
+.qsgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 22px; padding: 0 80px 40px; }
+.qsitem { cursor: pointer; border-radius: 18px; }
+.qsthumb { border-radius: 16px; overflow: hidden; background: #151922; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
+.qsthumb.st { aspect-ratio: 9/16; }
+.qsthumb canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+.qsit { font-size: 18px; color: var(--c-9aa0ae, #9aa0ae); margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qsitem.focus { outline: 4px solid var(--ring); outline-offset: 4px; }
+.mobile .qslay { flex-direction: column; gap: 14px; padding: 0 12px 30px; }
+.mobile .qsprev { width: 100%; position: static; }
+.mobile .qscv.sq { width: min(100%, 340px); height: auto; aspect-ratio: 1; } .mobile .qscv.st { width: 220px; height: auto; aspect-ratio: 9/16; }
+.mobile .qsph { width: 100%; height: 240px; font-size: 14px; border-radius: 16px; }
+.mobile .qslbl { font-size: 11.5px; margin: 12px 0 7px; }
+.mobile .qsln { font-size: 14px; padding: 10px 12px; border-radius: 13px; border-width: 2px; gap: 10px; }
+.mobile .qsln small { width: 42px; font-size: 11px; } .mobile .qsln.focus { outline: none; }
+.mobile .qsload { font-size: 13px; } .mobile .qstx { font-size: 15px; }
+.mobile .qsacts .btn { flex: 1; justify-content: center; }
+.mobile .qsgrid { grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 12px 30px; } .mobile .qsit { font-size: 11.5px; }

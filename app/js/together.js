@@ -309,5 +309,5 @@
     try { var k = w.Store.keep('tgroom'); if (k && k.c && Date.now() - k.at < 6 * 3600e3 && !R) join(k.c, function () { paintPill(); }); } catch (e) { /* bỏ qua */ }
   }
 
-  w.Together = { create: create, join: join, leave: leave, invite: invite, pstate: pstate, closed: closed, resume: resume, on: function () { return !!base(); }, inRoom: function () { return !!R; }, code: function () { return R ? R.code : ''; } };
+  w.Together = { appUrl: appUrl, create: create, join: join, leave: leave, invite: invite, pstate: pstate, closed: closed, resume: resume, on: function () { return !!base(); }, inRoom: function () { return !!R; }, code: function () { return R ? R.code : ''; } };
 })(window, document);

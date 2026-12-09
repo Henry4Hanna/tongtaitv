@@ -525,6 +525,15 @@
         }
       }
     } catch (e5) { /* mã hỏng: bỏ qua */ }
+    // 2.65.0: mở từ mã QR "Ảnh câu thoại" của TV: .../#qt=... -> hiện ảnh để lưu / gửi trên điện thoại
+    try {
+      var qm = /^#qt=([A-Za-z0-9_-]+)/.exec(w.location.hash || '');
+      if (qm) {
+        try { w.history.replaceState(null, '', w.location.pathname + w.location.search); } catch (e8) { /* bỏ qua */ }
+        var qp = JSON.parse(decodeURIComponent(escape(atob(qm[1].replace(/-/g, '+').replace(/_/g, '/')))));
+        if (qp && qp.v && qp.s) setTimeout(function () { w.Screens.quoteShot({ id: qp.v, kind: 'film', title: qp.ti || '', thumb: 'https://i.ytimg.com/vi/' + qp.v + '/hqdefault.jpg', hero: 'https://i.ytimg.com/vi/' + qp.v + '/maxresdefault.jpg' }, qp.t || 0, qp); }, 600);
+      }
+    } catch (e9) { /* mã hỏng: bỏ qua */ }
     if (!w.Api.hasKey()) w.UI.toast('Chế độ demo: chưa có YouTube API key. Vào Cài đặt → YouTube API key để nhập.');
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start);

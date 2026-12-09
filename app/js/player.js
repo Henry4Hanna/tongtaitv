@@ -442,6 +442,7 @@
     var favOn = w.Store.isFav(q.series || cur());
     btns.push({ id: 'fav', label: favOn ? 'Đã lưu' : 'Danh sách', on: favOn, svg: favOn ? '<path d="M5 12.5l4.5 4.5L19 7.5"/>' : '<path d="M12 5v14M5 12h14"/>' });
     btns.push({ id: 'skip', label: 'Bỏ phim', svg: '<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>' });
+    if (cur() && /^[\w-]{11}$/.test(String(cur().id || ''))) btns.push({ id: 'quote', wide: !w.UI.isMobile(), label: w.UI.isMobile() ? 'Câu này' : '📸 Ảnh câu thoại', svg: '<rect x="3" y="6" width="18" height="14" rx="2.5"/><circle cx="12" cy="13" r="3.6"/><path d="M8.5 6l1.6-2.5h3.8L15.5 6"/>' });   // 2.65.0
     btns.push({ id: 'cc', wide: !w.UI.isMobile(), label: w.UI.isMobile() ? (ccOn() ? (ccInfo === 'dich' ? 'Việt (dịch)' : 'Tiếng Việt') : 'Tắt phụ đề') : ccOn() ? (ccInfo === 'dich' ? 'Phụ đề: Việt (dịch)' : 'Phụ đề: Tiếng Việt') : 'Phụ đề: Tắt', on: ccOn(), svg: '<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M10 10.2a2.4 2.4 0 1 0 0 3.6M17 10.2a2.4 2.4 0 1 0 0 3.6"/>' });
     if (w.QR && sendUrl()) {
       if (w.UI.isMobile()) btns.push({ id: 'send', label: 'Mã QR', svg: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3M14 21h2"/>' });
@@ -1274,6 +1275,13 @@
     else if (id === 'skip') { skipVideo(); }
     else if (id === 'sleep') { cycleSleep(); }
     else if (id === 'send') { showSend(); }
+    else if (id === 'quote') {   // 2.65.0: dừng phim, mở màn làm Ảnh câu thoại (giữ đúng giây)
+      var qi = cur(), qt = 0;
+      try { qt = yt && yt.getCurrentTime ? yt.getCurrentTime() || 0 : 0; } catch (x) { /* bỏ qua */ }
+      try { if (yt && yt.pauseVideo) yt.pauseVideo(); } catch (x2) { /* bỏ qua */ }
+      close();
+      setTimeout(function () { if (w.Screens && w.Screens.quoteShot) w.Screens.quoteShot(qi, qt); }, 60);
+    }
     else if (id === 'pip') { if (pipWin) { try { pipWin.close(); } catch (x) { /* bỏ qua */ } } else openPip(); }
     else if (id === 'fav') {
       var fi = slim(q.series || cur()), fon = w.Store.toggleFav(fi);
