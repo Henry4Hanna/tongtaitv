@@ -2379,7 +2379,7 @@ html.elder.mobile #pl-btns .plb.big.wide { min-width: 72px; padding: 0 12px; }
 html.elder #pl-ui .pl-track { margin: 0 26px; }
 html.elder.mobile #pl-ui .pl-track { margin: 0 18px; }
 /* 2.47.6: số BUILD của file giao diện (app so với config.js; khác thì tự tải lại) — đổi mỗi bản */
-:root { --tt-build: 250; }
+:root { --tt-build: 251; }
 /* 2.47.9: nút xe 🚗 kế bên Sáng/Tối */
 .mobile .mcarbtn { right: 48px !important; }
 .carbtn svg { width: 60%; height: 60%; }
@@ -3417,3 +3417,32 @@ html.light .carhd .carck { color: #A86A00; }
 html.mobile .carhd .carck { font-size: 20px; }
 html.mobile .carhd .carlg { flex-basis: 100%; }
 html.mobile .carhd { row-gap: 8px; }
+
+/* ===== 2.63.0: Phim lẻ / Hoạt hình chia theo thể loại ===== */
+.genbar { padding: 0 80px; }
+.genchips { display: flex; gap: 14px; flex-wrap: wrap; margin: 6px 0 14px; }
+.genchip { display: flex; align-items: center; gap: 8px; font-size: 24px; font-weight: 800; padding: 12px 22px; border-radius: 22px; background: var(--c-1a1e2b, #1a1e2b); color: #c9ccd6; cursor: pointer; white-space: nowrap; }
+.genchip em { font-style: normal; font-weight: 700; font-size: .78em; opacity: .6; }
+.genchip.on { background: #E8B04B; color: #1a1206; }
+.genchip.focus { outline: 4px solid var(--ring); outline-offset: 3px; }
+html.light .genchip { background: #fff; color: #333; box-shadow: 0 2px 8px rgba(26,29,38,.06); } html.light .genchip.on { background: #E8B04B; color: #1a1206; }
+.genmore { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 3px dashed rgba(255,255,255,.18); border-radius: 18px; color: #F5C96A; text-align: center; background: transparent; min-height: 200px; }
+.genmore .genmi { font-size: 56px; line-height: 1; font-weight: 300; }
+.genmore b { font-size: 24px; } .genmore span { font-size: 18px; color: var(--c-9aa0ae, #9aa0ae); }
+.genmore.focus { border-color: #F5C96A; background: rgba(232,176,75,.1); }
+.track .genmore { flex: none; width: 240px; align-self: stretch; }
+.genwhy { margin: 0 80px 12px; background: var(--c-151922, #151922); border-radius: 18px; padding: 14px 18px; font-size: 20px; color: var(--c-9aa0ae, #9aa0ae); line-height: 1.5; }
+.genwhy b { color: #F5C96A; } html.light .genwhy { background: #fff; } html.light .genwhy b { color: #A86A00; }
+.gencnt { padding: 0 80px 6px; font-size: 19px; color: var(--c-9aa0ae, #9aa0ae); }
+.genmorebtn { margin: 18px 0 40px; }
+.mgen { display: flex; align-items: center; gap: 10px; margin: 4px 12px 10px; padding: 12px 14px; border-radius: 16px; background: linear-gradient(120deg, rgba(232,176,75,.16), rgba(255,255,255,.04)); border: 1px solid rgba(232,176,75,.3); cursor: pointer; flex-wrap: wrap; }
+.mgen b { font-size: 15px; font-weight: 800; } .mgen span { font-size: 11.5px; color: var(--c-9aa0ae, #9aa0ae); flex-basis: calc(100% - 30px); order: 3; } .mgen i { margin-left: auto; font-style: normal; font-size: 22px; color: #F5C96A; }
+.mobile .genbar { padding: 0 12px; }
+.mobile .genchips { flex-wrap: nowrap; overflow-x: auto; gap: 7px; margin: 4px 0 8px; scrollbar-width: none; } .mobile .genchips::-webkit-scrollbar { display: none; }
+.mobile .genchip { font-size: 13px; padding: 7px 12px; border-radius: 13px; gap: 4px; }
+.mobile .track .genmore { width: 120px; min-height: 0; border-width: 2px; border-radius: 12px; }
+.mobile .genmore .genmi { font-size: 30px; } .mobile .genmore b { font-size: 13px; } .mobile .genmore span { font-size: 11px; }
+.mobile .genwhy { margin: 0 12px 8px; font-size: 12px; padding: 10px 12px; border-radius: 12px; }
+.mobile .gencnt { padding: 0 12px 4px; font-size: 12px; }
+.mobile .genv .rank { display: none; } .mobile .genchip.focus { outline: none; }
+.mobile .homev .mgen { order: 3; }

@@ -617,6 +617,7 @@
       segB.classList.toggle('on', which === 'anime');
       v.classList.toggle('showanime', which === 'anime');
       v.classList.toggle('showmovie', which === 'movie');
+      mgenShow(which === 'movie' || which === 'anime' ? which : '');   // 2.63.0
     }
     segA.onclick = function () { pick('fresh'); };
     segM.onclick = function () { pick('movie'); };
@@ -630,6 +631,17 @@
     });
     v.insertBefore(seg, rows.fresh.wrap);
     v.insertBefore(pills, rows.fresh.wrap);
+    // 2.63.0: điện thoại: lối vào trang chia thể loại khi chọn Phim lẻ / Hoạt hình
+    var mgen = el('div', 'mgen');
+    mgen.appendChild(el('b', '')); mgen.appendChild(el('span', '')); mgen.appendChild(el('i', '', '›'));
+    mgen.onclick = function () { push(GenrePage(mgen._k)); };
+    function mgenShow(k) {
+      if (!k) { if (mgen.parentNode) mgen.parentNode.removeChild(mgen); return; }
+      mgen._k = k;
+      mgen.children[0].textContent = k === 'movie' ? '🍿 Xem Phim lẻ theo thể loại' : '✨ Xem Hoạt hình theo thể loại';
+      mgen.children[1].textContent = k === 'movie' ? 'Hành động, Hài, Tình cảm, Kinh dị…' : 'AI · 2D · 3D · Tu tiên, Huyền huyễn, Cho bé…';
+      if (pills.parentNode) pills.parentNode.insertBefore(mgen, pills.nextSibling);
+    }
     v.insertBefore(moodRow(), rows.hot.wrap);   // 2.50.5: Hôm nay bạn muốn… (điện thoại)
     // 2.51.0: Vì bạn vừa xem «phim» -> phim giống (cùng thể loại, nội dung)
     (function () {
@@ -1220,7 +1232,136 @@
     return { name: 'cats', el: v };
   }
 
+  /* ---------- 2.63.0: Phim lẻ và Hoạt hình tự chia theo thể loại ----------
+     Dò chữ (bỏ dấu) trong tên phim, mô tả, tên kênh. Một phim có thể ở nhiều thể loại. Mỗi hàng 25 phim xem nhiều nhất. */
+  var GEN = {
+    movie: [
+      ['act', '🥊', 'Hành động · Võ thuật', ['hanh dong', 'vo thuat', 'danh nhau', 'sat thu', 'dac nhiem', 'dac cong', 'cao thu', 'kung fu', 'kungfu', 'vo lam', 'chien dau', 'linh danh thue', 'xa hoi den', 'giang ho', 'ban sung', 'quyen vuong', 'quyen anh', 'action']],
+      ['com', '😂', 'Hài', ['hai huoc', 'hai kich', 'phim hai', 'cuoi be bung', 'vui nhon', 'tau hai', 'bua nhat', 'lay loi', 'comedy']],
+      ['rom', '💕', 'Tình cảm', ['tinh cam', 'tinh yeu', 'lang man', 'hen ho', 'ngon tinh', 'yeu nhau', 'nguoi yeu', 'tinh dau', 'cau hon', 'romance', 'thanh xuan']],
+      ['his', '🏯', 'Cổ trang · Kiếm hiệp', ['co trang', 'kiem hiep', 'hoang cung', 'hoang de', 'vuong gia', 'hoang hau', 'cong chua', 'thai tu', 'kiem khach', 'trieu dinh', 'thai giam', 'tuong quan', 'cung dau']],
+      ['hor', '👻', 'Kinh dị', ['kinh di', 'phim ma', 'hon ma', 'con ma', 'ma quai', 'am hon', 'cuong thi', 'zombie', 'xac song', 'tam linh', 'bua ngai', 'yeu ma', 'quy du', 'ma nu', 'horror']],
+      ['crm', '🕵️', 'Hình sự · Trinh thám', ['hinh su', 'trinh tham', 'pha an', 'vu an', 'canh sat', 'dieu tra', 'cong an', 'toi pham', 'mat vu', 'dac vu', 'giet nguoi', 'hung thu', 'tham tu', 'vuot nguc']],
+      ['sci', '🚀', 'Viễn tưởng · Thần thoại', ['vien tuong', 'tan the', 'ngoai hanh tinh', 'sieu nhan', 'sieu anh hung', 'quai vat', 'thuy quai', 'khung long', 'than thoai', 'long vuong', 'xuyen khong', 'du hanh', 'robot', 'phep thuat', 'yeu quai', 'ngo khong', 'tay du', 'ca sau', 'ran khong lo']],
+      ['fam', '👨‍👩‍👧', 'Gia đình · Cảm động', ['gia dinh', 'cam dong', 'me con', 'cha con', 'bo con', 'hieu thao', 'nguoi me', 'nguoi cha', 'ba noi', 'ong noi', 'ba ngoai', 'ong ngoai', 'nuoc mat', 'tinh than']]
+    ],
+    anime: [
+      ['tt', '⚔️', 'Tu tiên · Tiên hiệp', ['tu tien', 'tien hiep', 'tu luyen', 'tu chan', 'kiem dao', 'tien de', 'tien vuong', 'dao to', 'tong mon', 'linh can', 'do kiep', 'tien gioi', 'kiem than', 'kiem tien']],
+      ['hh', '🐉', 'Huyền huyễn · Thần thoại', ['huyen huyen', 'than thoai', 'dau pha', 'than ma', 'long than', 'thon phe', 'vu dong', 'ma ton', 'than de', 'de ton', 'vo than', 'chien than', 'yeu thu', 'phong than', 'than vuong', 'long de', 'thuong khung', 'tinh khong']],
+      ['ts', '🔄', 'Trọng sinh · Hệ thống', ['trong sinh', 'trung sinh', 'he thong', 'xuyen khong', 'xuyen viet', 'phe vat', 'bao kich', 'nghich thien', 'tai sinh', 'level', 'cap do', 'ky nang']],
+      ['tc', '💕', 'Tình cảm', ['tinh cam', 'tinh yeu', 'ngon tinh', 'phu quan', 'nuong tu', 'vo yeu', 'sung the', 'hon uoc', 'lang man', 'tieu kieu the']],
+      ['hai', '😂', 'Hài', ['hai huoc', 'hai kich', 'vui nhon', 'lay loi', 'tau hai', 'phim hai', 'hoat hinh hai', 'bua nhat']],
+      ['be', '🧒', 'Cho bé', ['thieu nhi', 'cho be', 'be hoc', 'co tich', 'ngu ngon', 'tre em', 'kids', 'nursery', 'mam non', 'gau con', 'tho con', 'meo con', 'cun con', 'heo con', 'khung long con']]
+    ]
+  };
+  var GEN_SHOW = { act: 'hành động, võ thuật, sát thủ, đặc nhiệm, kung fu', com: 'hài hước, hài kịch, phim hài, vui nhộn', rom: 'tình cảm, tình yêu, lãng mạn, ngôn tình', his: 'cổ trang, kiếm hiệp, hoàng cung, vương gia', hor: 'kinh dị, phim ma, ma quái, tâm linh', crm: 'hình sự, trinh thám, phá án, điều tra', sci: 'viễn tưởng, tận thế, thần thoại, siêu anh hùng', fam: 'gia đình, cảm động, mẹ con, cha con',
+    tt: 'tu tiên, tiên hiệp, tu luyện, kiếm đạo', hh: 'huyền huyễn, thần thoại, đấu phá, ma tôn', ts: 'trọng sinh, hệ thống, xuyên không, phế vật', tc: 'tình cảm, tình yêu, ngôn tình, phu quân', hai: 'hài hước, hài kịch, vui nhộn', be: 'thiếu nhi, cổ tích, ngụ ngôn, mầm non' };
+  function genOf(kind, f) {
+    if (f._gen && f._gen.k === kind) return f._gen.v;
+    var t = ' ' + (Api.fold ? Api.fold((f.title || '') + ' ' + (f.desc || '') + ' ' + (f.ch || '')) : String(f.title || '').toLowerCase()) + ' ', out = [];
+    GEN[kind].forEach(function (g) { for (var i = 0; i < g[3].length; i++) if (t.indexOf(g[3][i]) >= 0) { out.push(g[0]); break; } });
+    try { f._gen = { k: kind, v: out }; } catch (e) { /* bỏ qua */ }
+    return out;
+  }
+  function styleOf(f) {   // hoạt hình: kiểu vẽ AI / 2D / 3D
+    var t = ' ' + (Api.fold ? Api.fold((f.title || '') + ' ' + (f.ch || '') + ' ' + (f.tag || '')) : '') + ' ';
+    if (/3d/.test(t)) return '3d';
+    if (/2d/.test(t)) return '2d';
+    if (/[^a-z]ai[^a-z]/.test(t) || f.tag === 'AI') return 'ai';
+    return '';
+  }
+  function GenrePage(kind) {
+    var v = UI.view(); v.classList.add('scroller', 'genv');
+    var h = el('div', 'pagehead', kind === 'anime' ? '✨ Hoạt hình' : '🍿 Phim lẻ');
+    var hs = el('span', 'rh', 'Đang tải…'); h.appendChild(hs);
+    v.appendChild(h);
+    var bar = el('div', 'genbar'); v.appendChild(bar);
+    var body = el('div', 'genbody'); v.appendChild(body);
+    body.appendChild(el('div', 'rowmsg', 'Đang tải…'));
+    var all = [], sty = Store.keep ? Store.keep('genSty_' + kind) || 'all' : 'all';
+    var kid = Settings.get('AGE_FILTER') === true && kind === 'anime';   // lọc lứa tuổi: hoạt hình chỉ hiện hàng Cho bé
+    function pool() { return sty === 'all' ? all : all.filter(function (f) { return styleOf(f) === sty; }); }
+    function groups() {
+      var P = pool(), out = [];
+      GEN[kind].forEach(function (g) {
+        if (kid && g[0] !== 'be') return;
+        out.push({ g: g, list: P.filter(function (f) { return genOf(kind, f).indexOf(g[0]) >= 0; }) });
+      });
+      if (!kid) out.push({ g: ['other', '🎞', 'Phim khác', []], list: P.filter(function (f) { return !genOf(kind, f).length; }) });
+      return out;
+    }
+    function paint() {
+      bar.innerHTML = ''; body.innerHTML = '';
+      var P = pool(), gs = groups().filter(function (x) { return x.list.length >= 5 || (kid && x.list.length); });
+      hs.textContent = 'Tự chia theo ' + (kind === 'anime' ? 'kiểu vẽ và thể loại' : 'thể loại') + ' · ' + P.length + ' phim · mỗi hàng 25 phim xem nhiều nhất';
+      if (kind === 'anime' && !kid) {
+        var sb = el('div', 'genchips');
+        [['all', 'Tất cả'], ['ai', '🤖 AI'], ['2d', '🎨 2D'], ['3d', '🧊 3D']].forEach(function (x) {
+          var n = x[0] === 'all' ? all.length : all.filter(function (f) { return styleOf(f) === x[0]; }).length;
+          if (x[0] !== 'all' && !n) return;
+          var c = el('div', 'genchip f' + (sty === x[0] ? ' on' : '')); c.appendChild(d.createTextNode(x[1])); c.appendChild(el('em', '', String(n)));
+          c._ok = c.onclick = function () { sty = x[0]; if (Store.keep) Store.keep('genSty_' + kind, sty); paint(); var on = bar.querySelector('.genchip.on'); if (on) Nav.focus(on); };
+          sb.appendChild(c);
+        });
+        bar.appendChild(sb);
+      }
+      var gb = el('div', 'genchips');
+      gs.forEach(function (x) {
+        var c = el('div', 'genchip f'); c.appendChild(d.createTextNode(x.g[1] + ' ' + x.g[2].split(' · ')[0])); c.appendChild(el('em', '', String(x.list.length)));
+        c._ok = c.onclick = function () { push(GenreList(kind, x.g, x.list, sty)); };
+        gb.appendChild(c);
+      });
+      bar.appendChild(gb);
+      if (!gs.length) { body.appendChild(emptyBox({ kind: 'search', inl: true, title: 'Chưa đủ phim để chia thể loại', text: 'Thêm kênh ' + (kind === 'anime' ? 'hoạt hình' : 'phim lẻ') + ' trong Cài đặt → Kênh.', say: ['Ít phim thì', 'anh tìm thêm giúp em.'] })); return; }
+      gs.forEach(function (x) {
+        var r = UI.row(x.g[1] + ' ' + x.g[2], x.list.length + ' phim' + (sty !== 'all' ? ' · ' + sty.toUpperCase() : ''));
+        r.wrap.classList.add('genrow');
+        var top = x.list.slice(0, 25);
+        r.cards(top, function (it, i) { return UI.card(it, cardOpts({ rank: i < 3 ? i + 1 : 0 })); });
+        var more = el('div', 'card f genmore'); more.innerHTML = '<div class="genmi">›</div><b>Xem tất cả</b><span>' + x.list.length + ' phim</span>';
+        more._ok = more.onclick = function () { push(GenreList(kind, x.g, x.list, sty)); };
+        r.track.appendChild(more);
+        body.appendChild(r.wrap);
+      });
+      if (Nav.cur && !d.body.contains(Nav.cur)) Nav.focusFirst();
+    }
+    (kind === 'anime' ? Api.animeAll() : Api.movieFilms()).then(function (l) {
+      all = (l || []).slice().sort(function (a, b) { return (b.views || 0) - (a.views || 0); });
+      if (sty !== 'all' && !all.some(function (f) { return styleOf(f) === sty; })) sty = 'all';
+      paint();
+      if (current() && current().el === v) Nav.focusFirst();
+    }).catch(function (e) { body.innerHTML = ''; body.appendChild(el('div', 'rowmsg', Api.explain(e))); });
+    return { name: 'genre', el: v };
+  }
+  function GenreList(kind, g, list, sty) {
+    var v = UI.view(); v.classList.add('scroller', 'genv');
+    var h = el('div', 'pagehead', g[1] + ' ' + g[2]);
+    h.appendChild(el('span', 'rh', (kind === 'anime' ? 'Hoạt hình' : 'Phim lẻ') + (sty && sty !== 'all' ? ' ' + sty.toUpperCase() : '') + ' · xem nhiều nhất trước'));
+    v.appendChild(h);
+    if (g[3] && g[3].length) {
+      var why = el('div', 'genwhy');
+      why.innerHTML = '✨ App xếp phim vào đây vì tên hoặc mô tả có các chữ như <b>' + escR(GEN_SHOW[g[0]] || g[3].slice(0, 4).join(', ')) + '</b>. Một phim có thể nằm ở 2 thể loại.';
+      v.appendChild(why);
+    }
+    var cnt = el('div', 'gencnt'); v.appendChild(cnt);
+    var grid = el('div', 'grid4'); v.appendChild(grid);
+    var bx = el('div', 'btns center genmorebtn'); v.appendChild(bx);
+    var shown = 0;
+    function more() {
+      var nx = list.slice(shown, shown + 25), first = null;
+      nx.forEach(function (it, i) { var c = UI.card(it, { grid: true, onSelect: openItem, rank: shown + i < 3 ? shown + i + 1 : 0 }); if (!first) first = c; grid.appendChild(c); });
+      shown += nx.length;
+      cnt.textContent = 'Hiện ' + shown + ' / ' + list.length + ' phim';
+      bx.innerHTML = '';
+      if (shown < list.length) bx.appendChild(UI.button('Xem thêm ' + Math.min(25, list.length - shown) + ' phim', 'gold', function () { var f = more(); if (f) Nav.focus(f); }));
+      return first;
+    }
+    more();
+    return { name: 'genlist', el: v };
+  }
+
   function CatList(cat) {
+    if ((cat.kind === 'movie' && !cat.mkw) || cat.kind === 'anime') return GenrePage(cat.kind);   // 2.63.0
     var v = UI.view();
     var h = el('div', 'pagehead', cat.name);
     h.appendChild(el('span', 'rh', cat.kind === 'anime' ? 'Hoạt hình AI, 2D, 3D · từ các kênh bạn chọn, mới nhất trước' : cat.kind === 'movie' ? (cat.mkw ? 'Phim lẻ hành động · xem nhiều nhất' : 'Phim lẻ hay · xem nhiều nhất') : 'Phim lẻ 1 tập'));
@@ -8142,7 +8283,7 @@
     dice: Dice,
     liveInit: liveInit,
     diary: function () { push(Diary()); },
-    addLater: addLater, laterList: laterList, share: shareFilm, fileBkNag: fileBkNag, carMaybe: carMaybe, carOn: carOn,
+    addLater: addLater, laterList: laterList, share: shareFilm, fileBkNag: fileBkNag, carMaybe: carMaybe, genre: function (k) { push(GenrePage(k)); }, carOn: carOn,
     folNew: folNew, isFol: isFol,
     sheet: SummarySheet,
     summary: function (it, onPlay, onPreview) { push(Summary(it, onPlay || function (x) { if (x.kind === 'anime') openItem(x); else playFilm(x); }, onPreview)); },
