@@ -287,6 +287,7 @@
     var drag = null;
     function xAt(e) { var r = wave.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur(); }
     wave.addEventListener('pointerdown', function (e) {
+      wave._tapAt = Date.now();
       if (!buf) return; e.preventDefault(); stopPrev();
       var t = xAt(e), k = e.target === hl ? 'l' : e.target === hr ? 'r' : (t >= st && t <= st + len) ? 'm' : 'j';
       if (k === 'j') { st = Math.max(0, Math.min(dur() - len, t - len / 2)); k = 'm'; }
@@ -304,7 +305,7 @@
     function up() { drag = null; }
     wave.addEventListener('pointerup', up); wave.addEventListener('pointercancel', up);
     // TV / bàn phím: ◀ ▶ dời đoạn 1 giây
-    wave.className += ' f'; wave._seek = function (dir) { if (!buf) return; autoOn = false; tAuto.classList.remove('on'); st = Math.max(0, Math.min(dur() - len, st + dir)); paint(); }; wave._ok = function () { if (playing) stopPrev(); else preview(); };
+    wave.className += ' f'; wave._seek = function (dir) { if (!buf) return; autoOn = false; tAuto.classList.remove('on'); st = Math.max(0, Math.min(dur() - len, st + dir)); paint(); }; wave._ok = function () { if (Date.now() - (wave._tapAt || 0) < 900) return; if (playing) stopPrev(); else preview(); };
     // nghe thử
     var pac = null, psrc = null, playing = false, pT = 0, wasPlaying = false;
     function preview() {
@@ -400,7 +401,6 @@
         if (idx < 0) { UI.toast('Bài này không còn trong danh sách'); return; }
         w.Screens.push(RingMaker(idx, r));
       };
-      it.addEventListener('click', function () { it._ok(); });
       box.appendChild(it);
     });
     return box;
@@ -556,7 +556,7 @@
     // Bấm vào ảnh phim (hoặc OK trên remote): hỏi có mở phim đó không
     art.classList.add('f');
     art._ok = function () { if (curFilm && w.Screens && Screens.askFilm) Screens.askFilm(curFilm); };
-    art.addEventListener('click', function () { art._ok(); });
+    // 2.67.2: không gắn thêm 'click' ở đây: app đã tự gọi _ok khi bấm vào ô .f (trước đây mở hộp hỏi 2 lần, phải bấm “Ở lại nghe nhạc” 2 lần)
     function nextImage() {
       lastImgAt = Date.now();
       covList = coversOf();
