@@ -84,7 +84,8 @@
     split: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>'),
     list: svg('<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>'),
     sync: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
-    moon: svg('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>')
+    moon: svg('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
+    bell: svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>')
   };
 
   // Giờ từng câu: đã chỉnh tay (lưu trong prefs.lrc, đồng bộ các máy) hoặc ước lượng tự động
@@ -178,6 +179,233 @@
     return '🌙 Tắt nhạc sau ' + fmt(i.left / 1000);
   }
 
+  /* ---------- 2.67.0: Nhạc chuông tổng tài — cắt 15–30 giây của một bài trong Nhạc của tôi, tải về (.wav) làm nhạc chuông / báo thức ----------
+     Chỉ dùng bài trong Nhạc Tổng Tài (file của mình). Không có trên TV. iPhone: qua app GarageBand để đặt làm nhạc chuông. */
+  function ringOk() { return !(w.tizen || w.AndroidApp) && !!(w.AudioContext || w.webkitAudioContext) && !!w.Blob; }
+  function isIOS() { return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+  function isAndroid() { return /Android/i.test(navigator.userAgent); }
+  function slugify(t) {
+    t = String(t || 'nhac').toLowerCase();
+    try { t = t.normalize('NFD').replace(/[̀-ͯ]/g, ''); } catch (e) { /* máy cũ */ }
+    return t.replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'nhac';
+  }
+  function ringsGet() { try { return JSON.parse(w.localStorage.getItem('tt_rings') || '[]') || []; } catch (e) { return []; } }
+  function ringsSave(a) { try { w.localStorage.setItem('tt_rings', JSON.stringify(a.slice(0, 12))); } catch (e) { /* bỏ qua */ } }
+  var ringCache = { url: '', buf: null };
+  function ringDecode(url, done) {
+    if (ringCache.url === url && ringCache.buf) { done(ringCache.buf); return; }
+    var Ctx = w.AudioContext || w.webkitAudioContext, ac;
+    try { ac = new Ctx(); } catch (e) { done(null); return; }
+    var x = new XMLHttpRequest(); x.open('GET', url, true); x.responseType = 'arraybuffer'; x.timeout = 60000;
+    x.onload = function () {
+      if (!(x.status >= 200 && x.status < 300) && !(x.status === 0 && x.response)) { done(null); return; }
+      var fin = false;
+      function ok(b) { if (fin) return; fin = true; ringCache = { url: url, buf: b }; try { ac.close(); } catch (e) { /* bỏ qua */ } done(b); }
+      function no() { if (fin) return; fin = true; try { ac.close(); } catch (e) { /* bỏ qua */ } done(null); }
+      try { var pr = ac.decodeAudioData(x.response, ok, no); if (pr && pr.then) pr.then(ok, no); } catch (e) { no(); }
+    };
+    x.onerror = x.ontimeout = function () { done(null); };
+    x.send();
+  }
+  // Đoạn điệp khúc: câu đầu tiên có nhãn ĐIỆP KHÚC / ĐK; không có thì đoạn to nhất
+  function ringAuto(buf, song, len) {
+    var times = lineTimes(song), ly = song.lyrics || [];
+    for (var k = 0; k < ly.length; k++) {
+      if (/(điệp khúc|đk\b|chorus|ĐIỆP KHÚC)/i.test(ly[k].s || '') && times[k] > 0) return Math.max(0, Math.min(buf.duration - len, times[k] - 0.4));
+    }
+    var ch = buf.getChannelData(0), sr = buf.sampleRate, step = Math.floor(sr / 2), best = 0, bestAt = 0, win = Math.floor(len * 2), e = [];
+    for (var i = 0; i + step <= ch.length; i += step) { var sum = 0; for (var j = i; j < i + step; j += 16) sum += ch[j] * ch[j]; e.push(sum); }
+    for (var a = 0, run = 0; a < e.length; a++) {
+      run += e[a]; if (a >= win) run -= e[a - win];
+      if (a >= win - 1 && run > best && (a - win + 1) / 2 > 10) { best = run; bestAt = (a - win + 1) / 2; }
+    }
+    return Math.max(0, Math.min(buf.duration - len, bestAt));
+  }
+  function ringWav(buf, st, len, fadeOn) {
+    var sr = 44100, n = Math.floor(len * sr), src0 = buf.getChannelData(0), src1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : src0;
+    var ratio = buf.sampleRate / sr, off = st * buf.sampleRate, fade = fadeOn ? Math.floor(1.2 * sr) : Math.floor(0.03 * sr);
+    var out = new DataView(new ArrayBuffer(44 + n * 2)), peak = 0, tmp = new Float32Array(n), i;
+    for (i = 0; i < n; i++) { var p = Math.floor(off + i * ratio); var v = ((src0[p] || 0) + (src1[p] || 0)) / 2; tmp[i] = v; if (Math.abs(v) > peak) peak = Math.abs(v); }
+    var gain = peak > 0.01 ? Math.min(3, 0.95 / peak) : 1;   // to vừa đủ, không rè
+    function str(o, t) { for (var k = 0; k < t.length; k++) out.setUint8(o + k, t.charCodeAt(k)); }
+    str(0, 'RIFF'); out.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
+    out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true); out.setUint32(24, sr, true);
+    out.setUint32(28, sr * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); str(36, 'data'); out.setUint32(40, n * 2, true);
+    for (i = 0; i < n; i++) {
+      var g = gain; if (i < fade) g *= i / fade; if (n - i < fade) g *= (n - i) / fade;
+      var s = Math.max(-1, Math.min(1, tmp[i] * g));
+      out.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+    }
+    return new Blob([out], { type: 'audio/wav' });
+  }
+  function RingMaker(i, preset) {
+    var UI2 = w.UI, S = M(), song = S.song(i);
+    var v = UI2.view(); v.classList.add('ringv');
+    var view = { name: 'ring', el: v };
+    if (!song) return view;
+    var url = S.url(i), buf = null, st = preset ? preset.st : 0, len = preset ? preset.len : 20, fadeOn = preset ? preset.fade !== false : true, autoOn = !preset;
+    var head = el('div', 'pagehead', '🔔 Làm nhạc chuông'); head.appendChild(el('span', 'rh', song.title)); v.appendChild(head);
+    var wrap = el('div', 'ringwrap'); v.appendChild(wrap);
+    var art = el('div', 'ringart'); try { var im = songImage(i); if (im && im.src) art.style.backgroundImage = 'url("' + im.src.replace(/"/g, '%22') + '")'; } catch (e) { /* bỏ qua */ }
+    art.appendChild(el('b', '', song.title)); art.appendChild(el('span', '', 'Nhạc của tôi · ' + fmt(song.dur || 0)));
+    wrap.appendChild(art);
+    var hint = el('div', 'ringhint', 'Đang tải bài hát…'); wrap.appendChild(hint);
+    var wave = el('div', 'ringwave'); wrap.appendChild(wave);
+    var bars = el('div', 'rwbars'); wave.appendChild(bars);
+    var sel = el('div', 'rwsel'), hl = el('i', 'rwh l'), hr = el('i', 'rwh r'); sel.appendChild(hl); sel.appendChild(hr); wave.appendChild(sel);
+    var ph = el('div', 'rwph hidden'); wave.appendChild(ph);
+    var times = el('div', 'ringtimes'), tA = el('span', '', '0:00'), tM = el('b', '', ''), tB = el('span', '', fmt(song.dur || 0));
+    times.appendChild(tA); times.appendChild(tM); times.appendChild(tB); wrap.appendChild(times);
+    var cap = el('div', 'ringcap', ''); wrap.appendChild(cap);
+    var seg = el('div', 'ringseg'); wrap.appendChild(seg);
+    var lens = [15, 20, 30], segB = lens.map(function (L) { var b = UI2.button(L + ' giây', '', function () { setLen(L); }); seg.appendChild(b); return b; });
+    function tog(label, get, set) {
+      var b = UI2.button('', 'ringtog', function () { set(!get()); paintTog(); });
+      function paintTog() { b.querySelector('.blabel') ? (b.querySelector('.blabel').textContent = label) : (b.textContent = label); b.classList.toggle('on', !!get()); }
+      paintTog(); return b;
+    }
+    var tAuto = tog('✨ Tự chọn điệp khúc', function () { return autoOn; }, function (x) { autoOn = x; if (x && buf) { st = ringAuto(buf, song, len); paint(); } });
+    var tFade = tog('🎚 Nhỏ dần đầu – cuối', function () { return fadeOn; }, function (x) { fadeOn = x; });
+    var tg = el('div', 'ringtogs'); tg.appendChild(tAuto); tg.appendChild(tFade); wrap.appendChild(tg);
+    var act = el('div', 'ringact'); wrap.appendChild(act);
+    var bPlay = UI2.button('▶ Nghe thử', '', function () { if (playing) stopPrev(); else preview(); });
+    var bNext = UI2.button('Tiếp ›', 'gold', function () { if (!buf) return; stopPrev(); w.Screens.push(RingDone(i, song, buf, st, len, fadeOn)); });
+    act.appendChild(bPlay); act.appendChild(bNext);
+    var tlist = lineTimes(song);
+    function dur() { return buf ? buf.duration : (song.dur || 1); }
+    function setLen(L) { len = L; if (autoOn && buf) st = ringAuto(buf, song, len); st = Math.max(0, Math.min(dur() - len, st)); paint(); }
+    function paint() {
+      var D = dur();
+      sel.style.left = (st / D * 100) + '%'; sel.style.width = (len / D * 100) + '%';
+      tM.textContent = fmt(st) + ' → ' + fmt(st + len) + ' · ' + Math.round(len) + ' giây';
+      segB.forEach(function (b, k) { b.classList.toggle('on', Math.abs(lens[k] - len) < 0.5); });
+      var ls = [];
+      (song.lyrics || []).forEach(function (l, k) { var t0 = tlist[k] || 0, t1 = k + 1 < tlist.length ? tlist[k + 1] : D; if (t1 > st + 0.5 && t0 < st + len - 0.5 && l.t) ls.push(l.t); });
+      cap.textContent = ls.length ? '“' + ls.slice(0, 3).join(' / ') + (ls.length > 3 ? '…' : '') + '”' : '(nhạc không lời)';
+    }
+    // kéo: tay cầm trái / phải đổi độ dài, kéo giữa dời cả đoạn, chạm chỗ khác dời đoạn tới đó
+    var drag = null;
+    function xAt(e) { var r = wave.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur(); }
+    wave.addEventListener('pointerdown', function (e) {
+      if (!buf) return; e.preventDefault(); stopPrev();
+      var t = xAt(e), k = e.target === hl ? 'l' : e.target === hr ? 'r' : (t >= st && t <= st + len) ? 'm' : 'j';
+      if (k === 'j') { st = Math.max(0, Math.min(dur() - len, t - len / 2)); k = 'm'; }
+      autoOn = false; tAuto.classList.remove('on');
+      drag = { k: k, t0: t, st0: st, len0: len }; try { wave.setPointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ }
+      paint();
+    });
+    wave.addEventListener('pointermove', function (e) {
+      if (!drag) return; var t = xAt(e), dt = t - drag.t0, D = dur();
+      if (drag.k === 'm') st = Math.max(0, Math.min(D - len, drag.st0 + dt));
+      else if (drag.k === 'l') { var ns = Math.max(0, Math.min(drag.st0 + drag.len0 - 5, drag.st0 + dt)); if (drag.st0 + drag.len0 - ns > 40) ns = drag.st0 + drag.len0 - 40; len = drag.st0 + drag.len0 - ns; st = ns; }
+      else len = Math.max(5, Math.min(40, Math.min(D - st, drag.len0 + dt)));
+      paint();
+    });
+    function up() { drag = null; }
+    wave.addEventListener('pointerup', up); wave.addEventListener('pointercancel', up);
+    // TV / bàn phím: ◀ ▶ dời đoạn 1 giây
+    wave.className += ' f'; wave._seek = function (dir) { if (!buf) return; autoOn = false; tAuto.classList.remove('on'); st = Math.max(0, Math.min(dur() - len, st + dir)); paint(); }; wave._ok = function () { if (playing) stopPrev(); else preview(); };
+    // nghe thử
+    var pac = null, psrc = null, playing = false, pT = 0, wasPlaying = false;
+    function preview() {
+      if (!buf) return;
+      if (S.isPlaying && S.isPlaying()) { wasPlaying = true; S.toggle(); }
+      try {
+        var Ctx = w.AudioContext || w.webkitAudioContext; if (!pac) pac = new Ctx();
+        if (pac.state !== 'running' && pac.resume) pac.resume();
+        psrc = pac.createBufferSource(); psrc.buffer = buf;
+        var g = pac.createGain(), now = pac.currentTime, fd = fadeOn ? 1.2 : 0.03;
+        g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(0.9, now + fd); g.gain.setValueAtTime(0.9, now + len - fd); g.gain.linearRampToValueAtTime(0, now + len);
+        psrc.connect(g); g.connect(pac.destination); psrc.start(now, st, len);
+        psrc.onended = function () { if (playing) stopPrev(); };
+      } catch (e) { UI2.toast('Máy này chưa nghe thử được'); return; }
+      playing = true; setBtn(bPlay, '■ Dừng'); ph.classList.remove('hidden');
+      var t0 = Date.now(), D = dur();
+      clearInterval(pT); pT = setInterval(function () { var t = st + (Date.now() - t0) / 1000; ph.style.left = (t / D * 100) + '%'; if (t > st + len + 0.3) stopPrev(); }, 60);
+    }
+    function stopPrev() {
+      playing = false; clearInterval(pT); ph.classList.add('hidden'); setBtn(bPlay, '▶ Nghe thử');
+      try { if (psrc) psrc.stop(); } catch (e) { /* bỏ qua */ } psrc = null;
+    }
+    function setBtn(b, t) { var l = b.querySelector('.blabel'); if (l) l.textContent = t; else b.textContent = t; }
+    view.onLeave = function () { stopPrev(); try { if (pac && pac.close) pac.close(); } catch (e) { /* bỏ qua */ } pac = null; wasPlaying = false; };
+    paint();
+    ringDecode(url, function (b) {
+      if (!b) { hint.textContent = 'Không tải được bài hát (mạng?). Thử lại sau.'; return; }
+      buf = b; hint.textContent = 'Kéo khung vàng để chọn đoạn · kéo 2 đầu để đổi độ dài';
+      if (autoOn) st = ringAuto(buf, song, len);
+      st = Math.max(0, Math.min(buf.duration - len, st));
+      // dải sóng nhạc
+      var ch = buf.getChannelData(0), N = 90, step = Math.floor(ch.length / N), pk = [], mx = 0;
+      for (var k = 0; k < N; k++) { var m = 0; for (var j = k * step; j < (k + 1) * step; j += 32) { var a = Math.abs(ch[j]); if (a > m) m = a; } pk.push(m); if (m > mx) mx = m; }
+      bars.innerHTML = ''; pk.forEach(function (m) { var b = d.createElement('i'); b.style.height = Math.max(6, Math.round(m / (mx || 1) * 100)) + '%'; bars.appendChild(b); });
+      wave.classList.add('ready'); paint();
+    });
+    view.focus = bPlay;
+    return view;
+  }
+  function RingDone(i, song, buf, st, len, fadeOn) {
+    var UI2 = w.UI;
+    var v = UI2.view(); v.classList.add('ringv');
+    var view = { name: 'ringdone', el: v };
+    v.appendChild(el('div', 'pagehead', '🔔 Xong rồi!'));
+    var wrap = el('div', 'ringwrap'); v.appendChild(wrap);
+    var blob = ringWav(buf, st, len, fadeOn), name = slugify(song.title) + '-nhac-chuong.wav', burl = w.URL.createObjectURL(blob);
+    var card = el('div', 'ringcard');
+    card.innerHTML = '<span class="rbell">🔔</span>';
+    card.appendChild(el('b', '', song.title + ' · ' + fmt(st)));
+    card.appendChild(el('small', '', Math.round(len) + ' giây · file .wav · ' + Math.round(blob.size / 1024) + ' KB'));
+    wrap.appendChild(card);
+    var act = el('div', 'ringact'); card.appendChild(act);
+    function dl() {
+      var a = d.createElement('a'); a.href = burl; a.download = name; d.body.appendChild(a); a.click(); setTimeout(function () { d.body.removeChild(a); }, 500);
+      UI2.toast(isIOS() ? 'Đã tải về: mở app Tệp → Tải về' : 'Đã tải về: ' + name);
+    }
+    var file = null; try { file = new w.File([blob], name, { type: 'audio/wav' }); } catch (e) { /* máy cũ */ }
+    var canShare = !!(file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] }));
+    var bDl = UI2.button(isIOS() ? '⬇ Tải về iPhone' : '⬇ Tải về', canShare ? '' : 'gold', dl);
+    if (canShare) act.appendChild(UI2.button(isIOS() ? '↗ Mở bằng GarageBand' : '↗ Chia sẻ', 'gold', function () {
+      navigator.share({ files: [file], title: song.title }).catch(function () { /* bấm hủy */ });
+    }));
+    act.appendChild(bDl);
+    // lưu lại để tải lần sau
+    var L = ringsGet().filter(function (r) { return !(r.file === song.file && Math.abs(r.st - st) < 0.5 && Math.abs(r.len - len) < 0.5); });
+    L.unshift({ file: song.file, title: song.title, st: Math.round(st * 10) / 10, len: Math.round(len * 10) / 10, fade: fadeOn, at: Date.now() }); ringsSave(L);
+    var how = el('div', 'ringhow');
+    var steps = isIOS() ? ['Bấm “Mở bằng GarageBand” (hoặc mở app Tệp → Tải về → giữ file → Chia sẻ → GarageBand). Chưa có GarageBand thì tải miễn phí trên App Store.', 'Trong GarageBand: giữ bài vừa mở → Chia sẻ → Nhạc chuông → Xuất.', 'Bấm “Dùng âm thanh là…” → Nhạc chuông chuẩn, Báo thức, hoặc gán cho một người trong Danh bạ.']
+      : isAndroid() ? ['Bấm “Tải về”, file nằm trong thư mục Tải xuống (Download).', 'Mở Cài đặt → Âm thanh → Nhạc chuông điện thoại → chọn từ thiết bị (hoặc dấu +).', 'Chọn file “' + name + '”. Báo thức: mở app Đồng hồ → báo thức → âm thanh → chọn file này.']
+        : ['Bấm “Tải về” để lưu file vào máy tính.', 'Gửi file sang điện thoại (Zalo, AirDrop, email…).', 'iPhone: mở file bằng GarageBand → Chia sẻ → Nhạc chuông. Android: Cài đặt → Âm thanh → Nhạc chuông → chọn file.'];
+    steps.forEach(function (t, k) { var r = el('div', 'rstep'); r.appendChild(el('i', '', String(k + 1))); r.appendChild(el('span', '', t)); how.appendChild(r); });
+    wrap.appendChild(how);
+    wrap.appendChild(ringMine(true));
+    view.onLeave = function () { setTimeout(function () { try { w.URL.revokeObjectURL(burl); } catch (e) { /* bỏ qua */ } }, 60000); };
+    view.focus = act.firstChild;
+    return view;
+  }
+  // "Nhạc chuông của tôi": các đoạn đã cắt, bấm để mở lại (tải lại hoặc chỉnh)
+  function ringMine(skipFirst) {
+    var box = el('div', 'ringmine'), S = M(), L = ringsGet();
+    if (skipFirst) L = L.slice(1);
+    if (!L.length) return box;
+    box.appendChild(el('div', 'rmh', 'Nhạc chuông của tôi'));
+    L.slice(0, 6).forEach(function (r, k) {
+      var it = el('div', 'rmit f');
+      it.appendChild(el('i', '', '🔔'));
+      var tx = el('span'); tx.appendChild(el('b', '', r.title)); tx.appendChild(d.createTextNode(Math.round(r.len) + ' giây · từ ' + fmt(r.st))); it.appendChild(tx);
+      var del = el('em', 'rmdel', '✕'); it.appendChild(del);
+      del.addEventListener('click', function (e) { e.stopPropagation(); var A = ringsGet(); A.splice(A.indexOf(A.filter(function (x) { return x.at === r.at; })[0]), 1); ringsSave(A); if (it.parentNode) it.parentNode.removeChild(it); });
+      it._ok = function () {
+        var all = S.all ? S.all() : [], idx = -1;
+        for (var j = 0; j < all.length; j++) if (all[j].file === r.file) { idx = j; break; }
+        if (idx < 0) { UI.toast('Bài này không còn trong danh sách'); return; }
+        w.Screens.push(RingMaker(idx, r));
+      };
+      it.addEventListener('click', function () { it._ok(); });
+      box.appendChild(it);
+    });
+    return box;
+  }
+
   function readMode() { return w.Settings.get('MUSIC_VIEW') === 'karaoke' ? 'karaoke' : 'split'; }
 
   function MusicPage() {
@@ -250,7 +478,8 @@
     var bSync = cbtn('sm', IC.sync, 'Chỉnh lời theo nhạc', function () { var i = S.index(); if (i >= 0) w.Screens.push(LrcSync(i)); });
     var bList = cbtn('sm', IC.list, 'Tất cả bài', function () { w.Screens.push(SongList()); });
     var bSleep = cbtn('sm', IC.moon, 'Hẹn giờ tắt nhạc', function () { w.Screens.push(SleepSheet()); });
-    [bShuf, bPrev, bPlay, bNext, bMode, bSync, bList, bSleep].forEach(function (b) { ctr.appendChild(b); });
+    var bRing = cbtn('sm', IC.bell, 'Làm nhạc chuông', function () { var i = S.index(); if (i < 0) { UI.toast('Chọn một bài trước'); return; } w.Screens.push(RingMaker(i)); });   // 2.67
+    [bShuf, bPrev, bPlay, bNext, el('i', 'mvbreak'), bMode, bSync, bList, bSleep].concat(ringOk() ? [bRing] : []).forEach(function (b) { ctr.appendChild(b); });
     left.appendChild(ctr);
     v.appendChild(left);
 
@@ -874,5 +1103,5 @@
       tick: tick
     };
   })();
-  w.MusicPage = { open: MusicPage, elder: ElderMusic, elderPane: ElderPane, wake: Wake, list: SongList, sync: LrcSync, times: lineTimes, songOfDay: songOfDay, songForFilm: songForFilm, songImage: songImage, openSong: openSong, sleep: function () { w.Screens.push(SleepSheet()); }, sleepText: sleepText };
+  w.MusicPage = { open: MusicPage, elder: ElderMusic, elderPane: ElderPane, wake: Wake, list: SongList, sync: LrcSync, times: lineTimes, songOfDay: songOfDay, songForFilm: songForFilm, songImage: songImage, openSong: openSong, sleep: function () { w.Screens.push(SleepSheet()); }, sleepText: sleepText, ring: function (i) { if (ringOk()) w.Screens.push(RingMaker(i)); }, ringOk: ringOk };
 })(window, document);
