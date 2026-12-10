@@ -7132,7 +7132,7 @@
   }
   // 2.52.3: 📻 Radio — TV: Radio ngay trong app; máy tính, Tesla: mở trang Nhạc Tổng Tài ở chế độ Radio
   function openRadio() {
-    if ((w.tizen || w.AndroidApp) && w.RadioTV) { push(w.RadioTV.view()); return; }
+    if (((w.tizen || w.AndroidApp) || carActive) && w.RadioTV) { push(w.RadioTV.view()); return; }   // 2.65.1: chế độ xe: Radio mở ngay trong app, không rời chế độ xe
     var u = (/tongtaitv\.com$/.test(location.hostname) ? 'https://nhac.tongtaitv.com/' : '../nhac/') + '?radio=1';
     try { w.open(u, '_blank'); } catch (e) { location.href = u; }
   }
@@ -8458,13 +8458,15 @@
     }
     paintCarBar();
   }
-  var CARN = { home: '🏠 Trang chủ', chans: '📺 Kênh', cats: '🗂 Danh mục', music: '🎵 Nhạc', search: '🔍 Tìm kiếm', history: '📋 Lịch sử', guide: '❓ Hướng dẫn', info: 'ℹ️ Thông tin', settings: '⚙️ Cài đặt', who: '👤 Hồ sơ' };
+  var CARN = { radio: '📻 Radio Tổng Tài', home: '🏠 Trang chủ', chans: '📺 Kênh', cats: '🗂 Danh mục', music: '🎵 Nhạc', search: '🔍 Tìm kiếm', history: '📋 Lịch sử', guide: '❓ Hướng dẫn', info: 'ℹ️ Thông tin', settings: '⚙️ Cài đặt', who: '👤 Hồ sơ' };
   function paintCarBar() {
     if (!carBar) return;
     var c = current(), on = carActive && c && c.name !== 'car' && !(Player.isOpen() && !(Player.isMini && Player.isMini()));
     carBar.style.display = on ? '' : 'none';
     d.documentElement.classList.toggle('carsubon', !!on);
-    if (on) { var t = carBar.querySelector('.carsubt'), tx = (c.el.querySelector('.eptt') || c.el.querySelector('.pagehead') || {}).textContent || CARN[c.name] || CARN[S.tab] || ''; tx = String(tx).slice(0, 40); if (t.textContent !== tx) t.textContent = tx; }
+    if (on) { var t = carBar.querySelector('.carsubt'), ph0 = c.el.querySelector('.eptt') || c.el.querySelector('.pagehead'), tx = '';
+      if (ph0) { [].forEach.call(ph0.childNodes, function (n) { if (n.nodeType === 3) tx += n.textContent; }); tx = tx.trim() || (ph0.firstChild && ph0.firstChild.textContent) || ''; }   // 2.65.1: chỉ lấy chữ tiêu đề, bỏ chữ của các nút
+      tx = tx || CARN[c.name] || CARN[S.tab] || ''; tx = String(tx).slice(0, 40); if (t.textContent !== tx) t.textContent = tx; }
   }
   function carHome() { goTab('home'); }
   // 2.62.0: thời tiết nhỏ trên thanh Chế độ xe (dùng chung bộ nhớ tạm với hàng Hôm nay)
@@ -8528,7 +8530,7 @@
      ['📻', 'Radio', function () { openRadio(); }],
      ['🎲', 'Bốc thăm', function () { Dice(); }],
      ['📋', 'Lịch sử', function () { goTab('history'); }],
-     ['✕', 'Thoát', carExit, 'ex']]
+     ['<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>', 'Thoát', carExit, 'ex']]
       .forEach(function (x) { var b = el('div', 'cartile f' + (x[3] ? ' ' + x[3] : '')); b.innerHTML = '<i>' + x[0] + '</i><b>' + x[1] + '</b>'; b._ok = x[2]; b.onclick = x[2]; row.appendChild(b); });
     v.appendChild(row);
     setTimeout(function () { if (d.body.contains(b1) && !(Nav.cur && Nav.cur.closest && Nav.cur.closest('.carrow, .carside, .carcard'))) Nav.focus(b1); }, 60);

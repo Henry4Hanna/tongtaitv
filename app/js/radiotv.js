@@ -41,7 +41,14 @@
     var ctl = el('div', 'rtvctl'), bp = el('div', 'rtvb f', '⏮'), bpl = el('div', 'rtvb big f', '▶'), bn = el('div', 'rtvb f', '⏭');
     bp._ok = function () { prev(); }; bpl._ok = function () { toggle(); }; bn._ok = function () { next(); };
     ctl.appendChild(bp); ctl.appendChild(bpl); ctl.appendChild(bn); right.appendChild(ctl);
-    var hint = el('div', 'rtvhint'); hint.innerHTML = '<span><b>◀ ▶</b>Đổi đài</span><span><b>OK</b>Dừng / Phát</span><span><b>▲ ▼</b>Bài trước / sau</span><span><b>Back</b>Thoát Radio</span>'; v.appendChild(hint);
+    var touch = !(w.tizen || w.AndroidApp);   // 2.65.1: web / Tesla / điện thoại: có nút đổi đài và chạm thang tần số để đổi đài
+    if (touch) {
+      var sl = el('div', 'rtvb rtvst f', '◀ Đài'), sr = el('div', 'rtvb rtvst f', 'Đài ▶');
+      sl._ok = function () { station(-1); }; sr._ok = function () { station(1); };
+      ctl.insertBefore(sl, bp); ctl.appendChild(sr);
+      tun.addEventListener('click', function (e) { var r = tun.getBoundingClientRect(); station(e.clientX < r.left + r.width / 2 ? -1 : 1); });
+    }
+    var hint = el('div', 'rtvhint'); hint.innerHTML = (w.tizen || w.AndroidApp) ? '<span><b>◀ ▶</b>Đổi đài</span><span><b>OK</b>Dừng / Phát</span><span><b>▲ ▼</b>Bài trước / sau</span><span><b>Back</b>Thoát Radio</span>' : '<span><b>◀ Đài · Đài ▶</b>Đổi đài (hoặc chạm hai bên thang tần số)</span><span><b>⏮ ⏭</b>Bài trước / sau</span>'; v.appendChild(hint);
     var joke = el('div', 'rtvjoke'); v.appendChild(joke);
     // thang tần số
     sc.style.width = ((MAX - MIN) * 10 * PX + 600) + 'px';

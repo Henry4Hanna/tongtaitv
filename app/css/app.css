@@ -2379,7 +2379,7 @@ html.elder.mobile #pl-btns .plb.big.wide { min-width: 72px; padding: 0 12px; }
 html.elder #pl-ui .pl-track { margin: 0 26px; }
 html.elder.mobile #pl-ui .pl-track { margin: 0 18px; }
 /* 2.47.6: số BUILD của file giao diện (app so với config.js; khác thì tự tải lại) — đổi mỗi bản */
-:root { --tt-build: 254; }
+:root { --tt-build: 255; }
 /* 2.47.9: nút xe 🚗 kế bên Sáng/Tối */
 .mobile .mcarbtn { right: 48px !important; }
 .carbtn svg { width: 60%; height: 60%; }
@@ -3541,7 +3541,7 @@ html.light .qzrvi { background: #fff; } html.light .qzrva { color: #A86A00; }
 .qschips { margin: 0; }
 .qsacts { margin-top: 18px; justify-content: flex-start; flex-wrap: wrap; }
 html.light .qsln { background: #fff; } html.light .qstx { background: #fff; border-color: #e3ddd2; }
-.hfbq { margin-left: auto; background: rgba(232,176,75,.14); color: #F5C96A; }
+.hfbq { margin-left: 22px; background: rgba(232,176,75,.14); color: #F5C96A; }   /* 2.65.1: đứng cạnh các nút lọc, không dính vào nút Nhật ký */
 html.light .hfbq { color: #A86A00; }
 .qsgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 22px; padding: 0 80px 40px; }
 .qsitem { cursor: pointer; border-radius: 18px; }
@@ -3560,3 +3560,4 @@ html.light .hfbq { color: #A86A00; }
 .mobile .qsload { font-size: 13px; } .mobile .qstx { font-size: 15px; }
 .mobile .qsacts .btn { flex: 1; justify-content: center; }
 .mobile .qsgrid { grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 12px 30px; } .mobile .qsit { font-size: 11.5px; }
+.rtvb.rtvst { width: auto; border-radius: 43px; padding: 0 26px; font-size: 24px; font-weight: 800; }

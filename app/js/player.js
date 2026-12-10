@@ -601,13 +601,25 @@
 
   // 2.50.2: phim chủ video chặn nhúng: hỏi mở bằng app YouTube hay sang tập sau
   var yterr = null;
-  function ytErrShow(it) {
+  function ytErrShow(it, kind) {
     clearTimeout(errT);
-    var hasNext = q && q.index < q.items.length - 1;
+    var hasNext = q && q.index < q.items.length - 1, rs = kind === 'restrict';
     yterr = { id: it.id, idx: 0, next: hasNext };
     var m = $('pl-msg'); m.innerHTML = '';
     m.classList.add('yterr'); m.classList.remove('hidden');
-    var t = d.createElement('div'); t.className = 'ytt'; t.textContent = 'Phim này chủ video không cho phát ngoài YouTube'; m.appendChild(t);
+    var t = d.createElement('div'); t.className = 'ytt'; t.textContent = rs ? 'YouTube chặn phim này trên máy hoặc mạng này' : 'Phim này chủ video không cho phát ngoài YouTube'; m.appendChild(t);
+    if (rs) {   // 2.65.1: lỗi 151/152: "Chế độ hạn chế" của mạng hoặc trình duyệt (vd. Tesla), điện thoại vẫn xem được
+      var s3 = d.createElement('div'); s3.className = 'yts'; s3.textContent = 'Phim bị đánh dấu hạn chế và mạng / trình duyệt này đang bật Chế độ hạn chế của YouTube. Trên điện thoại (mạng di động) vẫn xem được. Tự ' + (hasNext ? 'sang tập sau' : 'quay lại') + ' sau 20 giây.'; m.appendChild(s3);
+      var bx3 = d.createElement('div'); bx3.className = 'ytb';
+      [['send', '📱 Gửi sang điện thoại'], ['open', '▶ Mở trên YouTube'], ['next', hasNext ? '⏭ Tập sau' : '✕ Quay lại']].forEach(function (b) {
+        var e = d.createElement('div'); e.textContent = b[1]; e.setAttribute('data-k', b[0]);
+        e.onclick = function (ev) { ev.stopPropagation(); ytErrAct(b[0]); };
+        bx3.appendChild(e);
+      });
+      m.appendChild(bx3); paintYtErr();
+      errT = setTimeout(function () { ytErrAct('next'); }, 20000);
+      return;
+    }
     var s2 = d.createElement('div'); s2.className = 'yts'; s2.textContent = 'Mở bằng app YouTube để xem, hoặc ' + (hasNext ? 'sang tập sau' : 'quay lại') + ' (tự ' + (hasNext ? 'sang tập sau' : 'quay lại') + ' sau 15 giây)'; m.appendChild(s2);
     var bx = d.createElement('div'); bx.className = 'ytb';
     [['open', '▶ Mở bằng app YouTube'], ['next', hasNext ? '⏭ Tập sau' : '✕ Quay lại']].forEach(function (b, i) {
@@ -625,6 +637,7 @@
     var id = yterr.id, hasNext = yterr.next;
     ytErrClear();
     if (a === 'open') { openYouTube(id); close(); return; }
+    if (a === 'send') { try { showSend(); } catch (x) { /* bỏ qua */ } return; }
     if (hasNext && isOpen) play(q.index + 1); else close();
   }
   function openYouTube(id) {
@@ -659,6 +672,7 @@
       return;
     }
     if (c === 101 || c === 150) { ytErrShow(it); return; }   // 2.50.2: nút "Mở bằng app YouTube"
+    if (c === 151 || c === 152) { if (w.Log) w.Log.err('Phim “' + (it.title || it.id) + '” bị YouTube hạn chế trên máy/mạng này (mã ' + c + ')'); ytErrShow(it, 'restrict'); return; }
     var txt = c === 101 || c === 150 ? 'Chủ video không cho phát ngoài YouTube nên app đã ẩn phim này.' :
       c === 153 ? 'YouTube từ chối nhúng video này (lỗi 153).' :
       c === 100 ? 'Video đã bị xóa hoặc chuyển sang riêng tư nên app đã ẩn phim này.' :
@@ -1486,8 +1500,9 @@
       return true;
     }
     if (yterr) {   // 2.50.2: phim bị chặn nhúng: ◀ ▶ chọn nút, OK bấm, Back thoát
-      if (k === 37 || k === 39) { yterr.idx = k === 39 ? 1 : 0; paintYtErr(); }
-      else if (k === 13) ytErrAct(yterr.idx === 0 ? 'open' : 'next');
+      var yb = $('pl-msg').querySelectorAll('.ytb div');   // 2.65.1: 2 hoặc 3 nút
+      if (k === 37 || k === 39) { yterr.idx = Math.max(0, Math.min(yb.length - 1, yterr.idx + (k === 39 ? 1 : -1))); paintYtErr(); }
+      else if (k === 13) ytErrAct(yb[yterr.idx] ? yb[yterr.idx].getAttribute('data-k') : 'next');
       else if (k === 10009 || k === 27 || k === 8 || k === 413) { ytErrClear(); close(); }
       return true;
     }
