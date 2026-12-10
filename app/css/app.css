@@ -2379,7 +2379,7 @@ html.elder.mobile #pl-btns .plb.big.wide { min-width: 72px; padding: 0 12px; }
 html.elder #pl-ui .pl-track { margin: 0 26px; }
 html.elder.mobile #pl-ui .pl-track { margin: 0 18px; }
 /* 2.47.6: số BUILD của file giao diện (app so với config.js; khác thì tự tải lại) — đổi mỗi bản */
-:root { --tt-build: 255; }
+:root { --tt-build: 256; }
 /* 2.47.9: nút xe 🚗 kế bên Sáng/Tối */
 .mobile .mcarbtn { right: 48px !important; }
 .carbtn svg { width: 60%; height: 60%; }
@@ -3561,3 +3561,7 @@ html.light .hfbq { color: #A86A00; }
 .mobile .qsacts .btn { flex: 1; justify-content: center; }
 .mobile .qsgrid { grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 12px 30px; } .mobile .qsit { font-size: 11.5px; }
 .rtvb.rtvst { width: auto; border-radius: 43px; padding: 0 26px; font-size: 24px; font-weight: 800; }
+/* 2.65.2: bỏ nền đen sau thời tiết và câu tổng tài trên khung mùa — chữ có bóng mờ để vẫn dễ đọc */
+.ssnwx, .mobile .ssnwx { background: transparent; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; padding-left: 0; text-shadow: 0 1px 3px rgba(0,0,0,.75), 0 0 14px rgba(0,0,0,.45); }
+.ssnwx .ssnwi { filter: drop-shadow(0 1px 3px rgba(0,0,0,.6)); }
+.ssnsay, .mobile .ssnsay { background: transparent; padding-left: 0; padding-right: 0; text-shadow: 0 1px 3px rgba(0,0,0,.8), 0 0 12px rgba(0,0,0,.5); }
