@@ -18,7 +18,7 @@
     API_KEY: C.API_KEY, PLAYER_HOST: C.PLAYER_HOST,
     AUTO_REFRESH: true, REFRESH_HOURS: C.REFRESH_HOURS,
     IDLE_STOP_HOURS: C.IDLE_STOP_HOURS, CHANNEL_VIDEOS: C.CHANNEL_VIDEOS,
-    SHOW_CONT: true, SHOW_FAVCH: false, SHOW_SEASON: true, SSN_AUTO: true,
+    SHOW_CONT: true, SHOW_FAVCH: false, SHOW_SEASON: true, SSN_AUTO: true, PL_COMPACT: true, HERO_ROTATE: true, HOVER_PV: true,
     HOME_ORDER: ['cont', 'favch', 'fresh', 'hot', 'rec', 'top', 'movie', 'anime'], SHOW_FRESH: true, SHOW_HOT: true, SHOW_MOVIE: true, SHOW_REC: true, SHOW_TOP10: true, SHOW_ANIME: true,
     CAT_SEARCH_MORE: true, MIN_FILM_MINUTES: C.MIN_FILM_MINUTES, MIN_ANIME_MINUTES: C.MIN_ANIME_MINUTES,
     HIDE_VERTICAL: C.HIDE_VERTICAL, OK2_HOME: C.OK2_HOME !== false,
@@ -98,8 +98,8 @@
 
   /* Cài đặt RIÊNG từng hồ sơ: giao diện, đồng hồ, chủ đề, xem phim, các hàng Trang chủ, lọc lứa tuổi.
      Các mục còn lại (API key, kênh, cập nhật, sao lưu, mã PIN người lớn…) dùng chung cho cả máy. */
-  var PP = { ELDER: 1, ELDER_FONT: 1, ELDER_LIKE: 1, HOME_ORDER: 1, HOME_MUSIC: 1, MUSIC_VIEW: 1, MUSIC: 1, MUSIC_VOL: 1, MUSIC_LEVEL: 1, MUSIC_WAKE: 1, MUSIC_BG: 1, THEME: 1, THEME_HOURS: 1, CLOCK_12: 1, SEASON: 1, SEASON_FX: 1, AUTO_NEXT: 1, PREVIEW_SECS: 1, HIDE_WATCHED: 1, AGE_FILTER: 1,
-    SHOW_CONT: 1, SHOW_NEWEPS: 1, SHOW_SEASON: 1, SSN_AUTO: 1, SHOW_QUIZ: 1, SHOW_FAVCH: 1, SHOW_FRESH: 1, SHOW_HOT: 1, SHOW_MOVIE: 1, SHOW_REC: 1, SHOW_TOP10: 1, SHOW_ANIME: 1 };
+  var PP = { ELDER: 1, ELDER_FONT: 1, ELDER_LIKE: 1, HOME_ORDER: 1, HOME_MUSIC: 1, MUSIC_VIEW: 1, MUSIC: 1, MUSIC_VOL: 1, MUSIC_LEVEL: 1, MUSIC_WAKE: 1, MUSIC_BG: 1, THEME: 1, THEME_HOURS: 1, CLOCK_12: 1, SEASON: 1, SEASON_FX: 1, AUTO_NEXT: 1, PREVIEW_SECS: 1, HOVER_PV: 1, HIDE_WATCHED: 1, AGE_FILTER: 1,
+    SHOW_CONT: 1, SHOW_NEWEPS: 1, SHOW_SEASON: 1, SSN_AUTO: 1, PL_COMPACT: 1, HERO_ROTATE: 1, SHOW_QUIZ: 1, SHOW_FAVCH: 1, SHOW_FRESH: 1, SHOW_HOT: 1, SHOW_MOVIE: 1, SHOW_REC: 1, SHOW_TOP10: 1, SHOW_ANIME: 1 };
   function psaved() { return (w.Store.pref('psettings', {}) || {})[w.Store.profile()] || {}; }
   function get(k) {
     var v = get0(k);

@@ -708,9 +708,9 @@
       var p = progressOf(r.vid); if (!canResume(p)) return false;
       var item = r.item, anime = item.kind === 'anime';
       heroFav = true;
-      hero.innerHTML = '';
-      var bg = UI.thumb(item, true); bg.className = 'thumb hero-img'; hero.appendChild(bg);
-      hero.appendChild(el('div', 'hero-shade'));
+      var sl = heroPrimary(item);
+      var bg = UI.thumb(item, true); bg.className = 'thumb hero-img'; sl.appendChild(bg);
+      sl.appendChild(el('div', 'hero-shade'));
       var box = el('div', 'hero-box'), chips = el('div', 'chips');
       chips.appendChild(el('span', 'chip gold', '▶ Xem tiếp'));
       if (anime && r.ep) chips.appendChild(el('span', 'chip', 'Tập ' + r.ep + (item.eps ? ' / ' + item.eps : '')));
@@ -728,21 +728,28 @@
       btns.appendChild(UI.button(anime ? 'Chi tiết' : 'Xem từ đầu', '', function () { if (anime) openItem(item); else playFilm(item, true); }));
       if (!UI.isMobile()) btns.appendChild(UI.button('🎲 Bốc thăm', 'dicebtn', function () { Dice(); }));   // 2.38
       box.appendChild(btns);
-      hero.appendChild(box);
+      sl.appendChild(box);
+      heroRun();
       if (Nav.cur && Nav.cur.dataset && Nav.cur.dataset.tab === 'home' && current() && current().el === v) Nav.focus(b1, true);
       return true;
     }
-    var heroResumed = heroResume();
+    var heroResumed = false;   // 2.66.0: gọi heroResume() sau khi băng chuyền sẵn sàng
     setTimeout(function () { if (current() && current().el === v) showMsgs(); }, 1500);
     setTimeout(showBadges, 2500);
     var msgT = setInterval(function () { if (!d.body.contains(v)) { clearInterval(msgT); return; } if (current() && current().el === v && Date.now() - (w.lastKeyAt || 0) > 8000) showMsgs(); }, 60000);
-    // Bài hát của ngày: banner đổi qua lại giữa phim và bài hát mỗi 12 giây
-    var songOn = false, songLayer = null, heroDots = el('div', 'hero-dots'), heroSongI = -1;
+    // 2.66.0: ảnh lớn thành băng chuyền: phim chính + tối đa 4 phim hot + bài hát của ngày.
+    // Mỗi 7 giây mờ dần sang ảnh kế, ảnh phóng nhẹ như máy quay, chữ hiện lần lượt, chấm chạy như thanh thời gian.
+    var HS_MS = 7000, hSlides = [], hIdx = 0, hT = 0, hHover = false, hPrimaryId = '', hExtrasOn = false;
+    var heroDots = el('div', 'hero-dots'), heroCnt = el('div', 'hero-cnt');
+    hero.addEventListener('mouseenter', function () { hHover = true; }); hero.addEventListener('mouseleave', function () { hHover = false; });
+    function heroPrimary(item) {   // xóa băng chuyền cũ, tạo ô đầu tiên
+      clearTimeout(hT); hero.innerHTML = ''; hSlides = []; hIdx = 0; hExtrasOn = false; hPrimaryId = item ? item.id : '';
+      var sl = el('div', 'hero-slide on'); hero.appendChild(sl); hSlides.push(sl); return sl;
+    }
     function buildSong() {
       if (!w.MusicPage || !w.Music || !w.Music.S || !w.MusicPage.songOfDay) return null;
       var i = w.MusicPage.songOfDay(), sg = i >= 0 ? w.Music.S.song(i) : null; if (!sg) return null;
-      heroSongI = i;
-      var L = el('div', 'hero-song hidden');
+      var L = el('div', 'hero-slide hero-song hidden');
       var bg = el('div', 'thumb hero-img'), src = w.MusicPage.songImage(i);
       if (src) bg.style.backgroundImage = 'url("' + src.replace(/"/g, '%22') + '")';
       L.appendChild(bg); L.appendChild(el('div', 'hero-shade'));
@@ -761,34 +768,15 @@
       box.appendChild(btns); L.appendChild(box);
       return L;
     }
-    function applySong(moveFocus) {
-      if (!songLayer) return;
-      if (songLayer.parentNode !== hero) hero.appendChild(songLayer);
-      if (heroDots.parentNode !== hero) hero.appendChild(heroDots);
-      var had = Nav.cur && hero.contains(Nav.cur);
-      Array.prototype.forEach.call(hero.children, function (c) { if (c !== songLayer && c !== heroDots) c.classList.toggle('hidden', songOn); });
-      songLayer.classList.toggle('hidden', !songOn);
-      heroDots.innerHTML = ''; heroDots.appendChild(el('i', songOn ? '' : 'on')); heroDots.appendChild(el('i', songOn ? 'on' : ''));
-      if (had && moveFocus) { var fb = (songOn ? songLayer : hero).querySelector('.btn:not(.hidden)'); var vis = Array.prototype.filter.call(hero.querySelectorAll('.btn'), function (b) { return b.getClientRects().length && !b.closest('.hidden'); })[0]; if (vis || fb) Nav.focus(vis || fb, true); }
-    }
-    var songT = setInterval(function () {
-      if (!d.body.contains(v)) { clearInterval(songT); return; }
-      if (d.hidden || C.SONG_OF_DAY === false || current() && current().el !== v) return;
-      if (Date.now() - (w.lastKeyAt || 0) < 6000) return;   // đang bấm remote: đứng yên
-      if (!songLayer) { songLayer = buildSong(); if (!songLayer) return; }
-      if (!hero.querySelector('.hero-box')) return;   // banner phim chưa tải xong
-      songOn = !songOn; applySong(true);
-    }, 12000);
-    function setHero(item, week) {
-      if (item && Store.isFavCh(item.chId)) heroFav = true;
-      hero.innerHTML = '';
+    function heroFill(sl, item, week) {
       var bg = UI.thumb(item, true);
       bg.className = 'thumb hero-img';
-      hero.appendChild(bg);
-      hero.appendChild(el('div', 'hero-shade'));
+      sl.appendChild(bg);
+      sl.appendChild(el('div', 'hero-shade'));
       var box = el('div', 'hero-box');
       var chips = el('div', 'chips');
       if (week) { chips.appendChild(el('span', 'chip gold', '👑 Tổng tài của tuần')); chips.appendChild(el('span', 'chip', 'Tuần ' + weekNo())); }
+      else if (week === 'hot') { chips.appendChild(el('span', 'chip gold', '🔥 Đang hot')); }
       else {
         chips.appendChild(el('span', 'chip gold', 'Mới cập nhật'));
         if (item.tag) chips.appendChild(el('span', 'chip white', item.tag));
@@ -802,7 +790,7 @@
       if (item.views) meta.push(UI.fmtViews(item.views));
       if (item.pub) meta.push(UI.fmtAgo(item.pub));
       box.appendChild(el('div', 'hero-meta', meta.join('  ·  ')));
-      if (week && w.Quotes) {
+      if (week === true && w.Quotes) {
         var hd = el('div', 'hero-desc');
         hd.appendChild(el('div', 'hero-quote', '“' + w.Quotes.get((weekNo() * 37) % w.Quotes.count).text + '”'));
         hd.appendChild(el('div', 'hero-wk', 'Phim cả nhà xem nhiều nhất 7 ngày qua, kèm một câu thoại tổng tài.'));
@@ -814,10 +802,65 @@
       btns.appendChild(b1); btns.appendChild(b2);
       if (!UI.isMobile()) btns.appendChild(UI.button('🎲 Bốc thăm', 'dicebtn', function () { Dice(); }));   // 2.38
       box.appendChild(btns);
-      hero.appendChild(box);
-      if (Nav.cur && Nav.cur.dataset && Nav.cur.dataset.tab === 'home' && current() && current().el === v) Nav.focus(b1, true);
-      if (songLayer) { songOn = false; applySong(false); }
+      sl.appendChild(box);
+      return b1;
     }
+    function setHero(item, week) {
+      if (item && Store.isFavCh(item.chId)) heroFav = true;
+      var b1 = heroFill(heroPrimary(item), item, week);
+      heroRun();
+      if (Nav.cur && Nav.cur.dataset && Nav.cur.dataset.tab === 'home' && current() && current().el === v) Nav.focus(b1, true);
+    }
+    function heroExtras(list) {   // thêm tối đa 4 phim hot vào băng chuyền (một lần)
+      if (hExtrasOn || !hSlides.length || Settings.get('HERO_ROTATE') === false) return;
+      hExtrasOn = true;
+      var add = (list || []).filter(function (f) { return f && f.id !== hPrimaryId && f.kind === 'film' && !Settings.hides(f); }).slice(0, 4);
+      add.forEach(function (it) { var sl = el('div', 'hero-slide hidden'); heroFill(sl, it, 'hot'); hero.appendChild(sl); hSlides.push(sl); });
+      if (C.SONG_OF_DAY !== false) { var sg = buildSong(); if (sg) { hero.appendChild(sg); hSlides.push(sg); } }
+      heroRun();
+    }
+    function heroPaintDots() {
+      heroDots.innerHTML = '';
+      if (hSlides.length < 2) return;
+      hSlides.forEach(function (sl, i) {
+        var dt = el('i', i === hIdx ? 'on' : ''); if (i === hIdx) { var f = el('b'); f.style.animationDuration = HS_MS + 'ms'; dt.appendChild(f); }
+        dt.onclick = function (e) { e.stopPropagation(); heroGo(i, false); };
+        heroDots.appendChild(dt);
+      });
+      heroDots.appendChild(el('span', 'hcnt', (hIdx + 1) + ' / ' + hSlides.length));
+      if (heroDots.parentNode !== hero) hero.appendChild(heroDots);
+    }
+    function heroGo(i, moveFocus) {
+      if (!hSlides.length) return;
+      i = (i + hSlides.length) % hSlides.length;
+      if (i === hIdx) { heroRun(); return; }
+      var out = hSlides[hIdx], inn = hSlides[i], had = Nav.cur && out.contains(Nav.cur), bi = had ? [].indexOf.call(out.querySelectorAll('.btn'), Nav.cur) : -1;
+      inn.classList.remove('hidden'); void inn.offsetWidth;
+      out.classList.remove('on'); out.classList.add('out'); inn.classList.add('on');
+      setTimeout(function () { out.classList.remove('out'); if (!out.classList.contains('on')) out.classList.add('hidden'); }, 950);
+      hIdx = i;
+      if (had && moveFocus !== false) { var bs = inn.querySelectorAll('.btn'); Nav.focus(bs[Math.max(0, Math.min(bs.length - 1, bi))] || bs[0], true); }
+      else if (had) { var b0 = inn.querySelector('.btn'); if (b0) Nav.focus(b0, true); }
+      heroRun();
+    }
+    function heroRun() {
+      clearTimeout(hT); heroPaintDots();
+      if (hSlides.length < 2) return;
+      hT = setTimeout(function tick() {
+        if (!d.body.contains(v)) return;
+        var busy = d.hidden || hHover || (current() && current().el !== v) || Date.now() - (w.lastKeyAt || 0) < 6000;
+        if (busy) { hT = setTimeout(tick, 1500); return; }
+        heroGo(hIdx + 1, true);
+      }, HS_MS);
+    }
+    // vuốt ngang trên ảnh lớn (điện thoại) để đổi phim
+    (function () {
+      var sx = 0, sy = 0;
+      hero.addEventListener('touchstart', function (e) { var t = e.touches[0]; sx = t.clientX; sy = t.clientY; }, { passive: true });
+      hero.addEventListener('touchend', function (e) { var t = e.changedTouches[0], dx = t.clientX - sx; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(t.clientY - sy)) heroGo(hIdx + (dx < 0 ? 1 : -1), false); }, { passive: true });
+    })();
+
+    heroResumed = heroResume();
 
     function fail(r, e) { r.msg(Api.explain(e)); }
 
@@ -834,6 +877,7 @@
       if (hot.length < 10) hot = list.slice();
       hot.sort(function (a, b) { return (b.views || 0) - (a.views || 0); });
       rows.hot.cards(spread(hot, 2, 15), function (it, i) { return UI.card(it, cardOpts({ rank: i + 1 })); });
+      heroExtras(hot);   // 2.66.0
     }).catch(function (e) {
       // dự phòng: tìm kiếm chung như bản cũ
       Api.films(C.HOME_QUERY, 'date').then(function (list) {
@@ -2869,6 +2913,26 @@
 
   /* ---------- Chi tiết ---------- */
 
+  function similarOf(item, n) {
+    var pool = Api.pool().filter(function (x) { return x && x.id !== item.id && x.kind === 'film' && !Settings.hides(x); }), seen = {};
+    var mine = [], fav = {};
+    try { mine = Api.catsOf(item) || []; } catch (e) { /* bỏ qua */ }
+    try { Store.recent().slice(0, 30).forEach(function (r) { if (r.item) (Api.catsOf(r.item) || []).forEach(function (c) { fav[c] = (fav[c] || 0) + 1; }); }); } catch (e2) { /* bỏ qua */ }
+    var maxV = 1; pool.forEach(function (x) { if ((x.views || 0) > maxV) maxV = x.views; });
+    return pool.map(function (x) {
+      var cs = [], sc = 0, why = '';
+      try { cs = Api.catsOf(x) || []; } catch (e3) { /* bỏ qua */ }
+      var same = cs.filter(function (c) { return mine.indexOf(c) >= 0; });
+      if (item.chId && x.chId === item.chId) { sc += 3; why = '📺 Cùng kênh ' + (x.ch || ''); }
+      if (same.length) { sc += 2 * same.length; if (!why) why = '🏷 Cùng thể loại: ' + same[0]; }
+      var hf = cs.filter(function (c) { return fav[c]; }).sort(function (a, b) { return fav[b] - fav[a]; })[0];
+      if (hf) { sc += 1; if (!why) why = '❤ Bạn hay xem ' + hf; }
+      sc += (x.views || 0) / maxV;
+      if (!why) why = '🔥 Đang được xem nhiều';
+      return { it: x, sc: sc, why: why };
+    }).filter(function (x) { if (seen[x.it.id]) return false; seen[x.it.id] = 1; return true; })
+      .sort(function (a, b) { return b.sc - a.sc; }).slice(0, n || 12);
+  }
   function Detail(item) {
     if (w.Api && w.Api.fixAi) w.Api.fixAi(item);   // 2.52.8
     var v = UI.view();
@@ -2876,7 +2940,7 @@
     var top = el('div', 'dtop');
 
     var bgImg = item.hero || item.thumb;
-    if (bgImg) { var dbg = el('div', 'dbg monly'); dbg.style.backgroundImage = 'url("' + bgImg + '")'; v.appendChild(dbg); }
+    if (bgImg) { var dbg = el('div', 'dbg dbg2'); dbg.style.backgroundImage = 'url("' + bgImg + '")'; v.appendChild(dbg); }
     var poster = UI.thumb(item, true);
     poster.className = 'thumb poster';
     top.appendChild(poster);
@@ -2918,7 +2982,7 @@
 
     var eps = null;
     var btns = el('div', 'btns');
-    var bPlay = UI.button('Xem ngay', 'gold', function () { doPlay(false); }, UI.ICON_PLAY);
+    var bPlay = UI.button('Xem ngay', 'gold dplay', function () { doPlay(false); }, UI.ICON_PLAY);   // 2.66.0: nút to
     var bRe = UI.button(isAnime ? 'Xem từ tập 1' : 'Xem từ đầu', '', function () { doPlay(true); });
     var bQr = ((w.tizen || w.AndroidApp) && shareInfo(item)) ? UI.button('📱 Mã QR', '', function () { var si = shareInfo(item); if (si) push(ShareQR(item, si)); }) : null;   // 2.51.0: TV hiện mã QR, khách quét mở phim trên điện thoại
     var bCard = (!w.tizen && !w.AndroidApp && item.kind !== 'anime') ? UI.button('🖼 Thẻ chia sẻ', '', function () { shareCard(item); }) : null;   // 2.51.0
@@ -3050,7 +3114,7 @@
     function updateButtons() {
       var r = resumeInfo();
       updateProgress(r);
-      bPlay.setLabel(r ? r.label : (isAnime ? 'Xem từ tập 1' : 'Xem ngay'));
+      bPlay.setLabel(r ? r.label + (r.p ? ' · còn ' + UI.fmtLong(r.p.d - r.p.p) : '') : (isAnime ? 'Xem từ tập 1' : 'Xem ngay' + (item.dur ? ' · ' + UI.fmtLong(item.dur) : '')));
       bRe.style.display = r ? '' : 'none';
       favLabel();
       if (bSeen) {
@@ -3097,10 +3161,12 @@
         ar.cards(l.slice(0, 14), function (it) { return UI.card(it, { onSelect: function (x) { push(Detail(x)); } }); });
       }).catch(function (e) { ar.msg(Api.explain(e)); });
     } else {
-      var rel = Api.pool().filter(function (x) { return x.id !== item.id; }).slice(0, 12);
+      // 2.66.0: Phim tương tự, mỗi phim ghi lý do (cùng kênh, cùng thể loại, bạn hay xem, đang hot)
+      var rel = similarOf(item, 14);
       if (rel.length) {
-        var rr = UI.row('Có thể bạn thích');
-        rr.cards(rel, function (it) { return UI.card(it, { onSelect: function (x) { push(Detail(x)); } }); });
+        var rr = UI.row('Phim tương tự', 'xếp theo độ giống phim này');
+        rr.cards(rel, function (x) { return UI.card(x.it, { sub: x.why, onSelect: function (y) { push(Detail(y)); } }); });
+        rr.wrap.classList.add('simrow');
         v.appendChild(rr.wrap);
       }
       v.appendChild(weeklyRow(function (x) { push(Detail(x)); }).wrap);
@@ -3695,6 +3761,7 @@
       if (m === 'auto') return { t: 'Tự động · ' + (th ? th.name : 'không có'), on: true };
       return { t: (th ? th.name : m) + ' (chọn tay)', on: true };
     }, function () { push(SeasonPick()); }));
+    opt('HERO_ROTATE', 'Ảnh lớn Trang chủ tự chuyển phim', 'Mỗi 7 giây mờ dần sang phim hot kế tiếp (tối đa 5 phim + bài hát của ngày). Dừng khi rê chuột hoặc đang bấm remote', [{ v: true, t: 'Bật', on: true }, { v: false, t: 'Tắt' }]);   // 2.66.0
     opt('SSN_AUTO', 'Hàng “Hôm nay chọn cho cả nhà” tự chạy', 'Phim tự trượt sang trái mỗi 4 giây. Tự dừng khi rê chuột, chạm hoặc bấm remote vào hàng. Tắt nếu thấy chóng mặt', [{ v: true, t: 'Bật', on: true }, { v: false, t: 'Tắt' }]);   // 2.62.0
     opt('SEASON_FX', 'Hiệu ứng rơi (tuyết, hoa, lá, bóng bay…)', 'Ít 2 hình · Vừa 4 · Nhiều 6 (mặc định Ít). Chọn Vừa/Nhiều, hoặc Tắt nếu TV chạy chậm. Vẫn giữ dây đèn và hình trên logo', [{ v: false, t: 'Tắt' }, { v: 'low', t: 'Ít', on: true }, { v: 'mid', t: 'Vừa', on: true }, { v: 'high', t: 'Nhiều', on: true }]);
 
@@ -3834,6 +3901,7 @@
       [{ v: false, t: 'Hiện', on: true }, { v: true, t: 'Ẩn' }], reloadLists);
 
     sec('Xem phim');
+    opt('PL_COMPACT', 'Thanh điều khiển gọn', 'Khi xem phim chỉ hiện hàng nút chính (−10, Phát, +10, Phụ đề); bấm ⋯ để mở các nút phụ', [{ v: true, t: 'Gọn', on: true }, { v: false, t: 'Hiện hết' }]);   // 2.66.0
     opt('AUTO_NEXT', 'Tự phát phim tiếp theo', 'Hết phim: đếm ngược 30 giây, có nút “Phát ngay” và “Hủy”', ONOFF);
     opt('STILL_HOURS', 'Hỏi “Còn xem không?”', 'Phim tự phát lâu mà không ai bấm remote thì TV hỏi lại; 60 giây không ai trả lời thì tắt phim (lần sau xem tiếp đúng chỗ)',
       [{ v: 0, t: 'Tắt' }, { v: 1, t: 'Sau 1 giờ', on: true }, { v: 2, t: 'Sau 2 giờ', on: true }, { v: 3, t: 'Sau 3 giờ', on: true }]);
@@ -3842,6 +3910,7 @@
         [{ v: 'auto', t: 'Tự động', on: true }, { v: 'on', t: 'Luôn tiết kiệm', on: true }, { v: 'off', t: 'Tắt' }]);
       opt('DATA_Q', 'Chất lượng khi tiết kiệm', '480p ≈ 0,5 GB/giờ · 360p ≈ 0,3 GB/giờ', [{ v: 'large', t: '480p', on: true }, { v: 'medium', t: '360p', on: true }]);
     }
+    opt('HOVER_PV', 'Tự xem trước', 'Máy tính: rê chuột lên ảnh phim 0,6 giây. TV: đứng yên trên ảnh phim 1,5 giây. Phim chạy thử không tiếng ngay trong ảnh', [{ v: true, t: 'Bật', on: true }, { v: false, t: 'Tắt' }]);
     opt('PREVIEW_SECS', 'Xem trước khi giữ ảnh phim', 'Giữ OK (hoặc chạm giữ) trên ảnh phim: phim phát ngay trong ảnh, không tiếng. Bấm OK lúc đó để xem từ chỗ đang xem trước',
       [{ v: 0, t: 'Tắt' }, { v: 10, t: '10 giây', on: true }, { v: 20, t: '20 giây', on: true }, { v: 30, t: '30 giây', on: true }]);
     row('Phụ đề tiếng Việt khi mở phim', '', function () {
@@ -8150,6 +8219,7 @@
       '<text x="262" y="372" font-size="18" fill="#9AA0AE">OK 2 lần nhanh: về Trang chủ · Back 2 lần: thoát</text>' +
       '</g></svg>';
     var SECTIONS = [
+      { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><rect x="14" y="14" width="172" height="58" rx="8" fill="#3A2A14"/><rect x="24" y="30" width="70" height="8" rx="3" fill="#F4F1EC"/><rect x="24" y="44" width="40" height="12" rx="6" fill="#E8B04B"/><g fill="#8C92A0"><circle cx="150" cy="64" r="3"/><circle cx="160" cy="64" r="3"/><circle cx="170" cy="64" r="3"/></g><rect x="140" y="62" width="10" height="4" rx="2" fill="#E8B04B"/><rect x="14" y="80" width="50" height="28" rx="5" fill="#2A3042"/><rect x="72" y="76" width="58" height="34" rx="6" fill="#111" stroke="#E8B04B" stroke-width="3"/><path d="M96 86v14l12-7z" fill="#E8B04B"/><rect x="138" y="80" width="50" height="28" rx="5" fill="#2A3042"/></svg>', t: 'Giao diện mới 2.66', l: ['Ảnh lớn Trang chủ tự chuyển sang phim hot kế tiếp mỗi 7 giây, có chấm và số “1 / 6”. Dừng khi bạn đang chọn nút. Tắt: Cài đặt → “Ảnh lớn Trang chủ tự chuyển phim”.', 'Trang phim: ảnh nền mờ, nút “Xem ngay” to hơn, hàng “Phim tương tự” ghi lý do: Cùng kênh, Cùng thể loại, Bạn hay xem.', 'Khi xem phim: thanh nút gọn (−10s, Phát, +10s, Phụ đề, Thêm). Bấm “Thêm” để hiện các nút khác. Kéo thanh thời gian có ảnh nhỏ báo đoạn phim.', 'Tự xem trước: máy tính rê chuột lên ảnh phim 0,6 giây, TV đứng yên trên ảnh phim 1,5 giây là phim chạy thử không tiếng. Điện thoại không tự chạy. Tắt: Cài đặt → “Tự xem trước”.', 'Giao diện Sáng ấm hơn: nền kem, thẻ trắng có bóng nhẹ, chữ vàng đậm dễ đọc ban ngày.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><rect x="74" y="18" width="52" height="52" rx="12" fill="#E8B04B"/><path d="M86 38v-8l7 4 7-10 7 10 7-4v8z" fill="#221206"/><path d="M93 44v18l15-9z" fill="#221206"/><rect x="50" y="88" width="100" height="6" rx="3" fill="#2A3042"/><rect x="50" y="88" width="46" height="6" rx="3" fill="#F5D58E"/></svg>', t: 'Màn hình khởi động', l: ['Mở app: logo vương miện vàng, dòng “Đang lấy phim mới… 3/38 kênh”, thanh tiến độ và số phiên bản đang dùng (ví dụ 2.28.0) ở dưới cùng.','Mạng chậm: bấm OK để vào ngay, phim tiếp tục tải phía sau.','Hiện bao lâu: Cài đặt → Giao diện → Màn hình khởi động: 1, 2, 3 (mặc định), 5, 8 giây.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#1D2230"/><path d="M84 30v46a12 10 0 1 1-6-8.7V40l48-10v38a12 10 0 1 1-6-8.7V36.4z" fill="#E8B04B"/><g fill="#4FAE8A"><rect x="40" y="70" width="6" height="22" rx="3"/><rect x="50" y="58" width="6" height="34" rx="3"/><rect x="60" y="76" width="6" height="16" rx="3"/></g></svg>', t: 'Nhạc nền Trang chủ', l: ['Nhạc của tôi: 20 bài hát của Ryan Nguyen (Chủ Tịch Giả Nghèo, Tổng Tài Ở Rể, Vợ Yêu Đừng Chạy…) phát ở Trang chủ, lần lượt hoặc trộn bài.', 'Mở phim hay sang trang khác thì nhạc tạm dừng, quay lại Trang chủ phát tiếp đúng chỗ. Ô “♪ tên bài” góc dưới bên phải: bấm để qua bài.', 'Cài đặt → Nhạc nền Trang chủ: Nhạc của tôi (lần lượt / trộn bài), Hòa tấu (5 bản), Tắt; Chọn bài để nghe bài bất kỳ; Âm lượng. Riêng từng hồ sơ.', 'TV lấy nhạc từ GitHub Pages của bạn. Android TV: Cài đặt → Kết nối → Địa chỉ nhạc. Không tải được thì app tự phát 5 bản hòa tấu.'] },
       { svg: '<svg viewBox="0 0 200 120" width="100%" height="100%"><rect width="200" height="120" rx="12" fill="#14161E"/><rect x="10" y="12" width="80" height="45" rx="6" fill="#3A2A14"/><rect x="10" y="64" width="60" height="6" rx="2" fill="#F4F1EC"/><rect x="10" y="76" width="80" height="3" rx="1.5" fill="#33384A"/><rect x="10" y="76" width="34" height="3" rx="1.5" fill="#E8B04B"/><circle cx="50" cy="96" r="10" fill="#E8B04B"/><rect x="104" y="20" width="80" height="5" rx="2" fill="#5A5F6E"/><rect x="104" y="36" width="88" height="9" rx="3" fill="#E8B04B"/><rect x="104" y="54" width="76" height="5" rx="2" fill="#8A8F9E"/><rect x="104" y="66" width="70" height="5" rx="2" fill="#5A5F6E"/></svg>', t: 'Trang Nhạc', l: ['Tab Nhạc: 20 bài hát của Ryan Nguyen. Lúc nhạc dạo, khung lời hiện “Giới thiệu bài hát” (tóm tắt + đoạn trích); điện thoại thì tóm tắt nằm dưới tên bài.','Lời: câu đang hát sáng lên. Tùy bài: hiện cả câu, chạy theo từng chữ (như karaoke) hoặc tô dần cả câu. Lời lệch: nút ⏱ “Chỉnh lời”.','Ảnh: 10 ảnh phim tổng tài thật hợp với bài, đổi mỗi 8 giây, chấm dưới ảnh cho biết đang ở ảnh nào. Bấm vào ảnh (TV: chọn ảnh rồi OK) để hỏi “Xem phim này?”: “Ở lại nghe nhạc”, “Danh sách” (lưu phim xem sau, nhạc vẫn phát) hoặc “Mở phim”.','Kiểu A chia đôi hoặc Kiểu B toàn màn hình kiểu karaoke: nút ⛶. Nút: Trộn bài, Bài trước, Phát/Dừng, Bài kế, Hẹn giờ, ☰ Tất cả bài (tóm tắt và đoạn trích của cả 20 bài; chọn một bài để phát).','Tua: điện thoại vuốt ngang trên trang (hết màn hình = 1 phút, hiện số giây); TV chọn thanh thời gian rồi ◀ ▶.', 'Các bài nghe to đều nhau. Tắt: Cài đặt → Cân bằng âm lượng các bài.'] },

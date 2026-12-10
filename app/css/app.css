@@ -2379,7 +2379,7 @@ html.elder.mobile #pl-btns .plb.big.wide { min-width: 72px; padding: 0 12px; }
 html.elder #pl-ui .pl-track { margin: 0 26px; }
 html.elder.mobile #pl-ui .pl-track { margin: 0 18px; }
 /* 2.47.6: số BUILD của file giao diện (app so với config.js; khác thì tự tải lại) — đổi mỗi bản */
-:root { --tt-build: 257; }
+:root { --tt-build: 258; }
 /* 2.47.9: nút xe 🚗 kế bên Sáng/Tối */
 .mobile .mcarbtn { right: 48px !important; }
 .carbtn svg { width: 60%; height: 60%; }
@@ -3566,3 +3566,61 @@ html.light .hfbq { color: #A86A00; }
 .ssnwx .ssnwi { filter: drop-shadow(0 1px 3px rgba(0,0,0,.6)); }
 .ssnsay, .mobile .ssnsay { background: transparent; padding-left: 0; padding-right: 0; text-shadow: 0 1px 3px rgba(0,0,0,.8), 0 0 12px rgba(0,0,0,.5); }
 .ssnday, .mobile .ssnday { background: transparent; padding-left: 0; padding-right: 0; text-shadow: 0 1px 3px rgba(0,0,0,.8), 0 0 12px rgba(0,0,0,.5); }   /* 2.65.3: bỏ nền đen nhãn ngày */
+
+/* ===== 2.66.0: ảnh lớn băng chuyền — mờ dần, phóng nhẹ, chữ hiện lần lượt, chấm chạy ===== */
+.hero-slide { position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0; transition: opacity .9s ease; }
+.hero-slide.on { opacity: 1; z-index: 2; }
+.hero-slide.out { opacity: 0; z-index: 1; }
+.hero-slide.on .hero-img { animation: hkb 9s ease-out forwards; transform-origin: 60% 45%; }
+@keyframes hkb { from { transform: scale(1); } to { transform: scale(1.07); } }
+.hero-slide.on .hero-box > * { animation: hup .6s ease-out both; }
+.hero-slide.on .hero-box > *:nth-child(2) { animation-delay: .12s; } .hero-slide.on .hero-box > *:nth-child(3) { animation-delay: .24s; }
+.hero-slide.on .hero-box > *:nth-child(4) { animation-delay: .34s; } .hero-slide.on .hero-box > *:nth-child(5) { animation-delay: .44s; } .hero-slide.on .hero-box > *:nth-child(6) { animation-delay: .52s; }
+@keyframes hup { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.hero-slide.hero-song { animation: none; }
+.hero-dots { z-index: 5; cursor: pointer; }
+.hero-dots i { position: relative; overflow: hidden; cursor: pointer; }
+.hero-dots i.on { width: 46px; background: rgba(255,255,255,.3); }
+.hero-dots i.on b { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--acc, #E8B04B); animation: hdot linear forwards; }
+@keyframes hdot { to { width: 100%; } }
+html.light .hero-dots i.on { background: rgba(60,40,10,.18); }
+.hero-cnt { position: absolute; right: 48px; top: 22px; z-index: 5; font-size: 20px; font-weight: 800; color: rgba(255,255,255,.85); background: rgba(0,0,0,.35); padding: 4px 12px; border-radius: 12px; }
+.hero-cnt:empty { display: none; }
+.mobile .hero-cnt { right: 14px; top: 12px; font-size: 11px; padding: 2px 8px; border-radius: 8px; }
+.mobile .hero-dots i.on { width: 28px; }
+.hero-dots { align-items: center; }
+.hero-dots .hcnt { margin-left: 8px; font-size: 18px; font-weight: 800; color: rgba(255,255,255,.8); font-variant-numeric: tabular-nums; }
+html.light .hero-dots .hcnt { color: rgba(40,30,10,.7); }
+
+/* ===== 2.66.0: trang chi tiết — nền mờ từ ảnh bìa, nút Xem to, Phim tương tự có lý do ===== */
+.dbg.dbg2 { display: block; position: absolute; left: 0; right: 0; top: 0; height: 640px; background-size: cover; background-position: center; filter: blur(26px) brightness(.42) saturate(1.2); transform: scale(1.15); z-index: 0; pointer-events: none; -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent); mask-image: linear-gradient(180deg, #000 45%, transparent); }
+html.light .dbg.dbg2 { filter: blur(26px) brightness(1.15) saturate(1.1); opacity: .35; }
+.dbg2 ~ .dtop, .dbg2 ~ * { position: relative; z-index: 1; }
+.btn.dplay { padding: 0 40px; font-size: 1.1em; box-shadow: 0 10px 30px rgba(232,176,75,.35); }
+.simrow .card .csub, .simrow .card .sub { color: #F5C96A; }
+html.light .simrow .card .csub, html.light .simrow .card .sub { color: #A86A00; }
+.mobile .btn.dplay { flex-basis: 100%; justify-content: center; }
+html:not(.mobile) .btn.dplay { height: auto; min-height: 76px; padding: 12px 40px; }
+html:not(.mobile) .btn.dplay .blabel { font-size: 26px !important; font-weight: 900; white-space: nowrap; }
+
+/* ===== 2.66.0: khung xem trước trên thanh tua ===== */
+#pl-tip { display: none; position: absolute; bottom: 34px; transform: translateX(-50%); width: 240px; background: #0b0d12; border: 3px solid #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 14px 34px rgba(0,0,0,.6); pointer-events: none; z-index: 5; }
+#pl-tip i { display: block; height: 135px; background-size: cover; background-position: center; }
+#pl-tip b { display: block; text-align: center; font-size: 24px; font-weight: 900; padding: 6px 0; color: #fff; font-variant-numeric: tabular-nums; }
+.mobile #pl-tip { width: 140px; border-width: 2px; border-radius: 10px; bottom: 26px; } .mobile #pl-tip i { height: 79px; } .mobile #pl-tip b { font-size: 14px; padding: 3px 0; }
+
+/* ===== 2.66.0: khung đang tải có ánh sáng chạy qua ===== */
+.skel .thumb, .skel .sk-l1, .skel .sk-l2 { position: relative; overflow: hidden; }
+.skel .thumb::before, .skel .sk-l1::before, .skel .sk-l2::before { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 60%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.09), transparent); animation: skshine 1.4s ease-in-out infinite; }
+.skel .sk-l1::before, .skel .sk-l2::before { animation-delay: .15s; }
+@keyframes skshine { to { left: 110%; } }
+html.light .skel .thumb::before, html.light .skel .sk-l1::before, html.light .skel .sk-l2::before { background: linear-gradient(100deg, transparent, rgba(255,255,255,.75), transparent); }
+.hero-load { position: relative; overflow: hidden; }
+.hero-load::after { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 40%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.06), transparent); animation: skshine 1.6s ease-in-out infinite; }
+/* 2.66: ô phim đang tự xem trước: phóng to nhẹ, viền vàng */
+.card.pvcard { aspect-ratio: auto; background: none; border-radius: 0; }
+html:not(.mobile) .card.pvcard .thumb { transform: scale(1.08); z-index: 5; box-shadow: 0 0 0 3px #E8B04B, 0 22px 44px rgba(0,0,0,.55); transition: transform .3s ease, box-shadow .3s ease; }
+.pvbox.pvauto .pvhint { opacity: .9; }
+/* 2.66: màn hình mở app mờ dần, trang chủ hiện lên nhẹ nhàng */
+#app.appin #views > * { animation: appin .7s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes appin { from { opacity: 0; } to { opacity: 1; } }

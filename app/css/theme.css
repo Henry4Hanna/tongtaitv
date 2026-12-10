@@ -78,3 +78,16 @@ html.light #boot, html.light body { background: #F5F3EE; color: #1A1D26; }
 html.light #player, html.light #pl-ui { color: #F4F1EC; }
 /* Thẻ thể loại nằm trên nền gradient màu: chữ luôn trắng */
 html.light .catcard { color: #F4F1EC; }
+
+/* ===== 2.66.0: giao diện sáng ấm hơn — nền kem, thẻ trắng có bóng nhẹ, chữ vàng đậm dễ đọc ban ngày ===== */
+html.light { --c-0b0d12: #FAF6EE; --bg-rgb: 250, 246, 238; --c-151922: #FFFFFF; --gold-ink: #8F5800; --c-f0c36a: #8F5800; }
+html.light body, html.light #boot { background: #FAF6EE; }
+html.light #topbar { background: rgba(255,253,248,.92); box-shadow: 0 2px 14px rgba(80,55,15,.08); }
+html.light .card .thumb { box-shadow: 0 6px 18px rgba(80,55,15,.14); }
+html.light .card.focus .thumb { box-shadow: 0 0 0 3px #fff, 0 0 0 8px rgba(200,140,30,.75), 0 18px 36px rgba(80,55,15,.25); }
+html.light .rowwrap .rt { color: #1A1D26; }
+html.light .chip.gold { background: #F3DDAA; color: #5C3A00; }
+html.light .btn.gold { background: linear-gradient(180deg, #F2BE57, #E0A43A); color: #2A1A04; box-shadow: 0 6px 16px rgba(200,140,30,.3); }
+html.light .btn:not(.gold):not(.tile) { background: #FFFFFF; box-shadow: 0 2px 10px rgba(80,55,15,.1); }
+html.light .hero-shade { background: linear-gradient(90deg, #FAF6EE 0%, #FAF6EE 55%, rgba(250,246,238,.55) 62%, rgba(250,246,238,0) 78%); }
+html.light .vercard, html.light .emptx, html.light .genchip { box-shadow: 0 4px 16px rgba(80,55,15,.08); }

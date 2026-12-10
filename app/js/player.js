@@ -428,6 +428,7 @@
     }, 5000);
   }
 
+  var moreOn = false;   // 2.66.0
   function renderBtns() {
     if (!q) return;   // trình phát đã đóng (tin nhắn đến trễ)
     var box = $('pl-btns');
@@ -442,7 +443,7 @@
     var favOn = w.Store.isFav(q.series || cur());
     btns.push({ id: 'fav', label: favOn ? 'Đã lưu' : 'Danh sách', on: favOn, svg: favOn ? '<path d="M5 12.5l4.5 4.5L19 7.5"/>' : '<path d="M12 5v14M5 12h14"/>' });
     btns.push({ id: 'skip', label: 'Bỏ phim', svg: '<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>' });
-    if (cur() && /^[\w-]{11}$/.test(String(cur().id || ''))) btns.push({ id: 'quote', wide: !w.UI.isMobile(), label: w.UI.isMobile() ? 'Câu này' : '📸 Ảnh câu thoại', svg: '<rect x="3" y="6" width="18" height="14" rx="2.5"/><circle cx="12" cy="13" r="3.6"/><path d="M8.5 6l1.6-2.5h3.8L15.5 6"/>' });   // 2.65.0
+    if (cur() && /^[\w-]{11}$/.test(String(cur().id || ''))) btns.push({ id: 'quote', wide: !w.UI.isMobile(), label: w.UI.isMobile() ? 'Câu này' : 'Ảnh câu thoại', svg: '<rect x="3" y="6" width="18" height="14" rx="2.5"/><circle cx="12" cy="13" r="3.6"/><path d="M8.5 6l1.6-2.5h3.8L15.5 6"/>' });   // 2.65.0
     btns.push({ id: 'cc', wide: !w.UI.isMobile(), label: w.UI.isMobile() ? (ccOn() ? (ccInfo === 'dich' ? 'Việt (dịch)' : 'Tiếng Việt') : 'Tắt phụ đề') : ccOn() ? (ccInfo === 'dich' ? 'Phụ đề: Việt (dịch)' : 'Phụ đề: Tiếng Việt') : 'Phụ đề: Tắt', on: ccOn(), svg: '<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M10 10.2a2.4 2.4 0 1 0 0 3.6M17 10.2a2.4 2.4 0 1 0 0 3.6"/>' });
     if (w.QR && sendUrl()) {
       if (w.UI.isMobile()) btns.push({ id: 'send', label: 'Mã QR', svg: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3M14 21h2"/>' });
@@ -452,6 +453,15 @@
     btns.push({ id: 'sleep', wide: true, label: sleepLabel(), on: sleep.mode !== 'off', svg: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2.5h6"/>' });
     var nowQ = qNow();
     btns.push({ id: 'quality', wide: !w.UI.isMobile(), label: w.UI.isMobile() ? 'Chất lượng' : 'Chất lượng: ' + (qPref() === 'auto' && nowQ ? 'Tự động (' + nowQ + ')' : qLabel(qPref())), svg: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>' });
+    // 2.66.0: gọn: hàng chính (tập trước, −10, phát, +10, tập sau, phụ đề) + nút ⋯ mở các nút phụ
+    if (!d.documentElement.classList.contains('elder') && w.Settings && w.Settings.get('PL_COMPACT') !== false) {
+      var MAIN = { prev: 1, back: 1, play: 1, fwd: 1, next: 1, cc: 1 };
+      var sec = btns.filter(function (b) { return !MAIN[b.id]; });
+      if (sec.length > 1) {
+        btns = btns.filter(function (b) { return MAIN[b.id]; }).concat(moreOn ? sec : []);
+        btns.push({ id: 'more', label: moreOn ? 'Thu gọn' : 'Thêm ' + sec.length, on: moreOn, svg: moreOn ? '<path d="M6 15l6-6 6 6"/>' : '<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>' });
+      }
+    }
     if (d.documentElement.classList.contains('elder')) {   // 2.43: chế độ ông bà: ít nút, chữ rõ
       var EL = { prev: 'Tập trước', back: 'Lùi 10 giây', play: playing ? 'Dừng' : 'Phát', fwd: 'Tới 10 giây', next: 'Tập sau', cc: ccOn() ? 'Phụ đề: Bật' : 'Phụ đề: Tắt', sleep: sleepLabel().replace('Hẹn giờ: Tắt', 'Hẹn giờ tắt') };
       btns = btns.filter(function (b) { return EL[b.id]; });
@@ -1289,6 +1299,7 @@
     else if (id === 'skip') { skipVideo(); }
     else if (id === 'sleep') { cycleSleep(); }
     else if (id === 'send') { showSend(); }
+    else if (id === 'more') { moreOn = !moreOn; renderBtns(); for (var mi2 = 0; mi2 < btns.length; mi2++) if (btns[mi2].id === 'more') btnIdx = mi2; renderBtns(); $('pl-btns').classList.toggle('moreon', moreOn); }
     else if (id === 'quote') {   // 2.65.0: dừng phim, mở màn làm Ảnh câu thoại (giữ đúng giây)
       var qi = cur(), qt = 0;
       try { qt = yt && yt.getCurrentTime ? yt.getCurrentTime() || 0 : 0; } catch (x) { /* bỏ qua */ }
@@ -1360,7 +1371,8 @@
     var box = d.createElement('div'); box.className = 'pvbox';
     var host = d.createElement('div'); host.className = 'pvyt'; host.id = 'pvyt' + Date.now(); box.appendChild(host);
     box.insertAdjacentHTML('beforeend', '<div class="pvtag"><i></i>XEM TRƯỚC</div><div class="pvmt" title="Bật tiếng">🔇</div><div class="pvsec"></div><div class="pvpb"><b></b></div>' +
-      (w.UI.isMobile() ? '' : '<div class="pvhint">OK: xem phim từ đây</div>'));
+      (w.UI.isMobile() ? '' : '<div class="pvhint">' + (card._autopv && !(w.tizen || w.AndroidApp) ? 'Bấm: xem phim từ đây' : 'OK: xem phim từ đây') + '</div>'));
+    if (card._autopv) box.classList.add('pvauto');
     thumbEl.appendChild(box);
     card.classList.add('pvcard');
     try { if (w.Nav && w.Nav.cur !== card) w.Nav.focus(card, true); } catch (x) { /* bỏ qua */ }
@@ -1420,6 +1432,16 @@
     if (me.box.parentNode) me.box.parentNode.removeChild(me.box);
     me.card.classList.remove('pvcard');
   }
+  // 2.66: TV: đứng yên trên một ô phim 1,5 giây thì tự xem trước (không tiếng)
+  var tvPv = { cur: null, at: 0 };
+  setInterval(function () {
+    if (!(w.tizen || w.AndroidApp) || isOpen || !w.Nav || !w.Settings) return;
+    if (w.Settings.get('HOVER_PV') === false || !w.Settings.get('PREVIEW_SECS') || w.Settings.get('ELDER')) return;
+    var c = w.Nav.cur;
+    if (c !== tvPv.cur) { tvPv.cur = c; tvPv.at = Date.now(); return; }
+    if (!c || !c._pv || (pv && pv.card === c) || c._tvpvDone) return;
+    if (Date.now() - tvPv.at >= 1500) { c._tvpvDone = 1; c._autopv = 1; c._pv(); setTimeout(function () { c._tvpvDone = 0; }, 4000); }
+  }, 250);
   // điện thoại: chạm ra ngoài hoặc cuộn thì ngừng xem trước
   d.addEventListener('pointerdown', function (e) { if (pv && !(e.target.closest && e.target.closest('.pvcard'))) stopPreview(); }, true);
   d.addEventListener('scroll', function (e) { if (pv && w.UI.isMobile() && Date.now() - (pv.at || 0) > 800 && e.target && e.target.contains && e.target.contains(pv.card)) stopPreview(); }, true);
@@ -1606,14 +1628,28 @@
       var r = track.getBoundingClientRect();   // tính theo toạ độ thật trên màn hình nên đúng cả khi app bị co giãn
       return Math.max(0, Math.min(1, (e.clientX - r.left) / (r.width || 1)));
     }
+    // 2.66.0: khung xem trước khi kéo / rê chuột trên thanh: ảnh phim + giờ
+    var tip = d.createElement('div'); tip.id = 'pl-tip'; tip.innerHTML = '<i></i><b></b>'; track.appendChild(tip);
+    function showTip(f) {
+      var du = 0; try { du = yt && yt.getDuration ? yt.getDuration() : 0; } catch (x) { /* bỏ qua */ }
+      if (!du) { tip.style.display = 'none'; return; }
+      var it = cur && cur(), th = it ? (it.hero || it.thumb || '') : '';
+      var im = tip.firstChild; if (th && im._src !== th) { im._src = th; im.style.backgroundImage = 'url("' + th.replace(/"/g, '%22') + '")'; }
+      tip.lastChild.textContent = w.UI.fmtDur(f * du);
+      tip.style.left = Math.max(6, Math.min(94, f * 100)) + '%'; tip.style.display = 'block';
+    }
+    function hideTip() { tip.style.display = 'none'; }
     function paint(f) {
       var du = 0;
       try { du = yt && yt.getDuration ? yt.getDuration() : 0; } catch (x) { /* bỏ qua */ }
       $('pl-fill').style.width = f * 100 + '%';
       $('pl-knob').style.left = f * 100 + '%';
       if (du) $('pl-cur').textContent = w.UI.fmtDur(f * du);
+      showTip(f);
       return du;
     }
+    track.addEventListener('pointermove', function (e) { if (!scrubbing && e.pointerType === 'mouse' && isOpen) showTip(frac(e)); });
+    track.addEventListener('pointerleave', function () { if (!scrubbing) hideTip(); });
     track.addEventListener('pointerdown', function (e) {
       if (!isOpen || !yt) return;
       e.preventDefault(); e.stopPropagation();
@@ -1632,6 +1668,7 @@
       try { track.releasePointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ }
       var du = paint(pending);
       if (du && yt && yt.seekTo) { try { yt.seekTo(Math.min(du - 1, pending * du), true); } catch (x) { /* bỏ qua */ } }
+      setTimeout(hideTip, e && e.pointerType === 'mouse' ? 1500 : 400);
       showUi();
     }
     track.addEventListener('pointerup', end);

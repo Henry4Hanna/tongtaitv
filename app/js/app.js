@@ -386,7 +386,7 @@
     bootOn = false;
     var boot = d.getElementById('boot');
     if (boot) {
-      boot.classList.add('out');
+      boot.classList.add('out'); var ap0 = d.getElementById('app'); if (ap0) { ap0.classList.add('appin'); setTimeout(function () { ap0.classList.remove('appin'); }, 900); }
       setTimeout(function () { if (boot.parentNode) boot.parentNode.removeChild(boot); }, 520);
     }
     afterBoot();

@@ -136,6 +136,22 @@
       var bd = t.querySelector('.badge.dur'), bt = t.querySelector('.badge.tag');
       if (bd && bt) { var tl = el('div', 'ctl'); t.insertBefore(tl, bd); tl.appendChild(bd); tl.appendChild(bt); }
     }
+    // 2.66: tự xem trước — máy tính: rê chuột 0,6 giây; TV: đứng yên trên ô 1,5 giây (điện thoại không tự chạy)
+    if (canPv) {
+      c._pv = pv;
+      if (!isMobile()) {
+        var hvT = 0;
+        c.addEventListener('pointerenter', function (e) {
+          if (e.pointerType !== 'mouse' || !w.Settings || w.Settings.get('HOVER_PV') === false || !w.Settings.get('PREVIEW_SECS')) return;
+          clearTimeout(hvT); hvT = setTimeout(function () { if (d.body.contains(c) && c.matches(':hover')) { c._autopv = 1; pv(); } }, 600);
+        });
+        c.addEventListener('pointerleave', function () {
+          clearTimeout(hvT);
+          if (c._autopv && w.Player && w.Player.previewOn && w.Player.previewOn(c) && w.Player.stopPreview) w.Player.stopPreview();
+          c._autopv = 0;
+        });
+      }
+    }
     if (item.id && String(item.id).indexOf('demo') !== 0)
       c._hold = function () {
         if (w.Screens && w.Screens.summary && !isMobile()) w.Screens.summary(item, o.onSelect, canPv ? pv : null);
@@ -409,7 +425,7 @@
 
   w.UI = {
     hhmm: hhmm, hr: hr, catChips: catChips, fit: fit, grad: grad, isMobile: isMobile,
-    el: el, grad: grad, thumb: thumb, card: card, row: row, view: view, button: button, toast: toast,
+    el: el, thumb: thumb, card: card, row: row, view: view, button: button, toast: toast,
     fmtDur: fmtDur, fmtLong: fmtLong, fmtShort: fmtShort, fmtViews: fmtViews, fmtAgo: fmtAgo,
     ICON_PLAY: ICON_PLAY, ICON_PLUS: ICON_PLUS, ICON_CHECK: ICON_CHECK
   };
