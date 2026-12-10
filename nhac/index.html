@@ -291,6 +291,35 @@ body.rdopen .wrap,body.rdopen .rx,body.rdopen .flyl{visibility:hidden}
 .hometv:hover small{color:#FFC94A}
 body.tv .hometv{display:none}
 @media (orientation:landscape) and (max-height:500px){.hometv{margin:0 0 6px;padding:3px 10px 3px 3px;font-size:13px}.hometv .hti{width:24px;height:24px}.hometv small{display:none}}
+/* Nhạc chuông tổng tài (2.67) */
+html.tv .ringb,html.tv .ring2{display:none}
+.share.ring2{background:rgba(232,176,75,.15);color:#FFD38A;margin-top:8px;border:1px solid rgba(232,176,75,.45)}
+.rgbox{padding-bottom:20px}
+.rgart{position:relative;height:130px;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 70% 30%,#f4c27a,#b8642c 40%,#3a1d12 85%) center/cover no-repeat;display:flex;flex-direction:column;justify-content:flex-end;padding:12px 14px}
+.rgart:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(0,0,0,.8))}
+.rgart b,.rgart span{position:relative}.rgart b{font-size:20px}.rgart span{font-size:13px;opacity:.85}
+.rghint{font-size:13.5px;color:rgba(255,255,255,.6);margin:12px 2px 8px}
+.rgwave{position:relative;height:84px;background:rgba(255,255,255,.06);border-radius:12px;overflow:hidden;touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none}
+.rgbars{position:absolute;top:0;bottom:0;left:8px;right:8px;display:flex;align-items:center;gap:2px}
+.rgbars i{flex:1;background:rgba(255,255,255,.22);border-radius:2px}
+.rgsel{position:absolute;top:0;bottom:0;background:rgba(232,176,75,.22);border-left:3px solid #E8B04B;border-right:3px solid #E8B04B}
+.rgh{position:absolute;top:50%;width:18px;height:38px;margin-top:-19px;background:#E8B04B;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.4)}.rgh.l{left:-11px}.rgh.r{right:-11px}
+.rgph{position:absolute;top:0;bottom:0;width:2px;background:#fff;display:none;pointer-events:none}
+.rgtimes{display:flex;justify-content:space-between;font-size:13px;color:rgba(255,255,255,.55);margin:7px 2px 10px}.rgtimes b{color:#FFD38A}
+.rgcap{background:rgba(255,255,255,.06);border-radius:12px;padding:10px 12px;font-size:14.5px;line-height:1.55;text-align:center;font-style:italic;color:#FFD38A;margin-bottom:12px;min-height:44px}
+.rgrow{display:flex;gap:8px;margin-bottom:10px}.rgrow .chip{flex:1}
+#rgAuto:not(.on),#rgFade:not(.on){opacity:.6}
+.rgbtn{flex:1;padding:12px;border-radius:14px;background:rgba(255,255,255,.1);font-weight:800;font-size:15px}.rgbtn.g{background:#E8B04B;color:#1a1206}
+.rgcard{background:linear-gradient(160deg,#2a1d0c,rgba(255,255,255,.04));border:1px solid rgba(232,176,75,.35);border-radius:18px;padding:18px 14px 6px;text-align:center}
+.rgbell{display:inline-block;font-size:46px;transform-origin:50% 10%;animation:rgb 1.6s ease-in-out infinite}
+@keyframes rgb{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(18deg)}20%{transform:rotate(-16deg)}30%{transform:rotate(12deg)}40%{transform:rotate(-8deg)}}
+.rgcard b{display:block;font-size:18px;margin:6px 0 3px}.rgcard small{display:block;color:rgba(255,255,255,.55);font-size:13px;margin-bottom:12px}
+.rghow{margin:16px 2px}.rghow div{display:flex;gap:10px;font-size:14px;line-height:1.55;margin-bottom:10px;color:rgba(255,255,255,.8)}
+.rghow i{flex:none;width:24px;height:24px;border-radius:50%;background:#E8B04B;color:#1a1206;font-style:normal;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px}
+.rgmine h3{font-size:13px;color:rgba(255,255,255,.55);margin:16px 2px 4px;font-weight:700}
+.rgmine .it{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid rgba(255,255,255,.06);font-size:12.5px;color:rgba(255,255,255,.55);cursor:pointer}
+.rgmine .it span{flex:1}.rgmine .it span b{display:block;font-size:14.5px;color:#fff}.rgmine .it em{font-style:normal;padding:6px 10px}
+@media (max-width:760px), (orientation:portrait){.ctl .b{width:36px;height:36px}.ctl .b svg{width:18px;height:18px}.ctl .b.play{width:56px;height:56px}}
 </style>
 </head>
 <body>
@@ -317,6 +346,7 @@ body.tv .hometv{display:none}
     <button class="b" id="info" aria-label="Tóm tắt và ý nghĩa" title="Tóm tắt · Ý nghĩa"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg></button>
     <button class="b" id="lst" aria-label="Danh sách bài" title="Danh sách bài"><svg viewBox="0 0 24 24"><path d="M3 5h12v2H3zm0 6h12v2H3zm0 6h8v2H3zm14-6v6.3A3 3 0 1 0 19 20v-7h3v-2z"/></svg></button>
     <button class="b rdb" id="radioB" aria-label="Radio Tổng Tài" title="Radio Tổng Tài"><svg viewBox="0 0 24 24"><path d="M4 8.5 16.6 3.6l.7 1.9L9.6 8.5H20a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1zm4 3.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm7 1v1.6h4V13zm0 3v1.6h4V16z"/></svg></button>
+    <button class="b ringb" id="ringB" aria-label="Làm nhạc chuông" title="Làm nhạc chuông"><svg viewBox="0 0 24 24"><path d="M12 2a6 6 0 0 0-6 6c0 6.2-2.4 8.3-3 9h18c-.6-.7-3-2.8-3-9a6 6 0 0 0-6-6zm-2.2 17a2.3 2.3 0 0 0 4.4 0z"/></svg></button>
     <button class="b" id="sleep" aria-label="Hẹn giờ tắt" title="Hẹn giờ tắt"><svg viewBox="0 0 24 24"><path d="M12.4 3A9 9 0 1 0 21 13.6 7 7 0 0 1 12.4 3z"/></svg></button>
     <div class="bar"><span class="tm" id="tc">0:00</span><div class="track" id="track"><i id="fill" style="width:0"></i></div><span class="tm" id="td">0:00</span></div>
   </div>
@@ -342,11 +372,32 @@ body.tv .hometv{display:none}
   <div class="card"><h3>📖 TÓM TẮT</h3><p id="sum"></p></div>
   <div class="card"><h3>💡 Ý NGHĨA</h3><p id="yn"></p></div>
   <button class="share" id="share">🔗 Chia sẻ bài này</button>
+  <button class="share ring2" id="ringI">🔔 Làm nhạc chuông từ bài này</button>
   <div class="au"><h3>✍️ VỀ TÁC GIẢ</h3>
     <div class="aur"><img class="auav" src="icon-192.png" alt=""><div><b>Ryan Nguyen</b><small>Sáng tác &amp; thiết kế Nhạc Tổng Tài</small></div></div>
     <p>Âm nhạc lấy cảm hứng từ những câu chuyện tổng tài: mạnh mẽ ngoài mặt, dịu dàng bên trong. Nghe để nhớ rằng tình yêu thật luôn tìm được đường về.</p>
     <div class="aust"><span id="auS">🎵 20 bài hát</span><span id="auL" style="display:none"></span></div>
     <a class="aulk" id="auTv" href="../app/">📺 Mở Tổng Tài TV</a>
+  </div>
+</div>
+<div class="pan" id="pRing"><h2><span>🔔 Làm nhạc chuông</span><button data-x aria-label="Đóng">✕</button></h2>
+  <div class="list rgbox">
+  <div id="rg1">
+    <div class="rgart" id="rgArt"><b id="rgT"></b><span id="rgD"></span></div>
+    <div class="rghint" id="rgH">Đang tải bài hát…</div>
+    <div class="rgwave" id="rgW"><div class="rgbars" id="rgBars"></div><div class="rgsel" id="rgSel"><i class="rgh l" id="rgL"></i><i class="rgh r" id="rgR"></i></div><div class="rgph" id="rgPh"></div></div>
+    <div class="rgtimes"><span>0:00</span><b id="rgM"></b><span id="rgE"></span></div>
+    <div class="rgcap" id="rgCap"></div>
+    <div class="rgrow" id="rgLen"><button class="chip" data-l="15">15 giây</button><button class="chip on" data-l="20">20 giây</button><button class="chip" data-l="30">30 giây</button></div>
+    <div class="rgrow"><button class="chip on" id="rgAuto">✨ Tự chọn điệp khúc</button><button class="chip on" id="rgFade">🎚 Nhỏ dần đầu – cuối</button></div>
+    <div class="rgrow"><button class="rgbtn" id="rgPlay">▶ Nghe thử</button><button class="rgbtn g" id="rgNext">Tiếp ›</button></div>
+  </div>
+  <div id="rg2" style="display:none">
+    <div class="rgcard"><span class="rgbell">🔔</span><b id="rgDT"></b><small id="rgDS"></small><div class="rgrow" id="rgAct"></div></div>
+    <div class="rghow" id="rgHow"></div>
+    <button class="chip" id="rgBack">‹ Chọn đoạn khác</button>
+  </div>
+  <div class="rgmine" id="rgMine"></div>
   </div>
 </div>
 <div class="rdw" id="rdw"></div>
@@ -651,6 +702,151 @@ body.tv .hometv{display:none}
   $('shuf').onclick = function () { shuffle = !shuffle; this.classList.toggle('on', shuffle); up = []; fillUp(); toast(shuffle ? 'Trộn bài: Bật' : 'Theo thứ tự'); };
   $('rr').onclick = function () { if (!shuffle) { shuffle = true; $('shuf').classList.add('on'); } up = []; fillUp(); toast('Đã đổi bài tiếp theo'); };
   var SL = [15, 30, 60, 0], sli = -1, sleepMin = 0;
+  // ---------- 🔔 Nhạc chuông tổng tài (2.67): cắt 15–30 giây, tải .wav làm nhạc chuông / báo thức ----------
+  var RG = { i: -1, buf: null, url: '', st: 0, len: 20, auto: true, fade: true, ac: null, src: null, on: false, t: 0, was: false, burl: '' };
+  function isIOS() { return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+  function isAnd() { return /Android/i.test(navigator.userAgent); }
+  function rgSlug(t) { t = String(t || 'nhac').toLowerCase(); try { t = t.normalize('NFD').replace(/[̀-ͯ]/g, ''); } catch (e) {} return t.replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'nhac'; }
+  function rgDur() { return RG.buf ? RG.buf.duration : ((songs[RG.i] || {}).dur || 1); }
+  function rgAutoSt() {
+    var sg = songs[RG.i], tm = lineTimes(sg), L = sg.lyrics || [], len = RG.len, b = RG.buf;
+    for (var k = 0; k < L.length; k++) if (/(điệp khúc|đk\b|chorus)/i.test(L[k].s || '') && tm[k] > 0) return Math.max(0, Math.min(b.duration - len, tm[k] - 0.4));
+    var ch = b.getChannelData(0), sr = b.sampleRate, step = Math.floor(sr / 2), e = [], best = 0, at = 0, win = Math.floor(len * 2), run = 0;
+    for (var i = 0; i + step <= ch.length; i += step) { var sm = 0; for (var j = i; j < i + step; j += 16) sm += ch[j] * ch[j]; e.push(sm); }
+    for (var a = 0; a < e.length; a++) { run += e[a]; if (a >= win) run -= e[a - win]; if (a >= win - 1 && run > best && (a - win + 1) / 2 > 10) { best = run; at = (a - win + 1) / 2; } }
+    return Math.max(0, Math.min(b.duration - len, at));
+  }
+  function rgPaint() {
+    var D = rgDur(), sg = songs[RG.i] || {};
+    $('rgSel').style.left = (RG.st / D * 100) + '%'; $('rgSel').style.width = (RG.len / D * 100) + '%';
+    $('rgM').textContent = fmt(RG.st) + ' → ' + fmt(RG.st + RG.len) + ' · ' + Math.round(RG.len) + ' giây';
+    [].forEach.call($('rgLen').children, function (c) { c.classList.toggle('on', Math.abs(+c.getAttribute('data-l') - RG.len) < 0.5); });
+    $('rgAuto').classList.toggle('on', RG.auto); $('rgFade').classList.toggle('on', RG.fade);
+    var tm = lineTimes(sg), ls = [];
+    (sg.lyrics || []).forEach(function (l, k) { var t0 = tm[k] || 0, t1 = k + 1 < tm.length ? tm[k + 1] : D; if (t1 > RG.st + 0.5 && t0 < RG.st + RG.len - 0.5 && l.t) ls.push(l.t); });
+    $('rgCap').textContent = ls.length ? '“' + ls.slice(0, 3).join(' / ') + (ls.length > 3 ? '…' : '') + '”' : '(nhạc không lời)';
+  }
+  function rgStop() {
+    RG.on = false; clearInterval(RG.t); $('rgPh').style.display = 'none'; $('rgPlay').textContent = '▶ Nghe thử';
+    try { if (RG.src) RG.src.stop(); } catch (e) {} RG.src = null;
+  }
+  function rgPreview() {
+    if (!RG.buf) return;
+    if (!au.paused) { RG.was = true; au.pause(); }
+    try {
+      var C = window.AudioContext || window.webkitAudioContext; if (!RG.ac) RG.ac = new C();
+      if (RG.ac.state !== 'running' && RG.ac.resume) RG.ac.resume();
+      var src = RG.ac.createBufferSource(), g = RG.ac.createGain(), n = RG.ac.currentTime, fd = RG.fade ? 1.2 : 0.03;
+      src.buffer = RG.buf; g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(0.9, n + fd); g.gain.setValueAtTime(0.9, n + RG.len - fd); g.gain.linearRampToValueAtTime(0, n + RG.len);
+      src.connect(g); g.connect(RG.ac.destination); src.start(n, RG.st, RG.len); RG.src = src;
+    } catch (e) { toast('Máy này chưa nghe thử được'); return; }
+    RG.on = true; $('rgPlay').textContent = '■ Dừng'; $('rgPh').style.display = 'block';
+    var t0 = Date.now(), D = rgDur(), st = RG.st, len = RG.len;
+    clearInterval(RG.t); RG.t = setInterval(function () { var t = st + (Date.now() - t0) / 1000; $('rgPh').style.left = (t / D * 100) + '%'; if (t > st + len + 0.3) rgStop(); }, 60);
+  }
+  function rgWav() {
+    var b = RG.buf, sr = 44100, n = Math.floor(RG.len * sr), c0 = b.getChannelData(0), c1 = b.numberOfChannels > 1 ? b.getChannelData(1) : c0;
+    var ratio = b.sampleRate / sr, off = RG.st * b.sampleRate, fade = RG.fade ? Math.floor(1.2 * sr) : Math.floor(0.03 * sr), tmp = new Float32Array(n), pk = 0, i;
+    for (i = 0; i < n; i++) { var p = Math.floor(off + i * ratio), v = ((c0[p] || 0) + (c1[p] || 0)) / 2; tmp[i] = v; if (Math.abs(v) > pk) pk = Math.abs(v); }
+    var gain = pk > 0.01 ? Math.min(3, 0.95 / pk) : 1, dv = new DataView(new ArrayBuffer(44 + n * 2));
+    function str(o, t) { for (var k = 0; k < t.length; k++) dv.setUint8(o + k, t.charCodeAt(k)); }
+    str(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); str(36, 'data'); dv.setUint32(40, n * 2, true);
+    for (i = 0; i < n; i++) { var g = gain; if (i < fade) g *= i / fade; if (n - i < fade) g *= (n - i) / fade; var x = Math.max(-1, Math.min(1, tmp[i] * g)); dv.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7FFF, true); }
+    return new Blob([dv], { type: 'audio/wav' });
+  }
+  function rgMine() {
+    var box = $('rgMine'), L = ls('rings', []); box.innerHTML = '';
+    if (!L.length) return;
+    var h = document.createElement('h3'); h.textContent = 'Nhạc chuông của tôi'; box.appendChild(h);
+    L.slice(0, 8).forEach(function (r) {
+      var it = document.createElement('div'); it.className = 'it'; it.tabIndex = 0;
+      it.innerHTML = '<span style="flex:none">🔔</span><span><b></b></span><em>✕</em>';
+      it.children[1].firstChild.textContent = r.title; it.children[1].appendChild(document.createTextNode(Math.round(r.len) + ' giây · từ ' + fmt(r.st)));
+      it.children[2].onclick = function (e) { e.stopPropagation(); lsSet('rings', ls('rings', []).filter(function (x) { return x.at !== r.at; })); rgMine(); };
+      it.onclick = function () { var k = -1; songs.forEach(function (s, j) { if (s.file === r.file) k = j; }); if (k < 0) return toast('Bài này không còn trong danh sách'); ringOpen(k, r); };
+      box.appendChild(it);
+    });
+  }
+  function ringOpen(i, pre) {
+    rgStop(); var sg = songs[i]; if (!sg) return;
+    RG.i = i; RG.len = pre ? pre.len : 20; RG.st = pre ? pre.st : 0; RG.auto = !pre; RG.fade = pre ? pre.fade !== false : true;
+    $('rg1').style.display = ''; $('rg2').style.display = 'none';
+    $('rgT').textContent = sg.title; $('rgD').textContent = 'Nhạc Tổng Tài · ' + fmt(sg.dur || 0); $('rgE').textContent = fmt(sg.dur || 0);
+    var im = songImg(i); $('rgArt').style.backgroundImage = im ? 'url("' + String(im).replace(/"/g, '%22') + '")' : '';
+    $('rgBars').innerHTML = ''; rgPaint(); rgMine(); open('pRing');
+    var url = BASE + sg.file;
+    if (RG.url === url && RG.buf) { rgReady(pre); return; }
+    RG.buf = null; RG.url = url; $('rgH').textContent = 'Đang tải bài hát…';
+    fetch(url).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (ab) {
+      return new Promise(function (ok, no) {
+        var C = window.AudioContext || window.webkitAudioContext, ac = new C(), done = false;
+        function y(b) { if (done) return; done = true; try { ac.close(); } catch (e) {} ok(b); }
+        function n() { if (done) return; done = true; try { ac.close(); } catch (e) {} no(); }
+        var pr = ac.decodeAudioData(ab, y, n); if (pr && pr.then) pr.then(y, n);
+      });
+    }).then(function (b) { if (RG.url !== url) return; RG.buf = b; rgReady(pre); })
+      .catch(function () { if (RG.url === url) $('rgH').textContent = 'Không tải được bài hát (mạng?). Thử lại sau.'; });
+  }
+  function rgReady(pre) {
+    var b = RG.buf; $('rgH').textContent = 'Kéo khung vàng để chọn đoạn · kéo 2 đầu để đổi độ dài';
+    if (RG.auto && !pre) RG.st = rgAutoSt(); RG.st = Math.max(0, Math.min(b.duration - RG.len, RG.st));
+    var ch = b.getChannelData(0), N = 80, step = Math.floor(ch.length / N), pk = [], mx = 0, k, j;
+    for (k = 0; k < N; k++) { var m = 0; for (j = k * step; j < (k + 1) * step; j += 32) { var a = Math.abs(ch[j]); if (a > m) m = a; } pk.push(m); if (m > mx) mx = m; }
+    $('rgBars').innerHTML = pk.map(function (m) { return '<i style="height:' + Math.max(6, Math.round(m / (mx || 1) * 100)) + '%"></i>'; }).join('');
+    rgPaint();
+  }
+  (function () {
+    var W = $('rgW'), drag = null;
+    function xAt(e) { var r = W.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * rgDur(); }
+    W.addEventListener('pointerdown', function (e) {
+      if (!RG.buf) return; e.preventDefault(); rgStop();
+      var t = xAt(e), k = e.target === $('rgL') ? 'l' : e.target === $('rgR') ? 'r' : (t >= RG.st && t <= RG.st + RG.len) ? 'm' : 'j';
+      if (k === 'j') { RG.st = Math.max(0, Math.min(rgDur() - RG.len, t - RG.len / 2)); k = 'm'; }
+      RG.auto = false; drag = { k: k, t0: t, st0: RG.st, len0: RG.len }; try { W.setPointerCapture(e.pointerId); } catch (x) {} rgPaint();
+    });
+    W.addEventListener('pointermove', function (e) {
+      if (!drag) return; var dt = xAt(e) - drag.t0, D = rgDur();
+      if (drag.k === 'm') RG.st = Math.max(0, Math.min(D - RG.len, drag.st0 + dt));
+      else if (drag.k === 'l') { var ns = Math.max(0, Math.min(drag.st0 + drag.len0 - 5, drag.st0 + dt)); if (drag.st0 + drag.len0 - ns > 40) ns = drag.st0 + drag.len0 - 40; RG.len = drag.st0 + drag.len0 - ns; RG.st = ns; }
+      else RG.len = Math.max(5, Math.min(40, Math.min(D - RG.st, drag.len0 + dt)));
+      rgPaint();
+    });
+    W.addEventListener('pointerup', function () { drag = null; }); W.addEventListener('pointercancel', function () { drag = null; });
+    [].forEach.call($('rgLen').children, function (c) { c.onclick = function () { RG.len = +c.getAttribute('data-l'); if (RG.auto && RG.buf) RG.st = rgAutoSt(); RG.st = Math.max(0, Math.min(rgDur() - RG.len, RG.st)); rgPaint(); }; });
+    $('rgAuto').onclick = function () { RG.auto = !RG.auto; if (RG.auto && RG.buf) RG.st = rgAutoSt(); rgPaint(); };
+    $('rgFade').onclick = function () { RG.fade = !RG.fade; rgPaint(); };
+    $('rgPlay').onclick = function () { if (RG.on) rgStop(); else rgPreview(); };
+    $('rgBack').onclick = function () { $('rg2').style.display = 'none'; $('rg1').style.display = ''; };
+    $('rgNext').onclick = function () {
+      if (!RG.buf) return; rgStop();
+      var sg = songs[RG.i], blob = rgWav(), name = rgSlug(sg.title) + '-nhac-chuong.wav';
+      if (RG.burl) try { URL.revokeObjectURL(RG.burl); } catch (e) {}
+      RG.burl = URL.createObjectURL(blob);
+      $('rgDT').textContent = sg.title + ' · ' + fmt(RG.st); $('rgDS').textContent = Math.round(RG.len) + ' giây · file .wav · ' + Math.round(blob.size / 1024) + ' KB';
+      var act = $('rgAct'); act.innerHTML = '';
+      var file = null; try { file = new File([blob], name, { type: 'audio/wav' }); } catch (e) {}
+      var can = !!(file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] }));
+      if (can) { var bs = document.createElement('button'); bs.className = 'rgbtn g'; bs.textContent = isIOS() ? '↗ Mở bằng GarageBand' : '↗ Chia sẻ'; bs.onclick = function () { navigator.share({ files: [file], title: sg.title }).catch(function () {}); }; act.appendChild(bs); }
+      var bd = document.createElement('button'); bd.className = 'rgbtn' + (can ? '' : ' g'); bd.textContent = isIOS() ? '⬇ Tải về iPhone' : '⬇ Tải về';
+      bd.onclick = function () { var a = document.createElement('a'); a.href = RG.burl; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 500); toast(isIOS() ? 'Đã tải về: mở app Tệp → Tải về' : 'Đã tải về: ' + name); };
+      act.appendChild(bd);
+      var st = isIOS() ? ['Bấm “Mở bằng GarageBand” (hoặc mở app Tệp → Tải về → giữ file → Chia sẻ → GarageBand). Chưa có GarageBand thì tải miễn phí trên App Store.', 'Trong GarageBand: giữ bài vừa mở → Chia sẻ → Nhạc chuông → Xuất.', 'Bấm “Dùng âm thanh là…” → Nhạc chuông chuẩn, Báo thức, hoặc gán cho một người trong Danh bạ.']
+        : isAnd() ? ['Bấm “Tải về”, file nằm trong thư mục Tải xuống (Download).', 'Mở Cài đặt → Âm thanh → Nhạc chuông điện thoại → chọn từ thiết bị (hoặc dấu +).', 'Chọn file “' + name + '”. Báo thức: app Đồng hồ → báo thức → âm thanh → chọn file này.']
+          : ['Bấm “Tải về” để lưu file vào máy tính.', 'Gửi file sang điện thoại (Zalo, AirDrop, email…).', 'iPhone: mở file bằng GarageBand → Chia sẻ → Nhạc chuông. Android: Cài đặt → Âm thanh → Nhạc chuông → chọn file.'];
+      $('rgHow').innerHTML = st.map(function (t, k) { return '<div><i>' + (k + 1) + '</i><span></span></div>'; }).join('');
+      [].forEach.call($('rgHow').children, function (d, k) { d.lastChild.textContent = st[k]; });
+      var L = ls('rings', []).filter(function (r) { return !(r.file === sg.file && Math.abs(r.st - RG.st) < 0.5 && Math.abs(r.len - RG.len) < 0.5); });
+      L.unshift({ file: sg.file, title: sg.title, st: Math.round(RG.st * 10) / 10, len: Math.round(RG.len * 10) / 10, fade: RG.fade, at: Date.now() }); lsSet('rings', L.slice(0, 12));
+      $('rg1').style.display = 'none'; $('rg2').style.display = ''; rgMine();
+      if (TV) { var f = act.querySelector('button'); if (f) f.focus(); }
+    };
+    $('ringB').onclick = function () { ringOpen(idx); };
+    $('ringI').onclick = function () { ringOpen(idx); };
+    // đóng bảng: ngừng nghe thử, nhạc đang phát trước đó phát tiếp
+    var obs = new MutationObserver(function () { if (!$('pRing').classList.contains('open')) { rgStop(); if (RG.was) { RG.was = false; var pr = au.play(); if (pr && pr.catch) pr.catch(function () {}); } } });
+    obs.observe($('pRing'), { attributes: true, attributeFilter: ['class'] });
+  })();
   $('sleep').onclick = function () {
     sli = (sli + 1) % SL.length; var n = SL[sli];
     sleepAt = 0; this.classList.toggle('on', !!n); unDim();
