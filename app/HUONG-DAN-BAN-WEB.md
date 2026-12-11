@@ -1,4 +1,4 @@
-# Tổng Tài TV – bản xem trên trình duyệt (2.52.0, miễn phí, GitHub Pages)
+# Tổng Tài TV – bản xem trên trình duyệt (2.68.0, miễn phí, GitHub Pages)
 
 ## CÀI ĐẶT LÊN GITHUB PAGES
 
@@ -32,7 +32,7 @@ Phụ đề: khi đang xem phim, bấm ▲ 2 lần nhanh để bật/tắt phụ
 
 Cập nhật bản mới: tải đè thư mục app lên GitHub như bước 2 (gồm cả version.json), chờ 1–2 phút rồi tải lại trang (kéo xuống hoặc F5).
 
-## HƯỚNG DẪN SỬ DỤNG (bản 2.52.0)
+## HƯỚNG DẪN SỬ DỤNG (bản 2.68.0)
 
 Phần này dùng chung cho TV (Samsung, Hisense/Android TV) và bản web (máy tính, điện thoại). Trên TV dùng remote; trên máy tính bấm chuột hoặc dùng bàn phím (mũi tên, Enter, Esc); trên điện thoại chạm và vuốt.
 
@@ -87,7 +87,8 @@ Phần này dùng chung cho TV (Samsung, Hisense/Android TV) và bản web (máy
 - **Báo cáo tuần**: thứ Hai đến thứ Tư, hồ sơ người lớn (chọn ở Cài đặt → Hồ sơ người xem → Hồ sơ xem báo cáo tuần, cần PIN) thấy thẻ báo cáo tuần trước của cả nhà. Bấm "Đã xem" để ẩn đến tuần sau.
 - **Xem tiếp**: phim bạn xem dở gần nhất (trong 4 ngày) lên ảnh lớn đầu Trang chủ, ghi "còn 12 phút" kèm thanh tiến độ; nút **Xem tiếp** hoặc **Xem từ đầu**.
 
-- Ảnh lớn đầu trang là phim mới nhất: "Xem ngay" hoặc "Chi tiết".
+- **Ảnh lớn đầu trang** (bản 2.66.0): phim xem dở hoặc Tổng tài của tuần, rồi **tự chuyển** sang 5 phim hot, mỗi 7 giây (ảnh mờ dần, chấm và số “2 / 6” ở góc). Đang chọn nút, rê chuột hoặc bấm phím thì dừng chuyển. Điện thoại: vuốt ngang để đổi. Tắt: Cài đặt → “Ảnh lớn Trang chủ tự chuyển phim”. Nút: "Xem ngay", "Chi tiết", "Bốc thăm".
+- **Tự xem trước** (bản 2.66.0): máy tính rê chuột lên ảnh phim 0,6 giây, TV đứng yên trên ảnh phim 1,5 giây là phim chạy thử không tiếng ngay trong ảnh (điện thoại không tự chạy, giữ lâu để xem thử). Tắt: Cài đặt → “Tự xem trước”.
 - Các hàng: Tiếp tục xem, Từ kênh yêu thích (mặc định ẩn), Phim mới cập nhật, Đang hot, **Đề xuất cho <tên hồ sơ>**, Top 10 trong tuần, Phim lẻ hay, Hoạt hình.
 - **Đề xuất theo hồ sơ**: app xem lịch sử, danh sách và phim đã xem hết của hồ sơ đang xem, chọn 2 thể loại người đó hay xem nhất (ví dụ "Theo thể loại hay xem: Xuyên không · Trùng sinh"). Hồ sơ mới chưa xem gì thì gợi ý 2 thể loại đổi theo ngày.
 - **Sắp xếp các hàng** (riêng từng hồ sơ): Cài đặt → Trang chủ → **Sắp xếp các hàng**. TV: chọn một hàng, nhấn OK để nhấc lên, ▲ ▼ để di chuyển, nhấn OK để đặt xuống. Điện thoại / máy tính: bấm ▲ ▼. Thay đổi **chưa lưu ngay**: bấm **👁 Xem trước** để xem Trang chủ mới (ảnh lớn đầu trang và từng hàng theo thứ tự mới), thấy ưng thì **Lưu thứ tự này**, chưa ưng thì **Sửa tiếp**. Có **Bỏ thay đổi** và **Mặc định**. Chưa lưu mà bấm Quay lại thì app nhắc; bấm Quay lại lần nữa là bỏ thay đổi. Các dòng Hiện/Ẩn bên dưới cũng xếp theo đúng thứ tự này. Ảnh lớn đầu trang luôn ở trên cùng.
@@ -98,15 +99,26 @@ Phần này dùng chung cho TV (Samsung, Hisense/Android TV) và bản web (máy
 - **Gửi sang điện thoại**: đang xem, bấm ▲ → "Gửi sang điện thoại", quét mã QR bằng camera. Phim mở đúng chỗ, cùng hồ sơ, không cần đăng nhập. Mã thứ hai mở phim bằng ứng dụng YouTube, đúng chỗ đang xem.
 
 - OK: tạm dừng/phát. Trái/phải: tua 10 giây (bấm liên tục để tua nhanh).
-- Mũi tên **lên**: hiện các nút −10s, +10s, Danh sách, Bỏ phim, Phụ đề, **Hẹn giờ**, Chất lượng. Bấm ▲ 2 lần nhanh: bật/tắt phụ đề tiếng Việt.
+- Mũi tên **lên** (hoặc rê chuột, chạm màn hình): hiện **hàng nút gọn** −10s · Phát · +10s · Phụ đề · **Phụ đề rõ** · **Chất lượng** · **Thêm**. Bấm **Thêm** để thấy Danh sách, Bỏ phim, Ảnh câu thoại, Gửi sang điện thoại, Hẹn giờ, Làm nét… Muốn hiện đủ nút như cũ: Cài đặt → “Thanh điều khiển gọn” → Tắt. Bấm ▲ 2 lần nhanh: bật/tắt phụ đề tiếng Việt.
+- **Kéo thanh thời gian**: có ảnh nhỏ và giờ hiện phía trên để biết đang tua tới đâu.
+- **Chất lượng** (bản 2.68.0): nút ghi mức đang phát (vd. 720p). Bấm vào thấy video có tới mức nào, mức video không có bị mờ. Nếu kênh chỉ đăng tới 480p thì chữ in sẵn trong phim sẽ mờ dù mạng nhanh. iPhone: YouTube tự chọn chất lượng theo mạng.
+- **Phụ đề rõ** (bản 2.68.0): bấm “Phụ đề rõ” / “Chữ rõ”: app hiện chữ phụ đề tiếng Việt thật, to và nét dưới video, hoặc che dòng chữ in sẵn bị mờ (Cài đặt → “Phụ đề rõ” → Che chữ mờ; cỡ chữ: “Cỡ chữ Phụ đề rõ”). Chỉ dùng được khi phim có phụ đề chữ trên YouTube; nhiều phim ngắn chỉ có chữ in sẵn thì app báo “Phim này không có phụ đề chữ”.
+- **Làm nét** (bản 2.68.0): nút Thêm → Làm nét (hoặc Cài đặt → “Làm nét hình”): tăng nét và tương phản, chữ in sẵn đỡ nhòe một chút. TV chỉ tăng tương phản.
 - **Hẹn giờ tắt**: mỗi lần OK đổi 30 phút → 60 phút → 90 phút → Hết phim này → Tắt. Còn 1 phút app nhắc; hết giờ phim tạm dừng, OK để xem tiếp. 15 phút không ai bấm thì tự đóng.
 - **Tự phát phim tiếp theo**: hết phim hiện phim/tập kế tiếp, đếm ngược 30 giây, nút **"Phát ngay"** và **"Hủy"**. Tắt: Cài đặt → Xem phim.
 - Back để thoát phim; app nhớ chỗ đang xem.
 
 ### 6. Chi tiết phim
 
-- "Tiếp tục xem" / "Xem từ đầu", "+ Danh sách", **"Đánh dấu đã xem" / "Đã xem ✓"**, "Bình luận".
+- Nền là ảnh phim làm mờ; nút lớn **"Xem ngay · 2 giờ 18 phút"** (phim xem dở: "Tiếp tục xem · còn …"), "Tóm tắt", các ô nhỏ "Xem chung", "+ Danh sách", "Thích", **"Đã xem ✓"**, "Bình luận", "Thẻ chia sẻ"…
+- **Phim tương tự** (bản 2.66.0): mỗi phim ghi lý do được gợi ý: 📺 Cùng kênh, 🏷 Cùng thể loại, ❤ Bạn hay xem, 🔥 Đang được xem nhiều.
 - Hoạt hình nhiều tập: chọn tập trong "Danh sách tập", hết tập tự sang tập sau.
+
+### 6b. Remote trên điện thoại (bản 2.67.1)
+- Thẻ trên cùng báo rõ: **TV chưa mở** (chấm xám), **TV đang mở** (chấm xanh, đang ở trang nào, hồ sơ nào) hoặc **Đang phát** (ảnh phim, tên, thời gian, nút ❚❚ tạm dừng ngay trong thẻ).
+- Vòng nút OK, hàng **−10s · Phát · +10s**, hàng nút nhỏ Quay lại · Trang chủ · Phụ đề · Tập sau · Đóng phim.
+- **Đi nhanh tới** (trượt ngang): Lịch sử, Thể loại, Nhạc, Hẹn giờ, Bốc thăm.
+- Một ô cho cả **tìm phim và dán link YouTube**: gõ chữ → Tìm; dán link → hiện “📺 Mở trên TV / 📥 Xem sau”.
 
 ### 6a. Xem chung từ xa (bản 2.52.0)
 - Hai nhà ở hai nơi cùng xem một phim, chạy cùng lúc. Cần máy chủ thống kê (STATS_URL) và worker bản 2.52.0 trở lên.
@@ -166,6 +178,14 @@ Phần này dùng chung cho TV (Samsung, Hisense/Android TV) và bản web (máy
 - Nút: Trộn bài · Bài trước · Phát/Dừng · Bài kế · Đổi kiểu · ⏱ Chỉnh lời · Tất cả bài. Remote có nút ⏯ ⏮ ⏭ thì dùng được luôn.
 - Dừng trên trang Nhạc rồi sang trang khác thì Trang chủ phát nhạc lại như thường. Ở trang Nhạc không hiện màn hình chờ.
 - **Chỉnh lời theo nhạc** (⏱): giờ của từng câu lúc đầu do app tự ước lượng nên có thể lệch vài giây. Bấm ⏱, bài hát phát lại từ đầu; mỗi khi câu tô vàng **bắt đầu** được hát thì bấm OK (hoặc chạm nút lớn). Nhầm thì **Lùi 1 câu**. Xong câu cuối app tự lưu, và đồng bộ sang các máy khác qua tài khoản. **Dùng giờ tự động** để bỏ phần đã chỉnh.
+
+### 9c-2. Nhạc chuông tổng tài (bản 2.67.0)
+- Trang Nhạc (điện thoại, máy tính, nhac.tongtaitv.com) → nút **🔔** ở hàng nút dưới. App tự chọn sẵn đoạn điệp khúc 20 giây.
+- Kéo khung vàng để dời đoạn, kéo 2 đầu để đổi độ dài, hoặc chọn nhanh 15 / 20 / 30 giây. Lời hát của đoạn hiện bên dưới. Tắt/bật “Nhỏ dần đầu – cuối”.
+- **▶ Nghe thử** → **Tiếp ›** → **Tải về** (file .wav).
+- **iPhone**: bấm “Mở bằng GarageBand” (hoặc app Tệp → Tải về → giữ file → Chia sẻ → GarageBand) → giữ bài → Chia sẻ → **Nhạc chuông** → Xuất → “Dùng âm thanh là…” Nhạc chuông, Báo thức hoặc riêng một người.
+- **Android**: Cài đặt → Âm thanh → Nhạc chuông → chọn file vừa tải.
+- Các đoạn đã làm nằm trong **“Nhạc chuông của tôi”** để tải lại. Chỉ dùng được bài trong Nhạc Tổng Tài. TV không có nút này.
 
 ### 9d. Nhạc Tổng Tài và Radio Tổng Tài (bản 2.51.8)
 - Trang nhạc riêng: **nhac.tongtaitv.com** (góc trên có nút “Tổng Tài TV · Về trang chính”). Điện thoại: nút 🎵 bên trái logo mở trang Nhạc, nút 📻 mở thẳng Radio.
@@ -347,6 +367,7 @@ Lỗi Google “Access blocked … has not completed the Google verification pro
 - **Bản 2.38.1:** điện thoại có **phim thu nhỏ**: đang xem bấm nút **⌄** (cạnh ✕ Đóng) hoặc vuốt xuống. Phim thu vào góc, vẫn chạy khi lướt app. Chạm để phóng to, kéo để dời góc, ✕ để tắt.
 - **Bản 2.38.3:** trang Nhạc kiểu karaoke: câu đang hát ở giữa màn hình giờ **màu vàng** như logo (trước là chữ trắng).
 - **Bản 2.38.4:** màn hình chờ nét hơn (ảnh bìa lớn nhất), sửa chiếc lá trên logo có lúc hiện to, bỏ báo lỗi webapis.js. Bản Samsung đổi mã gói thành **TongTaiTV2** (`config.xml`).
+- **Bản 2.68.1:** Hướng dẫn cập nhật: ảnh chụp thật mới (Trang chủ, trang phim, xem phim, Nhạc, Nhạc chuông, giao diện Sáng), mục Trang chủ / Xem phim / Chi tiết / Remote / Nhạc chuông viết lại theo giao diện mới; file PDF hướng dẫn làm lại (bản 2.68). Trang giới thiệu tongtaitv.com thêm Phụ đề rõ, Nhạc chuông, Ảnh câu thoại, Remote điện thoại.
 - **Bản 2.68.0:** 🔍 Phụ đề rõ: nút “Chữ rõ” khi xem phim hiện chữ phụ đề tiếng Việt thật, to, nét dưới video hoặc che dòng chữ in sẵn bị mờ (cần phim có phụ đề chữ trên YouTube; cần cập nhật máy chủ worker 2.68.0). Nút Chất lượng ra hàng chính, ghi mức đang phát và mức cao nhất của video, báo khi kênh chỉ đăng 480p. ✨ Làm nét: tăng nét + tương phản. Cài đặt mới: Phụ đề rõ, Cỡ chữ Phụ đề rõ, Làm nét hình.
 - **Bản 2.67.2:** Sửa: trang Nhạc, bấm vào ảnh phim mở hộp “Xem phim này?” 2 lần nên phải bấm “Ở lại nghe nhạc” 2 lần; giờ bấm 1 lần là đóng. Sửa thêm 2 chỗ cùng lỗi trong Nhạc chuông.
 - **Bản 2.67.1 (máy chủ):** Remote trên điện thoại làm lại cho gọn: thẻ trên cùng báo rõ TV chưa mở / đang mở (đang ở đâu) / đang phát (ảnh, tên, thời gian, nút tạm dừng); hàng −10s · Phát · +10s; hàng nút nhỏ Quay lại, Trang chủ, Phụ đề, Tập sau, Đóng phim; dải “Đi nhanh tới” trượt ngang (Lịch sử, Thể loại, Nhạc, Hẹn giờ, Bốc thăm); ô tìm phim gộp luôn dán link YouTube (dán link là hiện nút Mở trên TV / Xem sau).
