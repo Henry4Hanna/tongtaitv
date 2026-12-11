@@ -2379,7 +2379,7 @@ html.elder.mobile #pl-btns .plb.big.wide { min-width: 72px; padding: 0 12px; }
 html.elder #pl-ui .pl-track { margin: 0 26px; }
 html.elder.mobile #pl-ui .pl-track { margin: 0 18px; }
 /* 2.47.6: số BUILD của file giao diện (app so với config.js; khác thì tự tải lại) — đổi mỗi bản */
-:root { --tt-build: 262; }
+:root { --tt-build: 263; }
 /* 2.47.9: nút xe 🚗 kế bên Sáng/Tối */
 .mobile .mcarbtn { right: 48px !important; }
 .carbtn svg { width: 60%; height: 60%; }
@@ -3683,3 +3683,16 @@ html.plsharp #yt-host iframe { filter: url(#tt-sharp) contrast(1.1) saturate(1.0
 html.plsharptv #yt-host iframe { filter: contrast(1.14) saturate(1.06); }
 #pl-menu .pmi.dim { opacity: .4; }
 #pl-menu .pmwarn { color: #F5D58E; background: rgba(232,176,75,.12); border-radius: 10px; padding: 8px 10px; margin: 4px 0 6px; }
+
+/* ===== 2.68.3: thanh nút gọn: nhãn ngắn, nút phụ nhỏ ở hàng 2 ===== */
+.plbreak { display: none; }
+#pl-btns.compact { flex-wrap: wrap; row-gap: 12px; }
+#pl-btns.compact .plbreak { display: block; flex-basis: 100%; height: 0; }
+html:not(.mobile) #pl-btns.compact { gap: 14px; row-gap: 12px; margin-top: 22px; }
+html:not(.mobile) #pl-btns.compact .plb { width: 104px; height: 84px; border-radius: 22px; font-size: 16px; }
+html:not(.mobile) #pl-btns.compact .plb svg { width: 28px; height: 28px; }
+html:not(.mobile) #pl-btns.compact .plb.big { width: 118px; height: 92px; }
+html:not(.mobile) #pl-btns.compact .plb.sec { width: 92px; height: 66px; border-radius: 18px; font-size: 13.5px; background: rgba(255,255,255,.1); }
+html:not(.mobile) #pl-btns.compact .plb.sec svg { width: 22px; height: 22px; }
+html:not(.mobile) #pl-btns.compact .plb span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 96%; }
+.mobile #pl-btns.compact .plb.sec { height: 44px; background: rgba(255,255,255,.1); }

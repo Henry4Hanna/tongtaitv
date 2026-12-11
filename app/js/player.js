@@ -520,7 +520,9 @@
   }
 
   var moreOn = false;   // 2.66.0
+  var compactRow = false;
   function renderBtns() {
+    compactRow = false;
     if (!q) return;   // trình phát đã đóng (tin nhắn đến trễ)
     var box = $('pl-btns');
     box.innerHTML = '';
@@ -551,8 +553,15 @@
       var MAIN = { prev: 1, back: 1, play: 1, fwd: 1, next: 1, cc: 1, quality: 1, clear: 1 };   // 2.68: Chất lượng + Phụ đề rõ ra ngoài
       var sec = btns.filter(function (b) { return !MAIN[b.id]; });
       if (sec.length > 1) {
-        btns = btns.filter(function (b) { return MAIN[b.id]; }).concat(moreOn ? sec : []);
+        // 2.68.3: nhãn ngắn, nút phụ nhỏ hơn ở hàng thứ hai (trước đây 7 nút dài nằm chung một hàng, tràn màn hình xe)
+        var SHORT = { cc: ccOn() ? 'Phụ đề' : 'Phụ đề: Tắt', clear: 'Chữ rõ', quality: nowQ || 'Chất lượng', fav: favOn ? 'Đã lưu' : 'Danh sách', skip: 'Bỏ phim', quote: 'Câu thoại',
+          send: 'Điện thoại', pip: 'Cửa sổ nổi', sleep: sleep.mode === 'off' ? 'Hẹn giờ' : sleepLabel().replace('Hẹn giờ: ', ''), sharp: 'Làm nét', rotate: 'Xoay' };
+        btns.forEach(function (b) { if (SHORT[b.id]) b.label = SHORT[b.id]; b.wide = false; if (b.id === 'cc') b.on = ccOn(); });
+        sec.forEach(function (b) { b.sec = true; });
+        btns = btns.filter(function (b) { return MAIN[b.id]; });
+        compactRow = true;
         btns.push({ id: 'more', label: moreOn ? 'Thu gọn' : 'Thêm ' + sec.length, on: moreOn, svg: moreOn ? '<path d="M6 15l6-6 6 6"/>' : '<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>' });
+        if (moreOn) btns = btns.concat(sec);
       }
     }
     if (d.documentElement.classList.contains('elder')) {   // 2.43: chế độ ông bà: ít nút, chữ rõ
@@ -563,10 +572,13 @@
     var pi = 0;
     btns.forEach(function (b, i) { if (b.id === 'play') pi = i; });
     if (btnIdx >= btns.length || btnIdx < 0) btnIdx = pi;
+    box.classList.toggle('compact', compactRow);
+    var brk = false;
     btns.forEach(function (b, i) {
+      if (b.sec && !brk) { brk = true; var bk = d.createElement('i'); bk.className = 'plbreak'; box.appendChild(bk); }
       var e = d.createElement('div');
       e._idx = i;
-      e.className = 'plb' + (b.id === 'play' ? ' big' : '') + (b.id === 'sleep' ? ' sleepb' : '') + (b.wide ? ' wide' : '') + (b.on ? ' on' : '') +
+      e.className = 'plb' + (b.sec ? ' sec' : '') + (b.id === 'play' ? ' big' : '') + (b.id === 'sleep' ? ' sleepb' : '') + (b.wide ? ' wide' : '') + (b.on ? ' on' : '') +
         ((mode === 'btn' || mode === 'menu') && i === btnIdx ? ' focus' : '');
       e.innerHTML = '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + b.svg + '</svg>';
       var l = d.createElement('span');
@@ -758,6 +770,7 @@
     var ok = null; try { ok = w.open(url, '_blank'); } catch (x3) { /* bỏ qua */ }
     if (!ok) w.location.href = url;   // iPhone: link youtube.com tự mở app YouTube
   }
+  var retry5 = {};   // 2.68.3
   function onError(e) {
     if (!isOpen || !q) return;
     var it = cur(), c = e.data;
@@ -777,6 +790,18 @@
     }
     if (c === 101 || c === 150) { ytErrShow(it); return; }   // 2.50.2: nút "Mở bằng app YouTube"
     if (c === 151 || c === 152) { if (w.Log) w.Log.err('Phim “' + (it.title || it.id) + '” bị YouTube hạn chế trên máy/mạng này (mã ' + c + ')'); ytErrShow(it, 'restrict'); return; }
+    // 2.68.3: lỗi 5 (trình phát của máy chạy không nổi, hay gặp trên xe Tesla): thử lại 1 lần đúng chỗ đang xem, tắt Làm nét tạm thời
+    if (c === 5 && (retry5[it.id] || 0) < 2) {
+      retry5[it.id] = (retry5[it.id] || 0) + 1;
+      var pos5 = 0; try { pos5 = yt && yt.getCurrentTime ? yt.getCurrentTime() || 0 : 0; } catch (x) { /* bỏ qua */ }
+      if (!pos5) { var pr5 = w.Store.getProgress ? w.Store.getProgress(it.id) : null; pos5 = pr5 && pr5.p ? pr5.p : 0; }
+      d.documentElement.classList.remove('plsharp', 'plsharptv');
+      if (w.Log) w.Log.err('Lỗi 5 khi phát “' + (it.title || it.id) + '”: thử lại');
+      msg('Trình phát bị lỗi (lỗi 5). Đang thử lại…');
+      clearTimeout(errT);
+      errT = setTimeout(function () { if (!isOpen) return; try { yt.loadVideoById({ videoId: it.id, startSeconds: Math.max(0, pos5 - 2), suggestedQuality: 'large' }); } catch (x) { /* bỏ qua */ } }, 1500);
+      return;
+    }
     var txt = c === 101 || c === 150 ? 'Chủ video không cho phát ngoài YouTube nên app đã ẩn phim này.' :
       c === 153 ? 'YouTube từ chối nhúng video này (lỗi 153).' :
       c === 100 ? 'Video đã bị xóa hoặc chuyển sang riêng tư nên app đã ẩn phim này.' :
