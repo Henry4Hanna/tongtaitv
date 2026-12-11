@@ -266,6 +266,91 @@
     if (q.index < q.items.length - 1) play(q.index + 1); else close();
   }
 
+  /* ---------- 2.68.0: Phụ đề rõ + Làm nét ----------
+     Phụ đề rõ: lấy chữ phụ đề tiếng Việt của YouTube (qua máy chủ /cc?all=1), hiện chữ thật, to, nét:
+     'below' = dải đen dưới video (hoặc sát đáy), 'cover' = che dòng chữ in sẵn bị mờ. Làm nét: tăng nét + tương phản cho hình. */
+  var clr = { id: '', lines: null, loading: false, t: 0, last: '' };
+  function clrMode() { var m = w.Settings ? w.Settings.get('CC_CLEAR') : 'off'; return m === 'below' || m === 'cover' ? m : 'off'; }
+  function clrOn() { return clrMode() !== 'off'; }
+  function clrBox() {
+    var b = $('pl-cc2');
+    if (!b) { b = d.createElement('div'); b.id = 'pl-cc2'; b.className = 'hidden'; b.innerHTML = '<span></span>'; var pl = $('player'); if (pl) pl.appendChild(b); }
+    return b;
+  }
+  function clrBase() { return String((w.APP_CONFIG && w.APP_CONFIG.STATS_URL) || (w.Settings && w.Settings.get('STATS_URL')) || '').replace(/\/+$/, ''); }
+  function clrLoad() {
+    var it = cur(), id = it && String(it.id || '');
+    if (!clrOn() || !id || clr.id === id) return;
+    clr.id = id; clr.lines = null; clr.loading = true; clr.last = ''; clrPaint('');
+    var base = clrBase();
+    if (!base || !/^[\w-]{11}$/.test(id)) { clr.loading = false; clr.lines = []; clrNone(); return; }
+    var done = false, to = setTimeout(function () { if (!done) { done = true; clr.loading = false; clr.lines = []; clrNone(); } }, 9000);
+    fetch(base + '/cc?all=1&v=' + id).then(function (r) { return r.json(); }).then(function (j) {
+      if (done || clr.id !== id) return; done = true; clearTimeout(to); clr.loading = false;
+      var L = (j && j.lines) || [];
+      if (j && j.has && !j.all) { clr.lines = []; if (isOpen) w.UI.toast('Phụ đề rõ cần cập nhật máy chủ (worker) mới'); return; }
+      L.forEach(function (l, k) { var nx = L[k + 1] ? L[k + 1].t : l.t + 6; l.e = Math.min(nx, l.t + (l.d > 0 ? l.d + 0.25 : 5)); });
+      clr.lines = L;
+      if (!L.length) clrNone(); else if (isOpen) w.UI.toast('🔍 Phụ đề rõ: đã có chữ của phim này');
+    }, function () { if (done) return; done = true; clearTimeout(to); clr.loading = false; clr.lines = []; clrNone(); });
+  }
+  function clrNone() { if (isOpen && clrOn()) w.UI.toast('Phim này không có phụ đề chữ, chỉ có chữ in sẵn. Thử ✨ Làm nét (nút Thêm).'); }
+  function clrPaint(txt) {
+    var b = clrBox();
+    if (!txt || !clrOn() || mini || !isOpen) { b.className = 'hidden'; clr.last = ''; return; }
+    var mode2 = clrMode(), W = w.innerWidth, H = w.innerHeight, vh = Math.min(H, W * 9 / 16), top = (H - vh) / 2;
+    try {   // khung phim thật trên màn hình (điện thoại dọc: phim nằm trên cùng)
+      var hr = $('yt-host').getBoundingClientRect();
+      if (hr.width > 50 && hr.height > 50) { var vw2 = Math.min(hr.width, hr.height * 16 / 9); vh = vw2 * 9 / 16; top = hr.top + (hr.height - vh) / 2; }
+    } catch (x) { /* bỏ qua */ }
+    var band = H - top - vh;
+    var sz = ({ m: 0.85, l: 1, xl: 1.25 })[(w.Settings && w.Settings.get('CC_CLEAR_SIZE')) || 'l'] || 1;
+    b.className = 'cc2-' + mode2;
+    b.style.fontSize = Math.round(Math.max(17, Math.min(46, W / 30)) * sz) + 'px';
+    if (mode2 === 'cover') { b.style.top = Math.round(top + vh * 0.80) + 'px'; b.style.bottom = ''; }
+    else if (band > 64) { b.style.top = Math.round(top + vh + Math.min(band * 0.18, 24)) + 'px'; b.style.bottom = ''; }
+    else { b.style.top = ''; b.style.bottom = Math.round(Math.max(18, H * 0.06)) + 'px'; }
+    if (clr.last !== txt) { b.firstChild.textContent = txt; clr.last = txt; }
+    // thanh điều khiển đang hiện: đẩy chữ lên trên, không bị nút che
+    var ui = $('pl-ui'), lim = H;
+    if (ui && ui.classList.contains('show')) {
+      var tr = ui.querySelector('.pl-track'), bt = $('pl-btns');
+      [tr, bt].forEach(function (x) { if (x) { var r = x.getBoundingClientRect(); if (r.height && r.top < lim) lim = r.top; } });
+    }
+    var br = b.getBoundingClientRect();
+    if (br.bottom > lim - 8) { b.style.bottom = ''; b.style.top = Math.max(8, Math.round(lim - 8 - br.height)) + 'px'; }
+  }
+  function clrTick() {
+    if (!clrOn() || !isOpen || !yt || !yt.getCurrentTime) { if (clr.last) clrPaint(''); return; }
+    var L = clr.lines; if (!L || !L.length) return;
+    var c = 0; try { c = yt.getCurrentTime() || 0; } catch (x) { return; }
+    var lo = 0, hi = L.length - 1, k = -1;
+    while (lo <= hi) { var m = (lo + hi) >> 1; if (L[m].t <= c + 0.15) { k = m; lo = m + 1; } else hi = m - 1; }
+    clrPaint(k >= 0 && c < L[k].e ? L[k].s : '');
+  }
+  setInterval(clrTick, 200);
+  function toggleClear() {
+    var m = clrMode(), nx = m === 'off' ? (w.Store.pref('ccClearLast', 'below')) : 'off';
+    if (m !== 'off') w.Store.setPref('ccClearLast', m);
+    w.Settings.set('CC_CLEAR', nx);
+    if (nx === 'off') { clrPaint(''); w.UI.toast('Tắt Phụ đề rõ'); }
+    else { clr.id = ''; w.UI.toast(nx === 'cover' ? '🔍 Phụ đề rõ: che chữ mờ' : '🔍 Phụ đề rõ: chữ to dưới video'); clrLoad(); }
+    renderBtns();
+  }
+  function sharpOn() { return !!(w.Settings && w.Settings.get('SHARPEN')); }
+  function applySharp() {
+    var on = sharpOn(), tv = !!(w.tizen || w.AndroidApp);
+    d.documentElement.classList.toggle('plsharp', on && !tv);
+    d.documentElement.classList.toggle('plsharptv', on && tv);   // TV: chỉ tăng tương phản (nhẹ máy)
+    if (on && !tv && !$('tt-sharp')) {
+      var sv = d.createElement('div'); sv.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+      sv.innerHTML = '<svg width="0" height="0"><filter id="tt-sharp" color-interpolation-filters="sRGB"><feConvolveMatrix order="3" preserveAlpha="true" kernelMatrix="0 -0.6 0 -0.6 3.4 -0.6 0 -0.6 0"/></filter></svg>';
+      d.body.appendChild(sv.firstChild); sv = null;
+    }
+  }
+  function toggleSharp() { w.Settings.set('SHARPEN', !sharpOn()); applySharp(); w.UI.toast(sharpOn() ? '✨ Làm nét: Bật' : 'Làm nét: Tắt'); renderBtns(); }
+  function qAvail() { try { var a = yt.getAvailableQualityLevels ? yt.getAvailableQualityLevels() || [] : []; return a.filter(function (x) { return x !== 'auto'; }); } catch (x) { return []; } }
+
   function renderMenu() {
     var m = $('pl-menu');
     if (mode !== 'menu') { m.classList.add('hidden'); return; }
@@ -273,8 +358,14 @@
     var h = d.createElement('div');
     h.className = 'pmh';
     var now = qNow();
-    h.textContent = 'Chất lượng' + (now ? ' · đang phát ' + now : '');
+    var av = qAvail(), top = av.length ? (Q_NAMES[av[0]] || '') : '';
+    h.textContent = 'Chất lượng' + (now ? ' · đang phát ' + now : '') + (top ? ' · video này có tới ' + top : '');
     m.appendChild(h);
+    if (top && /^(480p|360p|240p|144p)$/.test(top)) {   // 2.68: kênh đăng video thấp: chữ in sẵn mờ không phải do mạng
+      var wn = d.createElement('div'); wn.className = 'pmn pmwarn';
+      wn.textContent = '💡 Kênh chỉ đăng phim này tới ' + top + ', nên chữ in sẵn sẽ mờ dù mạng nhanh. Bật “🔍 Phụ đề rõ” để đọc dễ hơn.';
+      m.appendChild(wn);
+    }
     if (isIOS()) {   // 2.51.1: iPhone/iPad: YouTube tự chọn chất lượng theo mạng, app không ép được
       var nt = d.createElement('div'); nt.className = 'pmn';
       nt.textContent = 'iPhone: YouTube tự chọn chất lượng theo tốc độ mạng. Dùng Wi-Fi mạnh để có 720p–1080p, hoặc bấm “Gửi sang điện thoại → Mở YouTube” để chọn trong app YouTube.';
@@ -282,8 +373,8 @@
     }
     QUALITIES.forEach(function (o, i) {
       var r = d.createElement('div');
-      r.className = 'pmi' + (i === menuIdx ? ' focus' : '') + (o.id === qPref() ? ' on' : '');
-      r.textContent = o.label;
+      r.className = 'pmi' + (i === menuIdx ? ' focus' : '') + (o.id === qPref() ? ' on' : '') + (av.length && o.id !== 'auto' && av.indexOf(o.id) < 0 ? ' dim' : '');
+      r.textContent = o.label + (av.length && o.id !== 'auto' && av.indexOf(o.id) < 0 ? ' · video không có' : '');
       m.appendChild(r);
     });
     m.classList.remove('hidden');
@@ -452,10 +543,12 @@
     if (pipOk()) btns.push({ id: 'pip', wide: true, label: pipWin ? 'PIP: đang mở' : 'Cửa sổ nổi (PIP)', on: !!pipWin, svg: '<rect x="2.5" y="4" width="19" height="16" rx="2.5"/><rect x="12" y="11" width="7.5" height="6" rx="1.2" fill="currentColor"/>' });   // 2.51.4
     btns.push({ id: 'sleep', wide: true, label: sleepLabel(), on: sleep.mode !== 'off', svg: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2.5h6"/>' });
     var nowQ = qNow();
-    btns.push({ id: 'quality', wide: !w.UI.isMobile(), label: w.UI.isMobile() ? 'Chất lượng' : 'Chất lượng: ' + (qPref() === 'auto' && nowQ ? 'Tự động (' + nowQ + ')' : qLabel(qPref())), svg: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>' });
+    if (cur() && /^[\w-]{11}$/.test(String(cur().id || ''))) btns.push({ id: 'clear', wide: !w.UI.isMobile(), on: clrOn(), label: w.UI.isMobile() ? 'Chữ rõ' : (clrOn() ? 'Phụ đề rõ: Bật' : 'Phụ đề rõ'), svg: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/><path d="M7.5 10.5h6"/>' });
+    btns.push({ id: 'sharp', wide: !w.UI.isMobile(), on: sharpOn(), label: w.UI.isMobile() ? 'Làm nét' : (sharpOn() ? 'Làm nét: Bật' : 'Làm nét'), svg: '<path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/>' });
+    btns.push({ id: 'quality', wide: !w.UI.isMobile(), label: w.UI.isMobile() ? (nowQ || 'Chất lượng') : 'Chất lượng: ' + (qPref() === 'auto' && nowQ ? 'Tự động (' + nowQ + ')' : qLabel(qPref())), svg: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>' });
     // 2.66.0: gọn: hàng chính (tập trước, −10, phát, +10, tập sau, phụ đề) + nút ⋯ mở các nút phụ
     if (!d.documentElement.classList.contains('elder') && w.Settings && w.Settings.get('PL_COMPACT') !== false) {
-      var MAIN = { prev: 1, back: 1, play: 1, fwd: 1, next: 1, cc: 1 };
+      var MAIN = { prev: 1, back: 1, play: 1, fwd: 1, next: 1, cc: 1, quality: 1, clear: 1 };   // 2.68: Chất lượng + Phụ đề rõ ra ngoài
       var sec = btns.filter(function (b) { return !MAIN[b.id]; });
       if (sec.length > 1) {
         btns = btns.filter(function (b) { return MAIN[b.id]; }).concat(moreOn ? sec : []);
@@ -518,6 +611,7 @@
     applied = '';
     applyRot();
     ccInfo = '';
+    clrPaint(''); setTimeout(clrLoad, 50);   // 2.68: Phụ đề rõ
     renderMenu();
     renderBtns();
     $('pl-fill').style.width = '0%';
@@ -1225,7 +1319,7 @@
     if (!isOpen) return;
     if (mini) setMini(false);
     flushWatch(); watchAt = 0; tmpCC = null; if (audOn) audioOnly(false); if (strip) { strip = null; paintStrip(); }
-    hideUp(); hideSend();
+    hideUp(); hideSend(); clrPaint('');
     sleepHold = false; clearTimeout(sleepCloseT); volBack(); var sbg = $('pl-sleepbadge'); if (sbg) sbg.className = 'hidden';
     saveNow();
     isOpen = false;
@@ -1295,6 +1389,8 @@
     else if (id === 'next') { if (q.index < q.items.length - 1) play(q.index + 1); }
     else if (id === 'cc') { toggleCC(); }
     else if (id === 'quality') { openMenu(); }
+    else if (id === 'clear') { toggleClear(); }
+    else if (id === 'sharp') { toggleSharp(); }
     else if (id === 'rotate') { setRot((rotOf() + 90) % 360); }
     else if (id === 'skip') { skipVideo(); }
     else if (id === 'sleep') { cycleSleep(); }
@@ -1597,6 +1693,7 @@
   var adTold = false;
   var openAt = 0;
   function open(opts) {
+    try { applySharp(); } catch (x) { /* bỏ qua */ }
     openAt = Date.now();
     if (mini) setMini(false);   // đang thu nhỏ mà mở phim khác: phim mới toàn màn hình
     q = {
