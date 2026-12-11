@@ -150,13 +150,14 @@
     }).catch(function () { /* bỏ qua */ });
   }
   function paintVert() { var p = $('player'); if (p) p.classList.toggle('mv', vidVert()); }
+  function isTesla() { return /Tesla\//.test(navigator.userAgent) || !!(w.Screens && w.Screens.carOn && w.Screens.carOn()); }
   function sizeForQuality() {
     var host = $('yt-host'), fr = host && host.querySelector('iframe');
     if (!fr) return;
     var qp = qPref(), H = Q_H[qp];
     var set = function (k, v) { fr.style.setProperty(k, v, 'important'); };
     var iosFix = mob();   // 2.46.7: iPhone tự nới khung YouTube theo nội dung (phim lệch phải, mất mép) -> width 1px + min-width
-    if (!H || w.AndroidApp) {                        // Tự động (hoặc TV Android: video phần cứng không chịu phóng/thu -> bị cắt, nên không dùng mẹo này)
+    if (!H || w.AndroidApp || isTesla()) {   // 2.68.6: xe Tesla: khung phát phóng/thu làm lỗi 5 khi tua giữa phim -> không dùng mẹo này                        // Tự động (hoặc TV Android: video phần cứng không chịu phóng/thu -> bị cắt, nên không dùng mẹo này)
       ['width', 'height', 'transform', '-webkit-transform', 'transform-origin', 'min-width', 'max-width'].forEach(function (k) { fr.style.removeProperty(k); });
       // 2.48.3: khung nhỏ khi xoay ngang: YouTube chừa trống bên trái bằng tai thỏ và thu phim ngang lại -> nới khung thêm đúng khoảng đó
       var fw = mini && w.innerWidth > w.innerHeight ? 'calc(100% + 2 * env(safe-area-inset-left))' : '100%';   // 2.49.7: đo trên ảnh iPhone: YouTube dời hình sang phải đúng 1 tai thỏ   // 2.48.5: phim ngang còn dải đen bên phải -> nới thêm
@@ -221,7 +222,7 @@
     var qp = qPref();
     sizeForQuality();
     try {
-      if (qp !== 'auto' && yt && yt.setPlaybackQuality) yt.setPlaybackQuality(qp);   // vẫn gửi gợi ý, đề phòng YouTube còn nghe
+      if (qp !== 'auto' && !isTesla() && yt && yt.setPlaybackQuality) yt.setPlaybackQuality(qp);   // vẫn gửi gợi ý, đề phòng YouTube còn nghe
     } catch (x) { /* bỏ qua */ }
     if (tell) {
       if (isIOS() && qp !== 'auto') { w.UI.toast('iPhone: YouTube tự chọn chất lượng theo mạng, app không ép được ' + qLabel(qp) + '. Dùng Wi-Fi mạnh để rõ hơn', 6000); return; }
@@ -365,6 +366,11 @@
       var wn = d.createElement('div'); wn.className = 'pmn pmwarn';
       wn.textContent = '💡 Kênh chỉ đăng phim này tới ' + top + ', nên chữ in sẵn sẽ mờ dù mạng nhanh. Bật “🔍 Phụ đề rõ” để đọc dễ hơn.';
       m.appendChild(wn);
+    }
+    if (isTesla()) {   // 2.68.6
+      var tn = d.createElement('div'); tn.className = 'pmn';
+      tn.textContent = 'Xe Tesla: YouTube tự chọn chất lượng theo màn hình xe (ép chất lượng làm phim bị lỗi 5 khi tua giữa phim).';
+      m.appendChild(tn);
     }
     if (isIOS()) {   // 2.51.1: iPhone/iPad: YouTube tự chọn chất lượng theo mạng, app không ép được
       var nt = d.createElement('div'); nt.className = 'pmn';
@@ -643,7 +649,7 @@
     var s = startPos(it);
     // 2.68.5: xe Tesla (hoặc phim vừa bị lỗi 5): mở phim từ đầu rồi tua tới chỗ xem dở; mở thẳng giữa phim hay làm trình phát của xe báo lỗi 5
     seekPend = 0;
-    if (s > 0 && (late5[it.id] || /Tesla\//.test(navigator.userAgent) || (w.Screens && Screens.carOn && Screens.carOn()))) { seekPend = s; s = 0; }
+    if (s > 0 && late5[it.id]) { seekPend = s; s = 0; }
     if (s > 0 || seekPend > 0) w.UI.toast('Tiếp tục từ ' + w.UI.fmtDur(s || seekPend));
     loadApi(function (ok) {
       if (!isOpen || cur() !== it) return;
@@ -654,7 +660,7 @@
       }
       if (yt && yt.loadVideoById) {
         var lv = { videoId: it.id, startSeconds: s };
-        if (qPref() !== 'auto') lv.suggestedQuality = qPref();
+        if (qPref() !== 'auto' && !isTesla()) lv.suggestedQuality = qPref();
         yt.loadVideoById(lv);
       } else {
         var web = /^https?:/.test(w.location.protocol);
