@@ -641,7 +641,10 @@
     }
     msg('Đang tải video…');
     var s = startPos(it);
-    if (s > 0) w.UI.toast('Tiếp tục từ ' + w.UI.fmtDur(s));
+    // 2.68.5: xe Tesla (hoặc phim vừa bị lỗi 5): mở phim từ đầu rồi tua tới chỗ xem dở; mở thẳng giữa phim hay làm trình phát của xe báo lỗi 5
+    seekPend = 0;
+    if (s > 0 && (late5[it.id] || /Tesla\//.test(navigator.userAgent) || (w.Screens && Screens.carOn && Screens.carOn()))) { seekPend = s; s = 0; }
+    if (s > 0 || seekPend > 0) w.UI.toast('Tiếp tục từ ' + w.UI.fmtDur(s || seekPend));
     loadApi(function (ok) {
       if (!isOpen || cur() !== it) return;
       if (!ok) {
@@ -698,6 +701,7 @@
     if (e.data !== S.PAUSED) pauseCover(false);
     if (e.data === S.PLAYING) {
       playing = true; msg('');
+      if (seekPend) { var sp0 = seekPend; seekPend = 0; try { yt.seekTo(sp0, true); } catch (x) { /* bỏ qua */ } }
       var vid = cur().id;
       if (applied !== vid) { applied = vid; if (mini) { paintVert(); learnVert(); setTimeout(fitBox, 60); } applyCaptions(false); applyQuality(false); setTimeout(function () { if (isOpen && applied === vid && (ccOn() || tmpCC)) applyCaptions(false, true); }, 9000); }   // 2.49.4: bật lại sau quảng cáo
       if (mode !== 'menu') renderBtns();
@@ -770,7 +774,7 @@
     var ok = null; try { ok = w.open(url, '_blank'); } catch (x3) { /* bỏ qua */ }
     if (!ok) w.location.href = url;   // iPhone: link youtube.com tự mở app YouTube
   }
-  var retry5 = {};   // 2.68.3
+  var retry5 = {}, late5 = {}, seekPend = 0;   // 2.68.3 / 2.68.5
   function onError(e) {
     if (!isOpen || !q) return;
     var it = cur(), c = e.data;
@@ -799,7 +803,8 @@
       if (w.Log) w.Log.err('Lỗi 5 khi phát “' + (it.title || it.id) + '”: thử lại');
       msg('Trình phát bị lỗi (lỗi 5). Đang thử lại…');
       clearTimeout(errT);
-      errT = setTimeout(function () { if (!isOpen) return; try { yt.loadVideoById({ videoId: it.id, startSeconds: Math.max(0, pos5 - 2), suggestedQuality: 'large' }); } catch (x) { /* bỏ qua */ } }, 1500);
+      late5[it.id] = 1;
+      errT = setTimeout(function () { if (!isOpen || cur() !== it) return; q.startAt = Math.max(0, Math.floor(pos5) - 2); q.startIdx = q.index; play(q.index); }, 1500);
       return;
     }
     var txt = c === 101 || c === 150 ? 'Chủ video không cho phát ngoài YouTube nên app đã ẩn phim này.' :
