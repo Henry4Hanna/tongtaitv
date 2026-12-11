@@ -2379,7 +2379,7 @@ html.elder.mobile #pl-btns .plb.big.wide { min-width: 72px; padding: 0 12px; }
 html.elder #pl-ui .pl-track { margin: 0 26px; }
 html.elder.mobile #pl-ui .pl-track { margin: 0 18px; }
 /* 2.47.6: số BUILD của file giao diện (app so với config.js; khác thì tự tải lại) — đổi mỗi bản */
-:root { --tt-build: 263; }
+:root { --tt-build: 264; }
 /* 2.47.9: nút xe 🚗 kế bên Sáng/Tối */
 .mobile .mcarbtn { right: 48px !important; }
 .carbtn svg { width: 60%; height: 60%; }
@@ -3696,3 +3696,9 @@ html:not(.mobile) #pl-btns.compact .plb.sec { width: 92px; height: 66px; border-
 html:not(.mobile) #pl-btns.compact .plb.sec svg { width: 22px; height: 22px; }
 html:not(.mobile) #pl-btns.compact .plb span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 96%; }
 .mobile #pl-btns.compact .plb.sec { height: 44px; background: rgba(255,255,255,.1); }
+/* 2.68.4: đang xem phim toàn màn hình: ẩn trang phía sau và dừng mọi hiệu ứng (ảnh lớn chạy, tuyết rơi, đèn Noel…) cho nhẹ máy.
+   Xe Tesla yếu: hiệu ứng chạy sau lưng làm trình phát video bị lỗi 5. */
+html.plfull #views, html.plfull #topbar { visibility: hidden; }
+html.plfull *, html.plfull *::before, html.plfull *::after { animation-play-state: paused !important; }
+html.plfull #player, html.plfull #player *, html.plfull #player *::before, html.plfull #player *::after,
+html.plfull #toast, html.plfull #toast * { animation-play-state: running !important; }

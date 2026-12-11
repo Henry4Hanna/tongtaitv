@@ -848,7 +848,7 @@
       if (hSlides.length < 2) return;
       hT = setTimeout(function tick() {
         if (!d.body.contains(v)) return;
-        var busy = d.hidden || hHover || (current() && current().el !== v) || Date.now() - (w.lastKeyAt || 0) < 6000;
+        var busy = d.hidden || hHover || (w.Player && Player.isOpen && Player.isOpen()) || (current() && current().el !== v) || Date.now() - (w.lastKeyAt || 0) < 6000;
         if (busy) { hT = setTimeout(tick, 1500); return; }
         heroGo(hIdx + 1, true);
       }, HS_MS);

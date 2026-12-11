@@ -1277,7 +1277,7 @@
     mini = on;
     var p = $('player'); ensureMiniUI();
     if (mode === 'menu') closeMenu(); hideUp(); hideSend();
-    p.classList.toggle('mini', mini); d.documentElement.classList.toggle('plmini', mini);
+    p.classList.toggle('mini', mini); d.documentElement.classList.toggle('plmini', mini); d.documentElement.classList.toggle('plfull', isOpen && !mini);
     if (mini) { paintVert(); learnVert(); placeMini(); paintMini(); } else { p.style.left = p.style.right = p.style.top = p.style.bottom = ''; p.classList.remove('mleft', 'mtop'); showUi(); }
     ccSize();   // 2.50.0: phụ đề nhỏ lại trong khung nhỏ để nằm gọn trong khung
     setTimeout(fitBox, 60);
@@ -1348,6 +1348,7 @@
     sleepHold = false; clearTimeout(sleepCloseT); volBack(); var sbg = $('pl-sleepbadge'); if (sbg) sbg.className = 'hidden';
     saveNow();
     isOpen = false;
+    d.documentElement.classList.remove('plfull');   // 2.68.4
     if (w.Together) { try { w.Together.closed(); } catch (x) { /* bỏ qua */ } }
     fitBox();
     demoHint = false;
@@ -1729,6 +1730,7 @@
     stopPreview();
     hideUp();
     isOpen = true;
+    d.documentElement.classList.toggle('plfull', !mini);   // 2.68.4: đang xem toàn màn hình: dừng mọi hiệu ứng phía sau cho nhẹ máy (xe Tesla)
     setTimeout(fitBox, 50);
     if (mob()) ensureMiniUI();
     qManual = false;
