@@ -151,6 +151,22 @@
   }
   function paintVert() { var p = $('player'); if (p) p.classList.toggle('mv', vidVert()); }
   function isTesla() { return /Tesla\//.test(navigator.userAgent) || !!(w.Screens && w.Screens.carOn && w.Screens.carOn()); }
+  /* 2.68.7: xe Tesla: cả app được thu nhỏ (transform) cho vừa màn hình, trình phát YouTube nằm trong đó nên tua giữa phim bị lỗi 5
+     (youtube.com không thu nhỏ nên tua được). Phóng ngược lại khung phát để video hiện đúng 1:1 với màn hình như youtube.com. */
+  function teslaHost() {
+    var host = $('yt-host'); if (!host) return;
+    var sc = w.UI_scale ? w.UI_scale() : 1, app = $('app');
+    var on = isOpen && !mini && isTesla() && Math.abs(sc - 1) > 0.01 && !d.documentElement.classList.contains('mobile');
+    var keys = ['width', 'height', 'left', 'top', 'transform', '-webkit-transform', 'transform-origin'];
+    if (!on) { if (host._tf) { keys.forEach(function (k) { host.style.removeProperty(k); }); host._tf = 0; applyRot(); } return; }
+    var ax = parseFloat(app.style.left) || 0, ay = parseFloat(app.style.top) || 0, pr = $('player').getBoundingClientRect();
+    var set = function (k, v) { host.style.setProperty(k, v, 'important'); };
+    set('width', Math.round(w.innerWidth) + 'px'); set('height', Math.round(w.innerHeight) + 'px');
+    set('left', Math.round(-(pr.left) / sc) + 'px'); set('top', Math.round(-(pr.top) / sc) + 'px');
+    set('transform-origin', '0 0'); set('transform', 'scale(' + (1 / sc) + ')'); set('-webkit-transform', 'scale(' + (1 / sc) + ')');
+    host._tf = 1;
+    var fr = host.querySelector('iframe'); if (fr) { fr.style.setProperty('width', '100%', 'important'); fr.style.setProperty('height', '100%', 'important'); }
+  }
   function sizeForQuality() {
     var host = $('yt-host'), fr = host && host.querySelector('iframe');
     if (!fr) return;
@@ -220,7 +236,7 @@
 
   function applyQuality(tell) {
     var qp = qPref();
-    sizeForQuality();
+    sizeForQuality(); teslaHost();
     try {
       if (qp !== 'auto' && !isTesla() && yt && yt.setPlaybackQuality) yt.setPlaybackQuality(qp);   // vẫn gửi gợi ý, đề phòng YouTube còn nghe
     } catch (x) { /* bỏ qua */ }
@@ -1288,7 +1304,7 @@
     mini = on;
     var p = $('player'); ensureMiniUI();
     if (mode === 'menu') closeMenu(); hideUp(); hideSend();
-    p.classList.toggle('mini', mini); d.documentElement.classList.toggle('plmini', mini); d.documentElement.classList.toggle('plfull', isOpen && !mini);
+    p.classList.toggle('mini', mini); d.documentElement.classList.toggle('plmini', mini); d.documentElement.classList.toggle('plfull', isOpen && !mini); teslaHost();
     if (mini) { paintVert(); learnVert(); placeMini(); paintMini(); } else { p.style.left = p.style.right = p.style.top = p.style.bottom = ''; p.classList.remove('mleft', 'mtop'); showUi(); }
     ccSize();   // 2.50.0: phụ đề nhỏ lại trong khung nhỏ để nằm gọn trong khung
     setTimeout(fitBox, 60);
@@ -1360,6 +1376,7 @@
     saveNow();
     isOpen = false;
     d.documentElement.classList.remove('plfull');   // 2.68.4
+    teslaHost();
     if (w.Together) { try { w.Together.closed(); } catch (x) { /* bỏ qua */ } }
     fitBox();
     demoHint = false;
@@ -1741,6 +1758,7 @@
     stopPreview();
     hideUp();
     isOpen = true;
+setTimeout(teslaHost, 50);
     d.documentElement.classList.toggle('plfull', !mini);   // 2.68.4: đang xem toàn màn hình: dừng mọi hiệu ứng phía sau cho nhẹ máy (xe Tesla)
     setTimeout(fitBox, 50);
     if (mob()) ensureMiniUI();
@@ -1812,7 +1830,7 @@
     ['click', 'touchstart', 'mousedown'].forEach(function (n) { track.addEventListener(n, function (e) { e.stopPropagation(); }); });
   })();
 
-  w.Player = {
+  w.Player = { refit: function () { try { teslaHost(); } catch (e) { /* bỏ qua */ } },
     // 2.52.0: Xem chung từ xa
     tg: {
       info: function () { var o = { open: isOpen && !!q, id: '', t: 0, p: false, du: 0, item: null }; if (!o.open) return o; var c = cur() || {}; o.id = c.id; o.item = c; o.p = playing; try { o.t = yt && yt.getCurrentTime ? yt.getCurrentTime() || 0 : 0; o.du = yt && yt.getDuration ? yt.getDuration() || 0 : 0; o.st = yt && yt.getPlayerState ? yt.getPlayerState() : -1; } catch (x) { /* bỏ qua */ } return o; },

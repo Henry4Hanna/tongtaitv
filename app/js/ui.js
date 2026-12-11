@@ -293,8 +293,10 @@
     app.style.webkitTransform = tf;
     app.style.left = Math.round((vw - 1920 * scale) / 2) + 'px';
     app.style.top = Math.round((vh - 1080 * scale) / 2) + 'px';
+    try { if (w.Player && w.Player.refit) w.Player.refit(); } catch (e) { /* bỏ qua */ }
   }
   fit();
+  w.UI_scale = function () { return scale; };   // 2.68.7
   w.UI_fitInfo = function () { return (w.innerWidth || 0) + '×' + (w.innerHeight || 0) + ' @' + (w.devicePixelRatio || 1) + ' · tỉ lệ ' + (Math.round(scale * 100) / 100); };
   w.addEventListener('resize', fit);
   w.addEventListener('load', fit);
