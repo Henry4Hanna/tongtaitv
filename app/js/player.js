@@ -1585,6 +1585,7 @@
   // 2.66: TV: đứng yên trên một ô phim 1,5 giây thì tự xem trước (không tiếng)
   var tvPv = { cur: null, at: 0 };
   setInterval(function () {
+    return;   // 2.68.8: TV không tự xem trước nữa (theo yêu cầu); giữ OK trên ảnh phim vẫn xem thử được
     if (!(w.tizen || w.AndroidApp) || isOpen || !w.Nav || !w.Settings) return;
     if (w.Settings.get('HOVER_PV') === false || !w.Settings.get('PREVIEW_SECS') || w.Settings.get('ELDER')) return;
     var c = w.Nav.cur;
